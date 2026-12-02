@@ -100,6 +100,14 @@ class Artifact:
     def has_table(self, name: str) -> bool:
         return self.table_path(name).exists()
 
+    def drop_tables(self) -> None:
+        """Delete the tables, keep the manifest: provenance stays, `find` misses it, and
+        the next request rebuilds it under the same key."""
+        for name in self.manifest.get("tables", []):
+            self.table_path(name).unlink(missing_ok=True)
+        self.manifest["status"] = "dropped"
+        self._save()
+
     def complete(self, **stats) -> "Artifact":
         self.manifest["status"] = "complete"
         self.manifest["finished"] = datetime.now(timezone.utc).isoformat()

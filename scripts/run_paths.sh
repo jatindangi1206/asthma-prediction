@@ -13,7 +13,8 @@ set -u
 cd "$(dirname "$0")/.."
 export PYTHONNOUSERSITE=1
 PY=.venv/bin/python
-LOG=data/logs/paths
+LOG=${WEARABLE_DATA:-data}/logs/paths
+EXTRA=${RUN_ARGS:-}   # e.g. "--evaluate_on val", set by scripts/run_aiims.sh
 mkdir -p "$LOG"
 MODELS=always_no,xgboost,catboost,rnn,lstm
 
@@ -32,7 +33,7 @@ variants() {
 run() {  # path task [extra args]
   local p=$1 task=$2; shift 2
   echo "$(date -Is) path $p $task start" | tee -a "$LOG/progress.log"
-  $PY -m wearable "$@" > "$LOG/path${p}_${task}.log" 2>&1
+  $PY -m wearable "$@" $EXTRA > "$LOG/path${p}_${task}.log" 2>&1
   echo "$(date -Is) path $p $task exit $?" | tee -a "$LOG/progress.log"
 }
 
@@ -43,12 +44,12 @@ for p in "${@:-1 2 3 4 5 6 7 8}"; do
       for task in detection onset; do
         h=""; [ $task = onset ] && h="--horizon 1"
         run 8 $task sweep inputs --task $task $h --variants raw --days 7 \
-            --profile 55 --channels hrv,hr,temp --model_names mantis_clf,xgboost,always_no --boot 200
+            --profile 55 --channels hrv,hr,temp --model_names mantis_clf,xgboost,always_no --boot 200 --drop_joins True
       done
       continue
     fi
     v=$(variants "$p")
-    run "$p" detection sweep window --task detection --variants "$v" --model_names $MODELS --boot 200
-    run "$p" onset sweep window --task onset --horizon 1 --variants "$v" --model_names $MODELS --boot 200
+    run "$p" detection sweep window --task detection --variants "$v" --model_names $MODELS --boot 200 --drop_joins True
+    run "$p" onset sweep window --task onset --horizon 1 --variants "$v" --model_names $MODELS --boot 200 --drop_joins True
   done
 done

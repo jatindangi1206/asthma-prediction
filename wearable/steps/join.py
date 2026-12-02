@@ -46,6 +46,7 @@ import numpy as np
 import pandas as pd
 
 from wearable import store
+from wearable.splits import nested_split, patient_split
 from wearable.windowing import (ID as _WID, day_profile, lag_window,
                                 profile_col)
 from wearable.config import (BURN_IN_N, CHANNELS, DAYS, DEFAULT_CHANNEL,
@@ -89,45 +90,6 @@ _SKIP = {"p_id", "date", "createdTime", "chunk_id", "label", "sample", "exac_day
          "episode", "onset_valid", "onset_label", "onset_id", *META_COLS}
 
 
-def _uniform(seed: int, pid: str) -> float:
-    """Stable uniform in [0,1) from (seed, pid) — the one source of split randomness."""
-    return int(hashlib.sha256(f"{seed}:{pid}".encode()).hexdigest()[:16], 16) / 16 ** 16
-
-
-def patient_split(patients, seed: int = SEED, test_fraction: float = TEST_FRACTION,
-                  strata=None):
-    """Deterministic patient-level split from the id list, the seed and the strata only.
-
-    Hashing each id with the seed (rather than shuffling) means a patient's side is
-    stable even if the universe changes — adding a cohort cannot move existing
-    patients between train and test.
-
-    `strata` (a dict or Series pid -> stratum) draws the test share *within* each
-    stratum, ranking its members by the same hash: with ~1% positive days and only 8
-    exacerbation days among the children, an unstratified draw can leave a fold with no
-    positive test patient at all and no computable AUROC. Stratifying costs a little of
-    the growth stability above — a patient at a stratum's rounding boundary can move
-    when that stratum gains members — but the split is still a pure function of
-    (universe, seed, fraction, strata), which is what a fair comparison needs.
-    """
-    ids = sorted(set(map(str, patients)))
-    u = {p: _uniform(seed, p) for p in ids}
-    if strata is None:
-        side = {p: "test" if u[p] < test_fraction else "train" for p in ids}
-    else:
-        strata = dict(strata)
-        buckets: dict[str, list[str]] = {}
-        for p in ids:
-            buckets.setdefault(str(strata.get(p, "")), []).append(p)
-        side = {}
-        for key in sorted(buckets):
-            members = sorted(buckets[key], key=lambda p: (u[p], p))
-            n_test = int(len(members) * test_fraction + 0.5)      # rounded half up
-            side.update({p: ("test" if i < n_test else "train")
-                         for i, p in enumerate(members)})
-    return pd.DataFrame({"p_id": ids, "split": [side[p] for p in ids]})
-
-
 def _day_features(table: pd.DataFrame, prefix: str,
                   profile: int = 0, cpd_schema: bool = False) -> pd.DataFrame:
     """One row per patient-day. Numeric columns -> mean/std/min/max; `*_anomaly` flags
@@ -149,6 +111,8 @@ def _day_features(table: pd.DataFrame, prefix: str,
     # start or end for any stage. So a day gets the SUM and the bout count. Averaging
     # bout durations would answer a question nobody asked, and spreading them over a
     # timeline would invent one the export does not contain.
+    # (A source that spreads a bout across its minutes keeps the SUM; its count is then
+    # minutes covered rather than bouts.)
     durations = [c for c in num if c in DURATION_CHANNELS]
     plain = [c for c in num if c not in flags and c not in durations]
 
@@ -323,7 +287,8 @@ def _valid_mask(lab: pd.DataFrame, target: str, valid: str) -> pd.Series:
         raise ValueError(
             "the labels file has no `has_<channel>` columns, so validity cannot be "
             "widened — re-run `python -m wearable ingest` to record them")
-    any_reading = lab[have].fillna(0).astype(int).max(axis=1) == 1
+    # a day past the exacerbation sheet (`exac_day` NaN) has no label to score
+    any_reading = (lab[have].fillna(0).astype(int).max(axis=1) == 1) & lab["exac_day"].notna()
     if target == "detection":
         return any_reading
     # Onset keeps the study's other two conditions — not inside an episode, and not
@@ -394,11 +359,16 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
         test_fraction: float = TEST_FRACTION, force: bool = False,
         name: str | None = None, stratify: bool = True,
         days: int = DAYS, horizon: int = HORIZON, profile: int = PROFILE,
-        channels=DEFAULT_JOIN_CHANNELS, patients=None, valid: str = "hrv"):
+        channels=DEFAULT_JOIN_CHANNELS, patients=None, valid: str = "hrv",
+        evaluate_on: str | None = None):
     """`patients` restricts the analysis population — the universe the split is drawn
     from. Use `analysis_set(name)` to name one. Omitted, every patient in the labels is
     analysed, which is the primary design: keep the population fixed, change only the
-    method."""
+    method.
+
+    `evaluate_on` switches to the nested design (`wearable/splits.py`): the model trains
+    on the training patients and the `test` table holds `val` or `external`. A restricted
+    population would redraw the external set, so the two cannot be combined."""
     if target not in TARGETS:
         raise ValueError(f"target must be one of {sorted(TARGETS)}, got {target!r}")
     if horizon != HORIZON and target != "onset":
@@ -411,6 +381,10 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
                          f"available: {sorted(CHANNELS)}")
     if valid not in VALIDITY:
         raise ValueError(f"valid must be one of {list(VALIDITY)}, got {valid!r}")
+    if evaluate_on not in (None, "val", "external"):
+        raise ValueError(f"evaluate_on must be 'val' or 'external', got {evaluate_on!r}")
+    if evaluate_on and patients is not None:
+        raise ValueError("the nested design fixes its own patients; drop `patients`")
     artifacts = list(artifacts)
 
     # The artifact's name describes the combination, so variants sit side by side.
@@ -432,6 +406,8 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
         params = {**params, "channels": list(channels)}
     if valid != "hrv":
         params = {**params, "valid": valid}
+    if evaluate_on:
+        params = {**params, "evaluate_on": evaluate_on}
     inputs = [a.ref for a in artifacts]
     code_hash = "join4" + ("-cpd_candidate_1" if any(a.manifest.get("cpd_schema") for a in artifacts) else "")
 
@@ -445,21 +421,27 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
     y = _labels(target, lab, valid)
     if horizon != HORIZON:
         y = _narrow(y, horizon)
-    # Universe and strata = every patient the DETECTION labels know about, independent
-    # of the target, the inputs and both window axes, so every variant, both tasks and
-    # every window share the split.
-    strata = _strata(lab)
-    if patients is not None:
-        wanted = set(map(str, patients))
-        missing = wanted - set(strata)
-        if missing:
-            raise ValueError(f"{len(missing)} requested patients are not in the "
-                             f"labels (e.g. {sorted(missing)[:3]})")
-        strata = {p: v for p, v in strata.items() if p in wanted}
-        if not strata:
-            raise ValueError("the requested analysis set is empty")
-    split = patient_split(strata, seed, test_fraction,
-                          strata=strata if stratify else None)
+    if evaluate_on:
+        roles = nested_split(lab, seed)
+        split = roles.assign(split=roles["split"].map({"train": "train", evaluate_on: "test"}))
+        split, n_universe = split[["p_id", "split"]], len(roles)
+    else:
+        # Universe and strata = every patient the DETECTION labels know about, independent
+        # of the target, the inputs and both window axes, so every variant, both tasks and
+        # every window share the split.
+        strata = _strata(lab)
+        if patients is not None:
+            wanted = set(map(str, patients))
+            missing = wanted - set(strata)
+            if missing:
+                raise ValueError(f"{len(missing)} requested patients are not in the "
+                                 f"labels (e.g. {sorted(missing)[:3]})")
+            strata = {p: v for p, v in strata.items() if p in wanted}
+            if not strata:
+                raise ValueError("the requested analysis set is empty")
+        split = patient_split(strata, seed, test_fraction,
+                              strata=strata if stratify else None)
+        roles, n_universe = split, len(strata)
 
     # Features first, then the window, then the labels: the lag columns of a scored day
     # may come from days the target cannot score.
@@ -474,7 +456,7 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
     for part in ("train", "test"):
         art.write_table(part, frame[frame["split"] == part]
                         .drop(columns="split").reset_index(drop=True))
-    art.write_table("split", split)
+    art.write_table("split", roles)
 
     tr = frame[frame["split"] == "train"]
     te = frame[frame["split"] == "test"]
@@ -482,7 +464,7 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
     art.manifest["feature_cols"] = feature_cols
     art.complete(target=target, days=int(days), horizon=int(horizon),
                  profile=int(profile), channels=list(channels), valid=valid,
-                 n_universe=len(strata),
+                 n_universe=n_universe,
                  n_features=len(feature_cols),
                  n_train=len(tr), n_test=len(te),
                  n_train_patients=tr["p_id"].nunique(),

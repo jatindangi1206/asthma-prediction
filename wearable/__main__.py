@@ -28,6 +28,8 @@ behind the other's readings.
     python -m wearable chain [--smoothing gammadglm] [--cpd bocpd,kcpd] [--on residual]
     python -m wearable sweep smoothing|cpd|signal|smoothers-no-model
     python -m wearable sweep inputs|models|window      the modelling experiment
+    python -m wearable cohort                          nested patient split + its counts
+    python -m wearable sweep holdout                   temporal / masking on training patients
 
 The modelling experiment runs one task over the input variants and the fold grid:
 
@@ -214,6 +216,10 @@ def main(argv: list[str] | None = None) -> None:
         return ingest.run(a.source, a.workers,
                           channels=[c for c in a.channels.split(",") if c] or None)
 
+    if cmd == "cohort":
+        from wearable import splits
+        return _show(splits.write_cohort())
+
     if cmd == "smooth":
         from wearable.steps import smooth
         if not rest:
@@ -356,10 +362,11 @@ def main(argv: list[str] | None = None) -> None:
               "smoothers-no-model": experiment.compare_smoothers_no_model,
               "inputs": experiment.sweep_inputs,
               "models": experiment.sweep_models,
-              "window": experiment.sweep_window}.get(which)
+              "window": experiment.sweep_window,
+              "holdout": experiment.sweep_holdout}.get(which)
         if fn is None:
             raise SystemExit("sweep takes: smoothing | cpd | signal | "
-                             "smoothers-no-model | inputs | models | window")
+                             "smoothers-no-model | inputs | models | window | holdout")
         print(f"\n{'=' * 70}\nCOMPARISON: {which}\n{'=' * 70}")
         return _show(fn(**opts))
 

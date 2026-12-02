@@ -119,6 +119,56 @@ def _check_split() -> None:
           f"{shares.min():.0%}-{shares.max():.0%}")
 
 
+def _check_nested_split() -> None:
+    """The cohort table of the evaluation plan, reproduced from its own totals."""
+    from wearable.splits import counts, nested_split
+    from wearable.steps.holdout import hidden_mask
+    lab = pd.DataFrame({"p_id": [f"a{i:03d}" for i in range(185)],
+                        "exac_day": 0.0, "label": [int(i < 32) for i in range(185)]})
+    t = counts(nested_split(lab, 0)).set_index("cohort")
+    got = [tuple(r) for r in t[["exacerbation", "non_exacerbation", "total"]].to_numpy()]
+    assert got == [(32, 153, 185), (6, 31, 37), (26, 122, 148), (21, 98, 119), (5, 24, 29)], got
+    roles = [nested_split(lab, s).set_index("p_id")["split"] for s in config.SEEDS]
+    ext = roles[0] == "external"
+    assert all(((r == "external") == ext).all() for r in roles), "external set moved with the seed"
+    assert not all((r == roles[0]).all() for r in roles[1:]), "seed does not redraw train/val"
+    a = hidden_mask(100, "temporal", "k")
+    assert a.sum() == 20 and a[80:].all(), "temporal holdout is not the last 20 %"
+    b = hidden_mask(100, "masking", "k")
+    assert b.sum() == 20 and (b == hidden_mask(100, "masking", "k")).all()
+    assert not (b == hidden_mask(100, "masking", "other")).all(), "mask ignores its key"
+    print("  nested split 185 -> 37 / 119 / 29 reproduced; external fixed across seeds; "
+          "holdout masks 20 %")
+
+
+def _check_cleaning() -> None:
+    """The cleaning order and rules, on a record small enough to read."""
+    from wearable import cleaning as c
+    t = pd.date_range("2026-01-01 00:00", periods=30, freq="min")
+    hr = pd.Series(80.0, index=t[:25])
+    hr.iloc[3], hr.iloc[4] = 47.0, 211.0                     # out of range
+    temp = pd.Series(97.0, index=t)
+    temp.iloc[0], temp.iloc[1] = 94.0, 105.0
+    steps = pd.DataFrame({"start": [t[0], t[10]], "end": [t[10], t[20]],
+                          "count": [200.0, 50.0]})
+    sleep = pd.DataFrame({"start": [t[20]], "end": [t[26]], "deep_sleep": [3.0],
+                          "light_sleep": [3.0], "almost_awake": [0.0]})
+    one = c.one_minute({"hr": hr, "temp": temp}, steps, sleep, (t[0], t[-1]), (t[0], t[-1]))
+    assert one["steps"].sum() == 250.0, "spreading must conserve the chunk totals"
+    assert one.loc[t[0], "steps"] == 20.0 and one.loc[t[10], "steps"] == 5.0
+    assert one.loc[t[9], "steps_active"] == 1 and one.loc[t[20], "steps_active"] == 0
+    assert one["deep_sleep"].sum() == 3.0 and one.loc[t[25], "sleep_active"] == 1
+    two = c.apply_thresholds(one, steps)
+    assert two.loc[[t[3], t[4]], "hr"].isna().all() and two.loc[t[5], "hr"] == 80
+    assert two.loc[[t[0], t[1]], "temp"].isna().all()
+    assert two.loc[t[10]:t[19], "steps"].isna().all(), "ghost chunk not removed"
+    assert two.loc[t[9], "steps"] == 20.0, "a real chunk was touched"
+    three = c.hr_filter(two)
+    assert t[3] not in three.index and t[4] not in three.index and t[27] not in three.index
+    assert len(three) == 23 and three["hr"].between(48, 210).all()
+    print("  cleaning     1-min spreading conserves counts; thresholds; ghost steps; HR filter")
+
+
 def _check_store() -> None:
     """Rules: provenance recorded, and the same computation is not run twice."""
     params = {"a": 1, "b": "x"}
@@ -839,6 +889,8 @@ def run() -> None:
     _check_chunking()
     _check_gap_fill()
     _check_split()
+    _check_nested_split()
+    _check_cleaning()
     _check_store()
     _check_vote()
     _check_cpd_settings()
