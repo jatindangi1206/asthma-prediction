@@ -40,3 +40,4 @@ venv/
 data-*/
 /aiims-exports/
 /*.zip
+/*.xlsx

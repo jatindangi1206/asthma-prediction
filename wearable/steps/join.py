@@ -41,6 +41,8 @@ Patients are split, never days: no patient appears in both train and test.
 from __future__ import annotations
 
 import hashlib
+import re
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -52,7 +54,7 @@ from wearable.windowing import (ID as _WID, day_profile, lag_window,
 from wearable.config import (BURN_IN_N, CHANNELS, DAYS, DEFAULT_CHANNEL,
                              DEFAULT_JOIN_CHANNELS, HORIZON, LABELS_CSV, META_COLS,
                              DURATION_CHANNELS, MIN_SEGMENT_ROWS, PROFILE, SEED,
-                             SMOOTHABLE, STATE_CHANNELS,
+                             STATE_CHANNELS,
                              TEST_FRACTION, processed_files, processed_pid)
 
 STEP = "join"
@@ -85,6 +87,11 @@ TARGETS = {
 VALIDITY = ("hrv", "any")
 VALID_CHANNELS = ("hrv", "hr", "temp", "steps")   # what `any` counts as usable
 _ID = ["p_id", "date"]
+# Wear columns: how much the watch was worn and how evenly (`n_rows`, the readings a day,
+# is minutes worn for HR; `minute_diff` is the gaps). Patients who exacerbate wear the watch
+# far longer, so a model can learn the habit instead of the physiology. `wear=False` drops
+# them, to measure how much a result leans on wear.
+WEAR = re.compile(r"(^|_)(minute_diff_(mean|std|min|max)|n_rows)(_d\d+)?$")
 # Never aggregated as features: identifiers, strings, and the labels themselves.
 _SKIP = {"p_id", "date", "createdTime", "chunk_id", "label", "sample", "exac_day",
          "episode", "onset_valid", "onset_label", "onset_id", *META_COLS}
@@ -151,8 +158,63 @@ def _day_features(table: pd.DataFrame, prefix: str,
     return pd.concat(out, axis=1).reset_index()
 
 
+def _shape() -> pd.DataFrame:
+    """Day shape from the minute files: HR and HRV asleep, awake at rest and walking, HR
+    at night and by day. A day mean mixes these; the gap between them is the signal
+    (a night-time HR rise, HR for the same effort)."""
+    from wearable.steps.detect import _load_input   # the one allowed cross-step import
+    m = None
+    for ch in ("hr", "hrv", "sleep_active", "steps_active"):
+        if not processed_files(ch):
+            continue
+        d = _load_input(None, "raw", signal=ch)[["p_id", "createdTime", CHANNELS[ch]]]
+        m = d if m is None else m.merge(d, on=["p_id", "createdTime"], how="outer")
+    if m is None or "hr" not in m:
+        return pd.DataFrame(columns=_ID)
+    m["date"] = m["createdTime"].dt.normalize()
+    asleep = m.get("sleep_active", pd.Series(np.nan, index=m.index)).eq(1)
+    walking = m.get("steps_active", pd.Series(np.nan, index=m.index)).eq(1) & ~asleep
+    hour = m["createdTime"].dt.hour
+    states = {"asleep": asleep, "rest": ~asleep & ~walking, "walking": walking,
+              "night": hour < 6, "day": hour.between(10, 17)}
+    g = []
+    for val, name in (("hr", "hr"), (CHANNELS["hrv"], "hrv")):
+        if val in m:
+            for st, mask in states.items():
+                g.append(m[val].where(mask).groupby([m["p_id"], m["date"]]).mean()
+                         .rename(f"shape_{name}_{st}"))
+    out = pd.concat(g, axis=1)
+    out["shape_hr_walking_minus_rest"] = out["shape_hr_walking"] - out["shape_hr_rest"]
+    out["shape_hr_night_minus_day"] = out["shape_hr_night"] - out["shape_hr_day"]
+    return out.rename_axis(_ID).reset_index()
+
+
+def _baseline(feat: pd.DataFrame, days: int) -> pd.DataFrame:
+    """Each column's deviation from the patient's own median over the `days` days BEFORE
+    the day (`<col>_rel`; a profile slot `<prefix>_rel_p<k>` is against the same time of
+    day). Causal: day D never sees day D or later. Blank with fewer than 3 earlier days.
+    Wear columns get none: they are wear, not physiology."""
+    cols = [c for c in feat.columns if c not in _ID and not WEAR.search(str(c))]
+    rel = {c: (re.sub(r"_p(\d+)$", r"_rel_p\1", c) if re.search(r"_p\d+$", c) else f"{c}_rel")
+           for c in cols}
+    out = []
+    for pid, f in feat.groupby("p_id", sort=False):
+        f = f.set_index("date").sort_index()
+        grid = f[cols].reindex(pd.date_range(f.index.min(), f.index.max()))
+        a = grid.to_numpy(float)
+        pad = np.vstack([np.full((days, a.shape[1]), np.nan), a])
+        win = np.lib.stride_tricks.sliding_window_view(pad, days, axis=0)[:len(a)]
+        with np.errstate(all="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            med = np.where(np.isfinite(win).sum(-1) >= 3, np.nanmedian(win, axis=-1), np.nan)
+        dev = pd.DataFrame(a - med, index=grid.index, columns=[rel[c] for c in cols])
+        out.append(dev.loc[f.index].assign(p_id=pid).rename_axis("date").reset_index())
+    return feat.merge(pd.concat(out, ignore_index=True), on=_ID, how="left")
+
+
 def _features(artifacts, profile: int = 0,
-              channels=DEFAULT_JOIN_CHANNELS, days: int = 1) -> pd.DataFrame:
+              channels=DEFAULT_JOIN_CHANNELS, days: int = 1,
+              shape: bool = False, baseline: int = 0) -> pd.DataFrame:
     """Every input's day features side by side, one row per patient-day, windowed.
 
     Built independently of the labels so the window can reach days the target cannot
@@ -195,17 +257,20 @@ def _features(artifacts, profile: int = 0,
             continue
         raw = _load_input(None, "raw", signal=ch)
         raw["p_id"] = raw["p_id"].astype(str)
-        # Profile only the continuous channels: a day profile of a 0/1 state is 144
-        # copies of the state, which says nothing its daily total does not.
+        # Every channel is profiled: a slot of a 0/1 state is the share of it spent
+        # asleep (or walking), which is the timing a series model needs.
         parts.append(_day_features(
-            raw, f"raw_{ch}" if ch != DEFAULT_CHANNEL else "raw",
-            profile=profile if ch in SMOOTHABLE else 0))
+            raw, f"raw_{ch}" if ch != DEFAULT_CHANNEL else "raw", profile=profile))
     if not parts:
         raise FileNotFoundError(
             f"nothing to join: no artifacts and no ingested files for {list(channels)}")
+    if shape:
+        parts.append(_shape())
     feat = parts[0]
     for part in parts[1:]:
         feat = feat.merge(part, on=_ID, how="outer")
+    if baseline:
+        feat = _baseline(feat, int(baseline))
     feat = lag_window(feat, days)
     for part in embedded:
         feat = feat.merge(part, on=_ID, how="outer")
@@ -360,7 +425,8 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
         name: str | None = None, stratify: bool = True,
         days: int = DAYS, horizon: int = HORIZON, profile: int = PROFILE,
         channels=DEFAULT_JOIN_CHANNELS, patients=None, valid: str = "hrv",
-        evaluate_on: str | None = None):
+        evaluate_on: str | None = None, wear: bool = True, shape: bool = False,
+        baseline: int = 0):
     """`patients` restricts the analysis population — the universe the split is drawn
     from. Use `analysis_set(name)` to name one. Omitted, every patient in the labels is
     analysed, which is the primary design: keep the population fixed, change only the
@@ -408,6 +474,12 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
         params = {**params, "valid": valid}
     if evaluate_on:
         params = {**params, "evaluate_on": evaluate_on}
+    if not wear:
+        params = {**params, "wear": False}
+    if shape:
+        params = {**params, "shape": True}
+    if baseline:
+        params = {**params, "baseline": int(baseline)}
     inputs = [a.ref for a in artifacts]
     code_hash = "join4" + ("-cpd_candidate_1" if any(a.manifest.get("cpd_schema") for a in artifacts) else "")
 
@@ -445,8 +517,10 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
 
     # Features first, then the window, then the labels: the lag columns of a scored day
     # may come from days the target cannot score.
-    frame = y.merge(_features(artifacts, profile, channels, days),
-                    on=_ID, how="left")
+    feat = _features(artifacts, profile, channels, days, shape, baseline)
+    if not wear:
+        feat = feat.drop(columns=[c for c in feat.columns if WEAR.search(str(c))])
+    frame = y.merge(feat, on=_ID, how="left")
     frame = frame.merge(split, on="p_id", how="left")
     frame = frame[frame["split"].notna()]
 
@@ -463,7 +537,8 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
     events = lambda d: int(d.loc[d["y"] == 1, "event"].replace("", np.nan).nunique())
     art.manifest["feature_cols"] = feature_cols
     art.complete(target=target, days=int(days), horizon=int(horizon),
-                 profile=int(profile), channels=list(channels), valid=valid,
+                 profile=int(profile), channels=list(channels), valid=valid, wear=bool(wear),
+                 shape=bool(shape), baseline=int(baseline),
                  n_universe=n_universe,
                  n_features=len(feature_cols),
                  n_train=len(tr), n_test=len(te),

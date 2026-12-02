@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
@@ -26,8 +27,8 @@ import numpy as np
 import pandas as pd
 
 from wearable import cleaning
-from wearable.config import (AIIMS_EXPORT_DIR, AIIMS_LABEL_CUTOFF, CHANNELS, PASS1_DIR,
-                             RAW_DIR)
+from wearable.config import (AIIMS_EXPORT_DIR, AIIMS_LABEL_CUTOFF, AIIMS_SHEET, CHANNELS,
+                             PASS1_DIR, RAW_DIR)
 
 SPARK_DIR = RAW_DIR / "spark"
 
@@ -147,38 +148,36 @@ def spark_load(pid: str) -> PatientData:
 
 
 # ---------------------------------------------------------------------------
-# aiims_adult — pass1's adults, extended with the newer per-vital export
+# aiims — AIIMS adults and children: the per-vital export alone
 # ---------------------------------------------------------------------------
-# The export is NOT a superset of pass1: for 39 of the 126 earlier adults it holds only a
-# few recent days and none of the minutes pass1 has. Where the two overlap they agree on
-# every HR and HRV minute. So a patient's raw record is the export plus whatever pass1
-# alone still holds, and `wearable/cleaning.py` then runs over that one record.
+# The study uses the export only (decision of 2 Dec 2026). The earlier pass1 files hold
+# minutes the export no longer has, but their steps and sleep clocks are wrong, and the
+# export is the data the study was given. `wearable/cleaning.py` runs over the export.
 #
-# pass1 wrote steps 5 h 30 min late against heart rate (the +05:30 offset applied twice):
-# moved back by that, they equal the export on every one of 4.1M shared minutes. Its sleep
-# is late too, but only for part of the study and with no clean boundary, so it cannot be
-# repaired. On the export's clock HR is 15.6 bpm lower inside sleep blocks, in every
-# month. So steps from pass1 are moved back, and sleep comes from the export alone.
+# Labels come from the patient sheet (`config.AIIMS_SHEET`), not from pass1: it covers
+# both groups up to `AIIMS_LABEL_CUTOFF`, and every day from an episode's first to its
+# last date is an exacerbation day (adults: start to end; children: onset to visit).
 _LEVELS = {"hr": ("heartrate", "logDateTime", "lastRate"),
            "hrv": ("hrv", "createdTime", "hrvValue"),
            "temp": ("temperature", "createdTime", "temperature"),
            "spo2": ("spo2", "createdTime", "spo2Value")}
 _STAGES = {"deep_sleep": "deepSleep", "light_sleep": "lightSleep",
            "almost_awake": "almostAwake"}
-_PASS1_ACTIVITY_LAG = pd.Timedelta(minutes=330)
-_STEP_CHUNK = pd.Timedelta(minutes=10)     # every chunk in the export is exactly this long
+_GROUPS = {"a": "aiims_adult", "p": "aiims_paed"}
+# sheet -> (first date, second date) column names, repeated per episode with .1, .2, ...
+_SHEET_DATES = {"Adults": ("Start", "End"), "Paediatrics": ("Onset", "Visit")}
 
 
 def _canonical_id(folder: str) -> str:
     """The export writes `a38` where every other record says `a038`."""
-    return f"a{int(folder[1:]):03d}"
+    return f"{folder[0].lower()}{int(folder[1:]):03d}"
 
 
 def _export_folders() -> dict[str, str]:
     if not AIIMS_EXPORT_DIR.exists():
         return {}
     names = [d.name for d in AIIMS_EXPORT_DIR.iterdir()
-             if d.is_dir() and re.fullmatch(r"a\d+", d.name)]
+             if d.is_dir() and re.fullmatch(r"[ap]\d+", d.name)]
     out = {_canonical_id(n): n for n in names}
     if len(out) != len(names):
         raise ValueError("two export folders map to one patient id")
@@ -205,16 +204,44 @@ def _chunks(d: pd.DataFrame | None, cols: dict[str, str]) -> pd.DataFrame:
     return out.groupby(["start", "end"], as_index=False).max()
 
 
-def aiims_day_labels(days: pd.Series, has_hrv: pd.Series, episodes: pd.DataFrame,
+@lru_cache(maxsize=1)
+def aiims_sheet() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """-> (patients: p_id, group, age, sex, wearable; episodes: p_id, start, end, episode).
+
+    An episode runs from the earlier to the later of its two dates, so one recorded with
+    the onset after the visit (the sheet keeps it as recorded) still covers the days
+    between them. Its id is `<pid>_<first day>`, as pass1's are.
+    """
+    people, spans = [], []
+    for sheet, (a, b) in _SHEET_DATES.items():
+        d = pd.read_excel(AIIMS_SHEET, sheet_name=sheet, header=1)
+        d["p_id"] = d["Patient ID"].str.lower()
+        people.append(pd.DataFrame({"p_id": d["p_id"], "group": d["p_id"].str[0].map(_GROUPS),
+                                    "age": pd.to_numeric(d["Age"], errors="coerce"),
+                                    "sex": d["Sex"], "wearable": d["Wearable data"].eq("Yes")}))
+        for k in [""] + [f".{i}" for i in range(1, 10)]:
+            if a + k not in d:
+                break
+            x = d[["p_id", a + k, b + k]].dropna()
+            first, second = pd.to_datetime(x[a + k]), pd.to_datetime(x[b + k])
+            spans.append(pd.DataFrame({"p_id": x["p_id"], "start": np.minimum(first, second),
+                                       "end": np.maximum(first, second)}))
+    e = pd.concat(spans, ignore_index=True).sort_values(["p_id", "start"])
+    e["episode"] = e["p_id"] + "_" + e["start"].dt.strftime("%Y%m%d")
+    return pd.concat(people, ignore_index=True), e.reset_index(drop=True)
+
+
+def aiims_day_labels(days: pd.Series, scoreable: pd.Series, episodes: pd.DataFrame,
                      cutoff=AIIMS_LABEL_CUTOFF) -> pd.DataFrame:
     """pass1's day-level ground truth (README §3) for one patient's recorded days.
 
-    Days after `cutoff` have no sheet behind them, so they are unmarked (`exac_day` NaN,
-    never scored) rather than negative, and the last three labelled days cannot be onset
-    days because the sheet cannot say what followed them.
+    `sample` is `scoreable` on a day the sheet covers. Days after `cutoff` have no sheet
+    behind them, so they are unmarked (`exac_day` NaN, never scored) rather than
+    negative, and the last three labelled days cannot be onset days because the sheet
+    cannot say what followed them.
     """
     d = pd.DataFrame({"date": pd.to_datetime(days).to_numpy(),
-                      "hrv_day": np.asarray(has_hrv, dtype=int)}).sort_values("date")
+                      "ok": np.asarray(scoreable, dtype=int)}).sort_values("date")
     last_seen = d["date"].max()
     known_until = min(last_seen, pd.Timestamp(cutoff)) if cutoff is not None else last_seen
     known = d["date"] <= known_until
@@ -231,7 +258,7 @@ def aiims_day_labels(days: pd.Series, has_hrv: pd.Series, episodes: pd.DataFrame
     d["episode"] = [episode_of(x) for x in d["date"]]
     d["exac_day"] = d["episode"].notna().astype(float).where(known)
     d["episode"] = d["episode"].where(known)
-    d["sample"] = (d["hrv_day"].eq(1) & known).astype(int)
+    d["sample"] = (d["ok"].eq(1) & known).astype(int)
     d["label"] = (d["sample"].eq(1) & d["exac_day"].eq(1)).astype(int)
     d["onset_valid"] = (d["sample"].eq(1) & d["exac_day"].eq(0)
                         & (d["date"] <= known_until - pd.Timedelta(days=3))).astype(int)
@@ -241,17 +268,10 @@ def aiims_day_labels(days: pd.Series, has_hrv: pd.Series, episodes: pd.DataFrame
     return d[["date", *LABEL_COLS]]
 
 
-def _adult_episodes(pid: str) -> pd.DataFrame:
-    e = pd.read_csv(PASS1_DIR / "episodes.csv", dtype=str)
-    e = e[(e["source"] == "adult") & (e["pid"] == pid)].copy()
-    e["start"], e["end"] = pd.to_datetime(e["start"]), pd.to_datetime(e["end"])
-    return e
-
-
 def aiims_patients() -> list[str]:
-    idx = _pass1_index()
-    earlier = idx.loc[idx["group"] == "aiims_adult", "p_id"]
-    return sorted(set(earlier) | set(_export_folders()))
+    """The sheet's participants: it lists everyone with demographics, an exacerbation or a
+    watch folder, and removes ids that are not participants."""
+    return sorted(aiims_sheet()[0]["p_id"])
 
 
 def aiims_stages(pid: str) -> dict:
@@ -273,31 +293,10 @@ def aiims_stages(pid: str) -> dict:
     span = lambda c: (c["start"].min(), c["end"].max()) if len(c) else None
     step_span, sleep_span = span(steps), span(sleep)
 
-    known_active, pass1_only = None, 0
-    idx = _pass1_index().set_index("p_id")
-    if pid in idx.index:
-        p = pd.read_csv(PASS1_DIR / idx.loc[pid, "file"], parse_dates=["time"],
-                        usecols=["time", *_LEVELS, "steps", "steps_active"]).set_index("time")
-        pass1_only = int((~p.index.isin(levels["hr"].index)).sum())
-        for ch in _LEVELS:
-            old = p[ch].dropna()
-            n_raw[ch] += int((~old.index.isin(levels[ch].index)).sum())
-            levels[ch] = levels[ch].combine_first(old)
-        moved = p.index - _PASS1_ACTIVITY_LAG
-        known_active = pd.Series(p["steps_active"].to_numpy(), index=moved).dropna()
-        counted = p["steps"].notna().to_numpy()
-        old = pd.DataFrame({"start": moved[counted], "end": moved[counted] + _STEP_CHUNK,
-                            "count": p["steps"].to_numpy()[counted]})
-        have = set(zip(steps["start"], steps["end"]))
-        n_raw["steps"] += sum((a, b) not in have for a, b in zip(old["start"], old["end"]))
-        steps = pd.concat([steps, old], ignore_index=True).groupby(
-            ["start", "end"], as_index=False).max()
-
-    step1 = cleaning.one_minute(levels, steps, sleep, step_span, sleep_span, known_active)
+    step1 = cleaning.one_minute(levels, steps, sleep, step_span, sleep_span)
     step2 = cleaning.apply_thresholds(step1, steps)
     step3 = cleaning.hr_filter(step2)
-    return {"raw": n_raw, "steps": steps, "sleep": sleep, "pass1_only_minutes": pass1_only,
-            "step1": step1, "step2": step2, "step3": step3}
+    return {"raw": n_raw, "steps": steps, "sleep": sleep, "step1": step1, "step2": step2, "step3": step3}
 
 
 def aiims_load(pid: str) -> PatientData:
@@ -306,16 +305,18 @@ def aiims_load(pid: str) -> PatientData:
         return PatientData(pid, pd.DataFrame(columns=["createdTime", "hrvValue"]),
                            note="no minute with a valid heart-rate reading")
 
+    # A day is scoreable when it has a valid heart-rate minute — after Step 3 that is
+    # every day left. (pass1 asked for an HRV reading instead.)
     day = df.assign(date=df["time"].dt.normalize()).groupby("date")
     facts = {ch: day[ch].apply(lambda v: int(v.notna().any()))
-             for ch in CHANNELS if ch != "hrv" and ch in df.columns}
-    has_hrv = day["hrv"].apply(lambda v: int(v.notna().any()))
-    labels = aiims_day_labels(has_hrv.index, has_hrv.to_numpy(), _adult_episodes(pid))
+             for ch in CHANNELS if ch in df.columns}
+    episodes = aiims_sheet()[1]
+    labels = aiims_day_labels(facts["hr"].index, facts["hr"].to_numpy(),
+                              episodes[episodes["p_id"] == pid])
     labels.insert(0, "p_id", pid)
-    labels["has_hrv"] = has_hrv.reindex(labels["date"]).to_numpy()
     for ch, v in facts.items():
         labels[f"has_{ch}"] = v.reindex(labels["date"]).to_numpy()
-    labels["group"] = "aiims_adult"
+    labels["group"] = _GROUPS[pid[0]]
 
     readings = df.rename(columns={"time": "createdTime", "hrv": "hrvValue"})
     return PatientData(pid, readings, labels)
@@ -337,7 +338,7 @@ REGISTRY: dict[str, Source] = {
                pass1_patients, pass1_load, has_labels=True),
         Source("spark", "spark export (109 patients, unlabelled)",
                spark_patients, spark_load, has_labels=False),
-        Source("aiims_adult", "AIIMS adults: pass1 + the newer per-vital export",
+        Source("aiims", "AIIMS adults + children: the per-vital export",
                aiims_patients, aiims_load, has_labels=True),
     ]
 }

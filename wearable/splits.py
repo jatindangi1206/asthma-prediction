@@ -9,8 +9,9 @@ The nested design, patients never crossing a boundary:
         train     80 %   redrawn per seed
         val       20 %   what methods are compared and chosen on
 
-Both draws are stratified by "has an exacerbation day the models can score", rounded
-half up inside each stratum.
+Both draws are stratified by group (adult / paediatric) x "has an exacerbation day the
+models can score", rounded half up inside each stratum, so one combined model is chosen
+and tested on both groups in proportion.
 """
 from __future__ import annotations
 
@@ -71,14 +72,18 @@ def exacerbators(lab: pd.DataFrame) -> pd.Series:
 
 
 def nested_split(lab: pd.DataFrame, seed: int = SEEDS[0]) -> pd.DataFrame:
-    """-> p_id, exacerbator, split (external | train | val)."""
+    """-> p_id, group, exacerbator, split (external | train | val)."""
     pos = {str(p): int(v) for p, v in exacerbators(lab).items()}
-    outer = patient_split(pos, SEED, EXTERNAL_FRACTION, strata=pos)
+    group = lab.groupby("p_id")["group"].first().astype(str).to_dict() \
+        if "group" in lab else {}
+    strata = {p: f"{group.get(p, '')}|{v}" for p, v in pos.items()}
+    outer = patient_split(strata, SEED, EXTERNAL_FRACTION, strata=strata)
     external = set(outer.loc[outer["split"] == "test", "p_id"])
-    internal = {p: v for p, v in pos.items() if p not in external}
+    internal = {p: v for p, v in strata.items() if p not in external}
     inner = patient_split(internal, seed, VALIDATION_FRACTION, strata=internal)
     val = set(inner.loc[inner["split"] == "test", "p_id"])
     return pd.DataFrame({"p_id": sorted(pos)}).assign(
+        group=lambda d: d["p_id"].map(group),
         exacerbator=lambda d: d["p_id"].map(pos),
         split=lambda d: ["external" if p in external else "val" if p in val else "train"
                          for p in d["p_id"]])
@@ -100,7 +105,7 @@ def write_cohort() -> pd.DataFrame:
     """Record each seed's membership (patient ids, so it stays under data/)."""
     lab = pd.read_csv(LABELS_CSV, parse_dates=["date"], dtype={"p_id": str})
     first = nested_split(lab, SEEDS[0])
-    table = first[["p_id", "exacerbator"]].copy()
+    table = first[["p_id", "group", "exacerbator"]].copy()
     for s in SEEDS:
         table[f"seed_{s}"] = nested_split(lab, s)["split"].to_numpy()
     out = REPORTS_DIR / "cohort"

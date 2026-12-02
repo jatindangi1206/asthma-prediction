@@ -101,7 +101,13 @@ def fit(X, y, cell: str, seed: int = 42, **params):
     cols = list(X.columns)
     v = sequence(X)
     scale = scales(v)
-    x = tensor(v, scale)
+    net = train(tensor(v, scale), y, cell, seed, p)
+    return {"net": net, "scale": scale, "cols": cols}
+
+
+def train(x: np.ndarray, y, cell: str, seed: int, p: dict, device: str = "cpu"):
+    """The reference's loop on a prepared (n, T, F) tensor: half-exacerbation batches,
+    Adam, BCE on the logit, gradients clipped, a fixed number of steps."""
     y = np.asarray(y).astype(int)
     if y.sum() == 0:
         raise ValueError("no exacerbation day among the training days")
@@ -109,7 +115,7 @@ def fit(X, y, cell: str, seed: int = 42, **params):
     torch.manual_seed(seed)
     # a 64-wide net gains nothing from 40 threads; with parallel sweeps they thrash (3 s -> 20 min)
     torch.set_num_threads(min(4, torch.get_num_threads()))
-    net = Net(x.shape[-1], cell, p["hidden"], p["layers"], p["dropout"])
+    net = Net(x.shape[-1], cell, p["hidden"], p["layers"], p["dropout"]).to(device)
     opt = torch.optim.Adam(net.parameters(), lr=p["lr"])
     loss_fn = torch.nn.BCEWithLogitsLoss()
     xt, yt = torch.as_tensor(x), torch.as_tensor(y.astype(np.float32))
@@ -123,21 +129,25 @@ def fit(X, y, cell: str, seed: int = 42, **params):
         idx = np.concatenate([rng.choice(pos, n_pos, replace=len(pos) < n_pos),
                               rng.choice(neg, n_neg, replace=len(neg) < n_neg)])
         opt.zero_grad()
-        loss = loss_fn(net(xt[idx]), yt[idx])
+        loss = loss_fn(net(xt[idx].to(device)), yt[idx].to(device))
         loss.backward()
         torch.nn.utils.clip_grad_norm_(net.parameters(), p["clip"])
         opt.step()
     net.eval()
-    return {"net": net, "scale": scale, "cols": cols}
+    return net
+
+
+def run(net, x: np.ndarray, batch: int = 256, device: str = "cpu") -> np.ndarray:
+    """Probabilities for a prepared (n, T, F) tensor."""
+    net.eval()
+    with torch.no_grad():
+        out = [torch.sigmoid(net(torch.as_tensor(x[k:k + batch]).to(device))).cpu().numpy()
+               for k in range(0, len(x), batch)]
+    return np.concatenate(out) if out else np.zeros(0, dtype=float)
 
 
 def predict_proba(fitted, X, batch: int = 256):
     """Scaled and masked the same way as training, with the training columns' order."""
     x = tensor(sequence(pd.DataFrame(X).reindex(columns=fitted["cols"])),
                fitted["scale"])
-    net = fitted["net"]
-    net.eval()
-    with torch.no_grad():
-        out = [torch.sigmoid(net(torch.as_tensor(x[k:k + batch]))).cpu().numpy()
-               for k in range(0, len(x), batch)]
-    return np.concatenate(out) if out else np.zeros(0, dtype=float)
+    return run(fitted["net"], x, batch)

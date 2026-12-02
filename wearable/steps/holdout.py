@@ -3,10 +3,14 @@
     input   the ingested series of the TRAINING patients, one channel
     output  table `scores`: p_id, n_hidden, n_scored, mae, rmse, bias
 
-Two strategies, each run separately on each channel:
+Three strategies, each run separately on each channel:
 
     temporal   the last 20 % of a patient's readings are hidden (past -> future)
     masking    a random 20 % of them are hidden (observed -> masked)
+    lookahead  how far into the future the method looks: its estimate at a cut, run on the
+               data up to the cut plus 0 h ... 30 days more, against the full run's.
+               `lookahead_h` is the extra time after which the estimate stops moving
+               (0 = causal, inf = beyond 30 days); `mae` is the move with no later data.
 
 The method sees only the other 80 %. A hidden reading is then scored against the method's
 latest estimate at or before its time, so no method is credited with a value it could
@@ -25,7 +29,8 @@ import pandas as pd
 from tqdm import tqdm
 
 from wearable import registry, store
-from wearable.config import (CHANNELS, HOLDOUT_FRACTION, HOLDOUT_STRATEGIES,
+from wearable.config import (CHANNELS, HOLDOUT_FRACTION,
+                             LOOKAHEAD_CUTS, LOOKAHEAD_HOURS, LOOKAHEAD_TOL,
                              MIN_SEGMENT_ROWS, PROCESSED_DIR, SMOOTHABLE, processed_path)
 
 warnings.filterwarnings("ignore")
@@ -33,13 +38,14 @@ warnings.filterwarnings("ignore")
 STEP = "holdout"
 BASELINES = ("locf", "median")
 _VERSION = "holdout1"
+MASKED = ("temporal", "masking")
 
 
 def hidden_mask(n: int, strategy: str, key: str,
                 fraction: float = HOLDOUT_FRACTION) -> np.ndarray:
     """Which of `n` time-ordered readings are hidden; a pure function of its arguments."""
-    if strategy not in HOLDOUT_STRATEGIES:
-        raise ValueError(f"strategy must be one of {HOLDOUT_STRATEGIES}, got {strategy!r}")
+    if strategy not in MASKED:
+        raise ValueError(f"strategy must be one of {MASKED}, got {strategy!r}")
     k = int(n * fraction + 0.5)
     mask = np.zeros(n, dtype=bool)
     if strategy == "temporal":
@@ -69,6 +75,23 @@ def _estimate(method: str, shown: pd.DataFrame, val: str, at: np.ndarray) -> np.
     return _latest(out["createdTime"].to_numpy(), out["estimate"].to_numpy(float), at)
 
 
+def lookahead(method: str, df: pd.DataFrame, val: str) -> tuple[dict, float]:
+    """-> (mean |estimate - full-run estimate| at the cuts, per extra hour; the horizon)."""
+    t = df["createdTime"]
+    cuts = [t.iloc[int(q * (len(df) - 1))] for q in LOOKAHEAD_CUTS]
+    full = _estimate(method, df, val, np.array(cuts, dtype="datetime64[ns]"))
+    dev = {}
+    for h in LOOKAHEAD_HOURS:
+        est = [_estimate(method, df[t <= c + pd.Timedelta(hours=h)].reset_index(drop=True), val,
+                         np.array([c], dtype="datetime64[ns]"))[0] for c in cuts]
+        moved = np.abs(np.asarray(est, dtype=float) - full)
+        dev[h] = float(np.nanmean(moved)) if np.isfinite(moved).any() else np.nan
+    tol = LOOKAHEAD_TOL * float(df[val].std())
+    settled = [h for h in LOOKAHEAD_HOURS
+               if all(dev[k] <= tol for k in LOOKAHEAD_HOURS if k >= h)]
+    return dev, float(min(settled)) if settled else float("inf")
+
+
 def _one(args):
     pid, method, signal, strategy, seed, fraction = args
     val = CHANNELS[signal]
@@ -84,6 +107,15 @@ def _one(args):
     df = df.sort_values("createdTime").reset_index(drop=True)
     if len(df) < 2 * MIN_SEGMENT_ROWS:
         row["error"] = "too few readings"
+        return row
+    if strategy == "lookahead":
+        try:
+            dev, horizon = lookahead(method, df, val)
+        except Exception as exc:
+            row["error"] = f"{type(exc).__name__}: {exc}"
+            return row
+        row.update(n_hidden=len(LOOKAHEAD_CUTS), n_scored=int(np.isfinite(dev[0])) * len(LOOKAHEAD_CUTS),
+                   mae=dev[0], lookahead_h=horizon, **{f"dev_{h}h": v for h, v in dev.items()})
         return row
     hide = hidden_mask(len(df), strategy, f"{seed}:{pid}:{signal}", fraction)
     target = df.loc[hide]
@@ -113,6 +145,8 @@ def run(method: str, signal: str, strategy: str, patients, seed: int = 0,
     params = {"signal": signal, "strategy": strategy, "fraction": fraction, "seed": seed,
               "n_patients": len(ids),
               "patients_sha": hashlib.sha256(",".join(ids).encode()).hexdigest()[:12]}
+    if strategy == "lookahead":
+        params.update(hours=list(LOOKAHEAD_HOURS), cuts=list(LOOKAHEAD_CUTS), tol=LOOKAHEAD_TOL)
     inputs = [{"step": "ingest", "method": "processed_dir", "key": str(PROCESSED_DIR)}]
     name = f"{method}@{signal}@{strategy}"
     if not force:
@@ -133,5 +167,7 @@ def run(method: str, signal: str, strategy: str, patients, seed: int = 0,
                  n_hidden=int(table["n_hidden"].sum()),
                  n_scored=int(table["n_scored"].sum()),
                  mae_median=float(table["mae"].median()),
-                 rmse_median=float(table["rmse"].median()))
+                 rmse_median=float(table["rmse"].median()),
+                 **({"lookahead_h_median": float(table["lookahead_h"].median())}
+                    if "lookahead_h" in table else {}))
     return art

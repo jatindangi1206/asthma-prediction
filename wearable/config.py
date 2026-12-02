@@ -151,12 +151,14 @@ LOGS_DIR = DATA / "logs"
 OLD_DIR = DATA / "old"
 LABELS_CSV = PROCESSED_DIR / "labels_pass1.csv"
 # Inputs, fixed whatever WEARABLE_DATA says: the labelled minute files and the newer
-# per-vital export that extends them (`sources.aiims_adult`).
+# per-vital export that extends them (`sources.aiims`).
 PASS1_DIR = Path("./data/raw/pass1")
 AIIMS_EXPORT_DIR = Path("./aiims-exports")
-# The adult exacerbation sheet was last updated on this day, so a later day's status is
-# unknown rather than negative.
-AIIMS_LABEL_CUTOFF = "2026-09-14"
+# The patient sheet's episode lists are checked up to this day (its Notes), so a later
+# day's status is unknown rather than negative.
+AIIMS_LABEL_CUTOFF = "2026-11-24"
+# The patient sheet (both groups): demographics and every exacerbation episode.
+AIIMS_SHEET = Path("./AIIMS_patients.xlsx")
 
 # Cleaning rules (`wearable/cleaning.py`). Values outside these go missing; HRV and sleep
 # have no filter. A step chunk counting fewer steps than STEP_GHOST_BELOW is ghost data.
@@ -167,14 +169,21 @@ STEP_GHOST_BELOW = 100
 # ---- The nested evaluation design (`wearable/splits.py`) ------------------------
 # Patients: 20 % external (fixed, never used to choose anything); the other 80 % split
 # 80:20 into training and internal validation, redrawn per seed. Both draws stratified
-# by "has a scoreable exacerbation day".
+# by group (adult / paediatric) x "has a scoreable exacerbation day".
 EXTERNAL_FRACTION = 0.2
 VALIDATION_FRACTION = 0.2
 # Within the training patients, per channel: the last 20 % of readings (temporal) or a
 # random 20 % (masking) are hidden from a method and used to score it.
 HOLDOUT_FRACTION = 0.2
 HOLDOUT_SIGNALS = ("hr", "hrv", "temp")
-HOLDOUT_STRATEGIES = ("temporal", "masking")
+HOLDOUT_STRATEGIES = ("temporal", "masking", "lookahead")
+# Lookahead: how far into the future a method's estimate at t still moves. The method is
+# run on the data up to a cut plus each of these extra hours, and its estimate at the cut
+# compared with the full run's. The horizon is the least extra time after which it stays
+# within LOOKAHEAD_TOL of the patient's SD: 0 = causal, inf = beyond the last setting.
+LOOKAHEAD_HOURS = (0, 1, 6, 24, 72, 168, 720)
+LOOKAHEAD_CUTS = (0.25, 0.5, 0.75)      # where to cut, as a share of the readings
+LOOKAHEAD_TOL = 0.01
 
 # ---- Signal channels ------------------------------------------------------------
 # Every physiological channel the pipeline can carry, and the column it is stored in.

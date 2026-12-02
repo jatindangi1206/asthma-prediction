@@ -1,15 +1,18 @@
-"""EDA report and evaluation plan for the AIIMS-adults cohort, after cleaning Steps 1-3.
+"""EDA report and evaluation plan for the AIIMS cohort (adults + children, one combined
+model), after cleaning Steps 1-3.
 
 Run through `scripts/run_aiims.sh prepare` (it sets WEARABLE_DATA). Writes aggregate CSVs
-to <data>/reports/eda/ and two markdown files beside the protocol. The only file holding
-real patient ids is wear_time_by_patient.csv, which stays under data/. In the reports a
-patient is a rank (W001 = most worn).
+and report_numbers.json (every number the protocol page shows) to <data>/reports/eda/,
+and two markdown files beside the protocol. The only file holding real patient ids is
+wear_time_by_patient.csv, which stays under data/. In the reports a patient is a rank
+(W001 = most worn).
 
 The external set is counted but never compared against the outcome: the exacerbation
 vs non-exacerbation tables use the internal cohort only.
 """
 from __future__ import annotations
 
+import json
 import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
@@ -22,11 +25,19 @@ from scipy.stats import fisher_exact, mannwhitneyu, wilcoxon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from wearable import sources, splits  # noqa: E402
 from wearable.config import (AIIMS_LABEL_CUTOFF, HOLDOUT_FRACTION, HOLDOUT_SIGNALS,  # noqa: E402
-                             HR_VALID, LABELS_CSV, MIN_SEGMENT_ROWS, PASS1_DIR, REPORTS_DIR,
+                             HR_VALID, LABELS_CSV, MIN_SEGMENT_ROWS, REPORTS_DIR,
                              SEEDS, STEP_GHOST_BELOW, TEMP_VALID)
 
 OUT = REPORTS_DIR / "eda"
 FOLDER = Path("Interactive Asthma Prediction Report")
+GROUP = {"a": "Adults", "p": "Children"}
+# export file -> its time column, for "records as exported"
+EXPORT = {"hr": ("heartrate", "logDateTime"), "hrv": ("hrv", "createdTime"),
+          "temp": ("temperature", "createdTime"), "spo2": ("spo2", "createdTime"),
+          "steps": ("steps", "logDateTime"), "sleep": ("sleep", "logDateTime"),
+          "realtime": ("realtimetemphr", "createdTime")}
+# the width of one reading: an HRV value covers 10 minutes, a temperature reading 15
+SLOT = {"hrv": 10, "temp": 15}
 VARS = {"hr": "HR", "hrv": "HRV", "temp": "Temperature", "steps": "Steps", "sleep": "Sleep"}
 BINS = {"hr": ("HR (bpm)", np.arange(45, 215, 10)), "hrv": ("HRV (device units)", np.arange(0, 140, 10)),
         "temp": ("Temperature (°F)", np.arange(95, 104.5, 1)),
@@ -34,14 +45,14 @@ BINS = {"hr": ("HR (bpm)", np.arange(45, 215, 10)), "hrv": ("HRV (device units)"
 
 
 def present(d: pd.DataFrame) -> dict:
-    return {"hr": d["hr"].notna(), "hrv": d["hrv"].notna(), "temp": d["temp"].notna(),
+    return {"hr": d["hr"].notna(), "hrv": d["hrv"].notna(), "temp": d["temp"].notna(), "spo2": d["spo2"].notna(),
             "steps": d["steps"].notna(), "sleep": d["sleep_active"].eq(1)}
 
 
 def _patient(pid: str) -> dict:
     x = sources.aiims_stages(pid)
     d1, d2, d3 = x["step1"], x["step2"], x["step3"]
-    out = {"p_id": pid, "raw": x["raw"], "pass1_only": x["pass1_only_minutes"], "stages": {}}
+    out = {"p_id": pid, "raw": x["raw"], "stages": {}}
     for name, d in (("step1", d1), ("step2", d2), ("step3", d3)):
         out["stages"][name] = {"rows": len(d), **{k: int(v.sum()) for k, v in present(d).items()},
                                "steps_known": int(d["steps_active"].notna().sum()),
@@ -60,12 +71,48 @@ def _patient(pid: str) -> dict:
                                    "minutes": len(mins), "with_hr": int(v.notna().sum()),
                                    "hr_lift": float(v.mean() - calm.mean())
                                    if v.notna().sum() >= 30 and len(calm) >= 30 else np.nan}
+    out["exported"] = _exported(pid)
+    # Step 2's removals, split by side, for the limits panel
+    hr1, t1 = d1["hr"].dropna(), d1["temp"].dropna()
+    out["limits"] = {"hr": len(hr1), "hr_below": int((hr1 < HR_VALID[0]).sum()),
+                     "hr_above": int((hr1 > HR_VALID[1]).sum()), "temp": len(t1),
+                     "temp_below": int((t1 < TEMP_VALID[0]).sum()),
+                     "temp_above": int((t1 > TEMP_VALID[1]).sum())}
+    # Step 3 asks for HR in the same minute. How much a +-one-reading window would keep:
+    hr_ok = d2["hr"].dropna().index
+    for ch, w in SLOT.items():
+        t = d2[ch].dropna().index
+        near = np.searchsorted(hr_ok.values, (t - pd.Timedelta(minutes=w)).values)
+        ok = np.zeros(len(t), bool) if hr_ok.empty else (near < len(hr_ok)) & (
+            hr_ok.values[np.minimum(near, len(hr_ok) - 1)] <= (t + pd.Timedelta(minutes=w)).values)
+        out.setdefault("window", {})[ch] = {"before": len(t), "same_minute": int(d3[ch].notna().sum()),
+                                            "within": int(ok.sum())}
     if d3.empty:
         return out
+    # coverage, on the span from the first to the last valid-HR minute (a stray timestamp
+    # in another channel, decades away, would otherwise stretch it)
+    first, last = d3.index.min(), d3.index.max()
+    total = (last - first).total_seconds() / 60 + 1
+    worn = len(d3)
+    days = pd.date_range(first.normalize(), last.normalize())
+    per_day = d3.groupby(d3.index.normalize()).size().reindex(days, fill_value=0)
+    asleep, walking = d3["sleep_active"].eq(1), d3["steps"].notna()
+    # HRV and temperature are counted in their own slots (10 and 15 min): a slot holding a
+    # reading, of all slots in the span (of total) or of the slots with valid HR (of wear)
+    out["cover"] = {"total_min": total, "worn_min": worn, "follow_days": len(days),
+                    "days_12h": int((per_day >= 720).sum()), "days_none": int((per_day == 0).sum()),
+                    **{f"{ch}_slots": d3[ch].dropna().index.floor(f"{w}min").nunique() for ch, w in SLOT.items()},
+                    **{f"{ch}_worn_slots": d3.index.floor(f"{w}min").nunique() for ch, w in SLOT.items()},
+                    **{f"{ch}_n": int(d3[ch].notna().sum()) for ch in SLOT},
+                    "asleep": int(asleep.sum()), "walking": int((walking & ~asleep).sum()),
+                    **{f"{ch}_{k}": int((d3[ch].notna() & m).sum())
+                       for ch in SLOT for k, m in (("asleep", asleep), ("walking", walking & ~asleep))}}
     out["hist"] = {k: Counter(np.round(d3[k].dropna().to_numpy(), 1).tolist())
                    for k in ("hr", "hrv", "temp", "steps")}
     g = d3.groupby(d3.index.normalize())
-    day = pd.DataFrame({"worn_min": g.size(), "hr": g["hr"].mean(), "hrv": g["hrv"].mean(),
+    day = pd.DataFrame({"worn_min": g.size(), "hrv_n": g["hrv"].count(), "temp_n": g["temp"].count(),
+                        "steps_min": g["steps"].count(), "sleep_min": g["sleep_active"].sum(),
+                        "hr": g["hr"].mean(), "hrv": g["hrv"].mean(),
                         "temp": g["temp"].mean(),
                         "steps_day": g["steps"].sum(min_count=1),
                         "steps_known": g["steps_active"].count(),
@@ -77,6 +124,19 @@ def _patient(pid: str) -> dict:
                    "hours_per_worn_day": len(d3) / 60 / len(day),
                    "wear_pct_of_span": 100 * len(d3) / (span * 1440),
                    "days_8h_plus": int((day["worn_min"] >= 480).sum())}
+    return out
+
+
+def _exported(pid: str) -> dict:
+    """Records per export file, and how often consecutive records sit at each spacing."""
+    folder, out = sources._export_folders().get(pid), {}
+    for k, (vital, col) in EXPORT.items():
+        d = sources._export_table(folder, vital) if folder else None
+        if d is None:
+            continue
+        t = sources._minute(d[col]).dropna().sort_values()
+        out[k] = {"n": len(d), "gaps": Counter(t.diff().dt.total_seconds().div(60).round().dropna()
+                                               .astype(int).tolist())}
     return out
 
 
@@ -115,19 +175,30 @@ def split_table(roles: pd.DataFrame) -> pd.DataFrame:
     return t
 
 
-def day_counts(lab: pd.DataFrame, ids) -> dict:
-    d = lab[lab["p_id"].isin(ids)]
-    pos, on = d[d["label"] == 1], d[d["onset_valid"] == 1]
+def onset_lead(on: pd.DataFrame) -> pd.Series:
     onset = pd.to_datetime(on["onset_id"].str.rsplit("_", n=1).str[-1], format="%Y%m%d",
                            errors="coerce")
+    return (onset - on["date"]).dt.days
+
+
+def day_counts(lab: pd.DataFrame, ids) -> dict:
+    """What a model is trained or scored on in a patient set: rows, positives, episodes.
+    The same for every path and every window, because `join` keeps every labelled day."""
+    d = lab[lab["p_id"].isin(ids)]
+    pos, on = d[d["label"] == 1], d[d["onset_valid"] == 1]
+    lead = onset_lead(on)
+    n = int(d["sample"].sum())
     return {"patients": d["p_id"].nunique(),
             "patients with scoreable days": d.loc[d["sample"] == 1, "p_id"].nunique(),
-            "labelled days": int(d["exac_day"].notna().sum()),
-            "scoreable days (has HRV)": int(d["sample"].sum()),
+            "scoreable days (valid HR)": n,
             "exacerbation days": len(pos), "episodes": int(pos["episode"].nunique()),
-            "exacerbation days %": pct(len(pos), int(d["sample"].sum())),
+            "exacerbation patients": int(pos["p_id"].nunique()),
+            "exacerbation days %": pct(len(pos), n),
             "onset-eligible days": len(on),
-            "next-day onset positives": int(((onset - on["date"]).dt.days == 1).sum())}
+            "onset positives (1-3 days)": int(on["onset_label"].sum()),
+            "onset episodes (1-3 days)": int(on.loc[on["onset_label"] == 1, "onset_id"].nunique()),
+            "next-day onset positives": int((lead == 1).sum()),
+            "next-day onset episodes": int(on.loc[lead == 1, "onset_id"].nunique())}
 
 
 def main() -> None:
@@ -140,38 +211,43 @@ def main() -> None:
     roles = splits.nested_split(lab, SEEDS[0])
     role = roles.set_index("p_id")["split"]
     known = lab[lab["exac_day"].notna()]
-    info = pd.read_csv(PASS1_DIR / "patients.csv", dtype={"p_id": str}).set_index("p_id")
-    earlier = set(info.index[info["group"] == "aiims_adult"])
+    info, episodes = sources.aiims_sheet()
+    info = info.set_index("p_id")
     last_day, cutoff = lab["date"].max(), pd.Timestamp(AIIMS_LABEL_CUTOFF)
+    grp = lambda pid: GROUP[pid[0]]
 
     # ---- records and patients before and after each step ------------------------------
-    raw = {k: sum(r["raw"][k] for r in rows) for k in ("hr", "hrv", "temp", "steps", "sleep")}
-    with_raw = {k: sum(r["raw"][k] > 0 for r in rows) for k in raw}
-    flow = [{"stage": "Raw records", "rows": sum(raw.values()),
-             "patients": sum(any(r["raw"][k] for k in raw) for r in rows),
-             **{VARS[k]: raw[k] for k in VARS}}]
-    who = [{"stage": "Raw records", "any": flow[0]["patients"], **{VARS[k]: with_raw[k] for k in VARS}}]
+    def flow_of(rs):
+        raw = {k: sum(r["raw"][k] for r in rs) for k in ("hr", "hrv", "temp", "steps", "sleep")}
+        with_raw = {k: sum(r["raw"][k] > 0 for r in rs) for k in raw}
+        flow = [{"stage": "Raw records", "rows": sum(raw.values()),
+                 "patients": sum(any(r["raw"][k] for k in raw) for r in rs),
+                 **{VARS[k]: raw[k] for k in VARS}}]
+        who = [{"stage": "Raw records", "any": flow[0]["patients"], **{VARS[k]: with_raw[k] for k in VARS}}]
+        for st, name in names.items():
+            s_ = [r["stages"][st] for r in rs]
+            flow.append({"stage": name, "rows": sum(x["rows"] for x in s_),
+                         "patients": sum(x["rows"] > 0 for x in s_),
+                         **{VARS[k]: sum(x[k] for x in s_) for k in VARS}})
+            who.append({"stage": name, "any": sum(x["rows"] > 0 for x in s_),
+                        **{VARS[k]: sum(x[k] > 0 for x in s_) for k in VARS}})
+        return pd.DataFrame(flow), pd.DataFrame(who)
     names = {"step1": "After Step 1 (1-minute rows)", "step2": "After Step 2 (thresholds)",
              "step3": "After Step 3 (HR filter)"}
-    for st, name in names.items():
-        s = [r["stages"][st] for r in rows]
-        flow.append({"stage": name, "rows": sum(x["rows"] for x in s),
-                     "patients": sum(x["rows"] > 0 for x in s),
-                     **{VARS[k]: sum(x[k] for x in s) for k in VARS}})
-        who.append({"stage": name, "any": sum(x["rows"] > 0 for x in s),
-                    **{VARS[k]: sum(x[k] > 0 for x in s) for k in VARS}})
-    flow, who = pd.DataFrame(flow), pd.DataFrame(who)
+    flow, who = flow_of(rows)
+    by_group = {g: flow_of([r for r in rows if r["p_id"][0] == k]) for k, g in GROUP.items()}
+    flow_groups = pd.concat([f.assign(group=g) for g, (f, _) in by_group.items()], ignore_index=True)
 
     # ---- missing data ------------------------------------------------------------------
     miss = []
     for st, name in names.items():
-        s = [r["stages"][st] for r in rows]
-        n = sum(x["rows"] for x in s)
+        s_ = [r["stages"][st] for r in rows]
+        n = sum(x["rows"] for x in s_)
         row = {"stage": name, "minute rows": n}
         for k in ("hr", "hrv", "temp"):
-            row[f"{VARS[k]} missing %"] = 100 - pct(sum(x[k] for x in s), n)
-        row["Steps status unknown %"] = 100 - pct(sum(x["steps_known"] for x in s), n)
-        row["Sleep status unknown %"] = 100 - pct(sum(x["sleep_known"] for x in s), n)
+            row[f"{VARS[k]} missing %"] = 100 - pct(sum(x[k] for x in s_), n)
+        row["Steps status unknown %"] = 100 - pct(sum(x["steps_known"] for x in s_), n)
+        row["Sleep status unknown %"] = 100 - pct(sum(x["sleep_known"] for x in s_), n)
         miss.append(row)
     miss = pd.DataFrame(miss)
     s3 = [r["stages"]["step3"] for r in rows]
@@ -198,12 +274,12 @@ def main() -> None:
         dist.append({"variable": label, "n": sum(h.values()), "min": min(h),
                      **{f"p{q}": weighted_q(h, q / 100) for q in (1, 5, 25, 50, 75, 95, 99)},
                      "max": max(h), "mean": sum(a * b for a, b in h.items()) / sum(h.values())})
-        v, w = np.array(list(h)), np.array(list(h.values()))
+        v, w_ = np.array(list(h)), np.array(list(h.values()))
         e = np.r_[edges, max(v.max() + 1, edges[-1] + 1)]
-        c = np.histogram(v, bins=e, weights=w)[0].astype(int)
+        c = np.histogram(v, bins=e, weights=w_)[0].astype(int)
         for lo, hi, n in zip(e[:-1], e[1:], c):
             bars.append({"variable": label, "bin": f"{lo:g}–{hi:g}", "minutes": int(n),
-                         "share %": pct(n, w.sum())})
+                         "share %": pct(n, w_.sum())})
     day = pd.concat([r["day"].assign(p_id=r["p_id"]) for r in rows if "day" in r], ignore_index=True)
     daily = pd.DataFrame([
         {"variable": lbl, "patient-days": int(day[c].notna().sum()), "p5": day[c].quantile(.05),
@@ -216,6 +292,7 @@ def main() -> None:
     # ---- wear time per patient ----------------------------------------------------------
     wear = pd.DataFrame([{"p_id": r["p_id"], **r["wear"]} for r in rows if "wear" in r]) \
         .sort_values("worn_hours", ascending=False).reset_index(drop=True)
+    wear["cohort"] = wear["p_id"].map(grp)
     wear["group"] = wear["p_id"].map(roles.set_index("p_id")["exacerbator"]) \
         .map({1: "Exacerbation", 0: "Non-exacerbation"}).fillna("Unlabelled")
     wear.to_csv(OUT / "wear_time_by_patient.csv", index=False)
@@ -225,52 +302,57 @@ def main() -> None:
                                     "span_days": "days enrolled", "hours_per_worn_day": "hours per worn day",
                                     "wear_pct_of_span": "wear % of enrolled time",
                                     "days_8h_plus": "days with 8+ h"})
-    wsum = pd.DataFrame([{"measure": a, "median (IQR)": iqr(wear[b]), "min": wear[b].min(), "max": wear[b].max()}
+    wsum = pd.DataFrame([{"cohort": g, "measure": a, "median (IQR)": iqr(x[b]), "min": x[b].min(), "max": x[b].max()}
+                         for g, x in [("All", wear), *[(g, wear[wear["cohort"] == g]) for g in GROUP.values()]]
                          for a, b in (("Worn hours, total", "worn_hours"), ("Days worn", "worn_days"),
                                       ("Hours per worn day", "hours_per_worn_day"),
                                       ("Wear % of enrolled time", "wear_pct_of_span"),
                                       ("Days with 8+ hours", "days_8h_plus"))])
 
-    # ---- exacerbation vs non-exacerbation, internal cohort only ---------------------------
+    # ---- exacerbation vs non-exacerbation, internal cohort only, per group ----------------
     internal = set(role[role != "external"].index)
     anyexac = known.groupby("p_id")["exac_day"].max()
     is_exac = roles.set_index("p_id")["exacerbator"]
-    groups = {"Exacerbation": sorted(p for p in internal if is_exac[p] == 1),
-              "Non-exacerbation": sorted(p for p in internal if anyexac.get(p, 0) == 0)}
-    unscoreable = len(internal) - sum(map(len, groups.values()))
     d = day.merge(known[["p_id", "date", "exac_day"]], on=["p_id", "date"])
     per = d.groupby("p_id").agg(hr=("hr", "mean"), hrv=("hrv", "mean"), temp=("temp", "mean"),
                                 steps=("steps_day", "mean"), sleep=("sleep_h", "mean"),
                                 worn=("worn_min", lambda x: x.mean() / 60), days=("date", "size"))
     per["age"] = info["age"].reindex(per.index)
-    a, b = per.reindex(groups["Exacerbation"]), per.reindex(groups["Non-exacerbation"])
-    col_e, col_n = f"Exacerbation (n={len(groups['Exacerbation'])})", f"Non-exacerbation (n={len(groups['Non-exacerbation'])})"
-    comp = []
-    for c, lbl in (("age", "Age, years"), ("days", "Labelled days recorded"), ("worn", "Worn hours per day"),
-                   ("hr", "HR, bpm"), ("hrv", "HRV, device units"), ("temp", "Temperature, °F"),
-                   ("steps", "Steps per day (kept chunks)"), ("sleep", "Sleep hours per day")):
-        x, y = a[c].dropna(), b[c].dropna()
-        comp.append({"measure": lbl, col_e: iqr(x), col_n: iqr(y), "patients with data": f"{len(x)} / {len(y)}",
-                     "p": p_text(mannwhitneyu(x, y).pvalue if len(x) > 2 and len(y) > 2 else np.nan)})
-    sx = info["sex"].reindex(groups["Exacerbation"]).dropna(), info["sex"].reindex(groups["Non-exacerbation"]).dropna()
-    f = [int((s == "Female").sum()) for s in sx]
-    comp.append({"measure": "Female, %", col_e: f"{pct(f[0], len(sx[0])):.1f}", col_n: f"{pct(f[1], len(sx[1])):.1f}",
-                 "patients with data": f"{len(sx[0])} / {len(sx[1])}",
-                 "p": p_text(fisher_exact([[f[0], len(sx[0]) - f[0]], [f[1], len(sx[1]) - f[1]]])[1])})
-    comp = pd.DataFrame(comp)
-    within = []
-    e = d[d["p_id"].isin(groups["Exacerbation"])]
-    for c, lbl in (("hr", "HR, bpm"), ("hrv", "HRV, device units"), ("temp", "Temperature, °F"),
-                   ("steps_day", "Steps per day"), ("sleep_h", "Sleep hours per day"),
-                   ("worn_min", "Worn minutes per day")):
-        m = e.groupby(["p_id", "exac_day"])[c].mean().unstack().dropna()
-        if len(m) < 3 or 1.0 not in m:
-            continue
-        delta = m[1.0] - m[0.0]
-        within.append({"measure": lbl, "patients": len(m), "other days, median": m[0.0].median(),
-                       "exacerbation days, median": m[1.0].median(), "paired change, median": delta.median(),
-                       "p (Wilcoxon)": p_text(wilcoxon(delta).pvalue if (delta != 0).any() else np.nan)})
-    within = pd.DataFrame(within)
+    comp, within, groups = [], [], {}
+    for gk, gname in GROUP.items():
+        mine = {p for p in internal if p[0] == gk}
+        ge = sorted(p for p in mine if is_exac[p] == 1)
+        gn = sorted(p for p in mine if anyexac.get(p, 0) == 0)
+        groups[gname] = (ge, gn, len(mine) - len(ge) - len(gn))
+        a, b = per.reindex(ge), per.reindex(gn)
+        for c, lbl in (("age", "Age, years"), ("days", "Labelled days recorded"), ("worn", "Worn hours per day"),
+                       ("hr", "HR, bpm"), ("hrv", "HRV, device units"), ("temp", "Temperature, °F"),
+                       ("steps", "Steps per day (kept chunks)"), ("sleep", "Sleep hours per day")):
+            x, y = a[c].dropna(), b[c].dropna()
+            comp.append({"cohort": gname, "measure": lbl, "exacerbation": iqr(x), "non-exacerbation": iqr(y),
+                         "patients with data": f"{len(x)} / {len(y)}",
+                         "p": p_text(mannwhitneyu(x, y).pvalue if len(x) > 2 and len(y) > 2 else np.nan)})
+        sx = info["sex"].reindex(ge).dropna(), info["sex"].reindex(gn).dropna()
+        f = [int((v == "Female").sum()) for v in sx]
+        comp.append({"cohort": gname, "measure": "Female, %", "exacerbation": f"{pct(f[0], len(sx[0])):.1f}",
+                     "non-exacerbation": f"{pct(f[1], len(sx[1])):.1f}", "patients with data": f"{len(sx[0])} / {len(sx[1])}",
+                     "p": p_text(fisher_exact([[f[0], len(sx[0]) - f[0]], [f[1], len(sx[1]) - f[1]]])[1])})
+        e = d[d["p_id"].isin(ge)]
+        for c, lbl in (("hr", "HR, bpm"), ("hrv", "HRV, device units"), ("temp", "Temperature, °F"),
+                       ("steps_day", "Steps per day"), ("sleep_h", "Sleep hours per day"),
+                       ("worn_min", "Worn minutes per day")):
+            m = e.groupby(["p_id", "exac_day"])[c].mean().unstack()
+            if 1.0 not in m or 0.0 not in m:
+                continue
+            m = m.dropna()
+            if len(m) < 3:
+                continue
+            delta = m[1.0] - m[0.0]
+            within.append({"cohort": gname, "measure": lbl, "patients": len(m),
+                           "other days, median": m[0.0].median(), "exacerbation days, median": m[1.0].median(),
+                           "paired change, median": delta.median(),
+                           "p (Wilcoxon)": p_text(wilcoxon(delta).pvalue if (delta != 0).any() else np.nan)})
+    comp, within = pd.DataFrame(comp), pd.DataFrame(within)
 
     # ---- the ghost-step rule, on the evidence --------------------------------------------
     g = {k: {m: sum(r["ghost"][k][m] for r in rows if "ghost" in r) for m in ("chunks", "steps", "minutes", "with_hr")}
@@ -291,13 +373,16 @@ def main() -> None:
     assert ext.total + inn.total == full.total and trn.total + val.total == inn.total
     assert ext.exacerbation + inn.exacerbation == full.exacerbation
     assert trn.exacerbation + val.exacerbation == inn.exacerbation
-    assert ext.total == int(full.total * .2 + .5) and val.total == int(inn.total * .2 + .5), "set size"
-    r_full = full.exacerbation / full.total
-    for row in (ext, inn):
-        assert row.exacerbation == int(row.total * r_full + .5), f"{row.cohort}: not the closest ratio"
-    r_in = inn.exacerbation / inn.total
-    for row in (trn, val):
-        assert row.exacerbation == int(row.total * r_in + .5), f"{row.cohort}: not the closest ratio"
+    # four strata (group x exacerbator) each round half up, so a set can sit one patient off
+    assert abs(ext.total - full.total * .2) <= 2 and abs(val.total - inn.total * .2) <= 2, "set size"
+    for parent, kids in ((full, (ext, inn)), (inn, (trn, val))):
+        for row in kids:
+            assert abs(row.exacerbation - row.total * parent.exacerbation / parent.total) <= 1.5, row.cohort
+    split_groups = []
+    for gk, gname in GROUP.items():
+        t = split_table(roles[roles["p_id"].str[0] == gk]).assign(group=gname)
+        split_groups.append(t)
+    split_groups = pd.concat(split_groups, ignore_index=True)
     sets = {"Full cohort": list(roles["p_id"]), "External validation": list(role[role == "external"].index),
             "Internal cohort": list(role[role != "external"].index), "Training": list(role[role == "train"].index),
             "Internal validation": list(role[role == "val"].index)}
@@ -306,15 +391,14 @@ def main() -> None:
         if c != "exacerbation days %":
             days[c] = days[c].astype(int)
     seeds = []
-    for s in SEEDS:
-        q = splits.nested_split(lab, s)
-        for nm, lbl in (("train", "Training"), ("val", "Internal validation")):
-            c = day_counts(lab, q.loc[q["split"] == nm, "p_id"])
-            seeds.append({"seed": s, "set": lbl, "patients": len(q[q["split"] == nm]),
-                          "exacerbation patients": int(q.loc[q["split"] == nm, "exacerbator"].sum()),
-                          "scoreable days": c["scoreable days (has HRV)"],
-                          "exacerbation days": c["exacerbation days"], "episodes": c["episodes"],
-                          "next-day onset positives": c["next-day onset positives"]})
+    for sd in SEEDS:
+        q = splits.nested_split(lab, sd)
+        for nm, lbl in (("train", "Training"), ("val", "Internal validation"), ("external", "External validation")):
+            ids = q.loc[q["split"] == nm, "p_id"]
+            c = day_counts(lab, ids)
+            seeds.append({"seed": sd, "set": lbl, "patients": len(ids),
+                          "adults": int((ids.str[0] == "a").sum()), "children": int((ids.str[0] == "p").sum()),
+                          "exacerbation patients": int(q.loc[q["split"] == nm, "exacerbator"].sum()), **c})
     seeds = pd.DataFrame(seeds)
 
     # ---- holdouts within training ---------------------------------------------------------
@@ -329,27 +413,28 @@ def main() -> None:
                      "training portion (80%)": sum(ok) - hide, "held-out portion (20%)": hide})
     hold = pd.DataFrame(hold)
 
+    # ---- the numbers the protocol page shows ------------------------------------------------
+    report = _report_numbers(rows, info, episodes, lab, roles, flow, by_group, ghost, days, last_day)
+    (OUT / "report_numbers.json").write_text(json.dumps(report, indent=1, default=float))
+
     # ---- facts for the text ----------------------------------------------------------------
-    after = lab[lab["exac_day"].isna()]
     no_label = sorted(set(lab["p_id"]) - set(roles["p_id"]))
     no_hr = len(everyone) - lab["p_id"].nunique()
-    new_ids = set(everyone) - earlier
-    lost = sum(1 for r in rows if r["p_id"] in earlier
-               and r["pass1_only"] == info.at[r["p_id"], "minutes"])
-    p1_only = sum(r["pass1_only"] for r in rows)
     hr1, hr2 = flow.at[1, "HR"], flow.at[2, "HR"]
     t1, t2 = flow.at[1, "Temperature"], flow.at[2, "Temperature"]
     st1, st2 = flow.at[1, "Steps"], flow.at[2, "Steps"]
     any_exac = int((anyexac == 1).sum())
     pos_days = int(known["label"].sum())
+    wnd = {ch: {k: sum(r["window"][ch][k] for r in rows) for k in ("before", "same_minute", "within")} for ch in SLOT}
     months = lab.assign(month=lab["date"].dt.to_period("M").astype(str)).groupby("month").agg(
         patients=("p_id", "nunique"), recorded_days=("date", "size"), labelled_days=("exac_day", "count"),
         scoreable_days=("sample", "sum"), exacerbation_days=("label", "sum")).reset_index()
-    for name, t in {"flow_records": flow, "flow_patients": who, "missing_by_stage": miss, "missing_final": final_miss,
+    for name, t in {"flow_records": flow, "flow_patients": who, "flow_by_group": flow_groups,
+                    "missing_by_stage": miss, "missing_final": final_miss,
                     "distributions": dist, "histograms": bars, "daily_distributions": daily, "wear_summary": wsum,
                     "group_comparison": comp, "within_exacerbators": within, "ghost_step_evidence": ghost,
-                    "split_counts": split, "split_days": days, "split_seeds": seeds, "holdouts": hold,
-                    "monthly": months}.items():
+                    "split_counts": split, "split_counts_by_group": split_groups, "split_days": days,
+                    "split_seeds": seeds, "holdouts": hold, "monthly": months}.items():
         t.to_csv(OUT / f"{name}.csv", index=False)
 
     # =========================================================================================
@@ -357,30 +442,23 @@ def main() -> None:
     # =========================================================================================
     L: list[str] = []
     w = L.append
-    w("# AIIMS adult cohort: exploratory data analysis\n")
+    w("# AIIMS cohort (adults + children): exploratory data analysis\n")
     w(f"Wearable data through {last_day:%-d %b %Y}; exacerbation labels through {cutoff:%-d %b %Y}. Every number is "
       "computed by `scripts/aiims_eda.py` from the cleaned data. Patients are shown only as ranks, never by id.\n")
     w("## 1. Summary\n")
-    w(f"- **Final cohort: {full.total} AIIMS adults**, {full.exacerbation} with a scoreable exacerbation "
-      f"({full.ratio:.1f}%) and {full.non_exacerbation} without.\n"
+    w(f"- **Final cohort: {full.total} patients** ({report['split']['adults']} adults, {report['split']['children']} children), "
+      f"{full.exacerbation} with a scoreable exacerbation day ({full.ratio:.1f}%) and {full.non_exacerbation} without. "
+      "One combined model is trained on both groups.\n"
       f"- **Cleaning kept {flow.at[3, 'rows']:,} of {flow.at[1, 'rows']:,} one-minute rows "
       f"({pct(flow.at[3, 'rows'], flow.at[1, 'rows']):.1f}%).** The rest had no valid heart rate.\n"
-      f"- **{int(known['sample'].sum()):,} scoreable days, {pos_days} exacerbation days "
+      f"- **{int(known['sample'].sum()):,} scoreable days (a day with valid HR), {pos_days} exacerbation days "
       f"({pct(pos_days, int(known['sample'].sum())):.2f}%), {known.loc[known['label'] == 1, 'episode'].nunique()} episodes.**\n"
       f"- **Thresholds:** the HR rule removes {100 - pct(hr2, hr1):.2f}% of HR values and the temperature rule "
       f"{100 - pct(t2, t1):.1f}% of temperature values.\n"
-      f"- **The ghost-step rule needs a decision.** It removes {ghost.iat[0, 2]:.1f}% of step chunks and "
+      f"- **Ghost steps (decided 2 Dec 2026: applied).** It removes {ghost.iat[0, 2]:.1f}% of step chunks and "
       f"{ghost.iat[0, 3]:.1f}% of steps, but {ghost.iat[0, 4]:.1f}% of those chunk minutes have a heart rate (section 8).\n"
-      f"- **Exacerbation patients were followed longer and wore the watch more** (internal cohort): median "
-      f"{a['days'].median():.0f} vs {b['days'].median():.0f} labelled days, {a['worn'].median():.1f} vs {b['worn'].median():.1f} worn "
-      "hours a day. A model can pick this up as a proxy, so it must not be read as a physiological signal (section 7).\n"
-      f"- **{len(after):,} recorded days ({after['p_id'].nunique()} patients) fall after the exacerbation sheet ends** and "
-      "cannot be scored until it is updated.\n")
-    w("### Suggested charts\n")
-    w("1. Records through Steps 1–3 as a funnel (section 3).\n2. Missing-data rate per variable as bars (section 4).\n"
-      "3. A histogram per variable (section 5).\n4. Hours per worn day across patients, sorted (Appendix A).\n"
-      "5. Exacerbation vs non-exacerbation group, one small panel per measure (section 7).\n"
-      "6. The patient split as a tree (`aiims_adult_evaluation_plan.md`).\n")
+      "- **Exacerbation patients were followed longer and wore the watch more** in both groups (section 7). A model can "
+      "pick this up as a proxy, so it must not be read as a physiological signal.\n")
     w("## 2. Cleaning, in the order applied\n")
     w("| step | rule |\n|---|---|\n"
       "| 1. One timescale | 1-minute rows. HR, HRV, temperature: the reading in that minute. Steps and sleep chunks "
@@ -392,9 +470,10 @@ def main() -> None:
     w("## 3. Records and patients before and after each step\n")
     w("Raw rows are the source records (a step or sleep row is one chunk). From Step 1 on, a row is one minute and a "
       "variable's count is the minutes holding a value. Steps count minutes inside a chunk; sleep counts minutes inside a "
-      f"sleep block. {p1_only:,} minutes exist only in the earlier files, which had already dropped minutes without HR, so the "
-      "true number of no-HR minutes is higher than Step 3 shows.\n")
+      "sleep block. The source is the export alone.\n")
     w(table(flow) + "\n")
+    w("### By group\n")
+    w(table(flow_groups[["group", *flow.columns]]) + "\n")
     w("### Patients with at least one value\n")
     w(table(who) + "\n")
     w("## 4. Missing-data rate\n")
@@ -415,39 +494,41 @@ def main() -> None:
       "patient is in Appendix A.\n")
     w(table(wsum) + "\n")
     w("## 7. Exacerbation vs non-exacerbation\n")
-    w(f"**Internal cohort only ({len(internal)} patients)**, so the external set stays unseen. Labelled days only. "
-      f"{unscoreable} patient(s) had an exacerbation day with no HRV reading, so they fit neither group and are left out "
-      "here. Values are median (IQR) of each patient's mean. These comparisons are exploratory and not corrected for "
-      "multiple testing.\n")
+    w(f"**Internal cohort only ({len(internal)} patients)**, so the external set stays unseen, and **per group**, because "
+      "adults and children differ in age and habits. Labelled days only. Values are median (IQR) of each patient's mean. "
+      "These comparisons are exploratory and not corrected for multiple testing. "
+      + " ".join(f"{gname}: {len(v[0])} vs {len(v[1])}" + (f" ({v[2]} with an exacerbation only on unscoreable days left out)"
+                                                            if v[2] else "") + "." for gname, v in groups.items()) + "\n")
     w(table(comp) + "\n")
     w("**Read this first.** The two groups differ most in how long they were followed and how much they wore the watch. A "
       "patient followed for longer has more chance of a recorded exacerbation, so this is expected, and differences in sleep "
       "or steps per day may reflect wear rather than disease.\n")
     w("### Within exacerbation patients: exacerbation days vs their other days\n")
     w(table(within) + "\n")
-    w("The within-patient view removes differences between people. Worn minutes per day is the variable to watch: if the "
-      "watch is worn differently on exacerbation days, wear itself can predict the label.\n")
     w("## 8. Data quality problems\n")
     w("### The ghost-step rule, on the evidence\n")
     w(table(ghost) + "\n")
-    w(f"Chunks are all 10 minutes long, so {STEP_GHOST_BELOW} steps means 10 steps per minute. Compare the two rows above: if "
-      "low-count chunks carry a heart rate about as often as high-count ones and it is raised above non-step minutes, they "
-      "look like light real activity rather than ghost data. **The rule is applied as written, and it needs confirming.**\n")
+    w(f"Chunks are all 10 minutes long, so {STEP_GHOST_BELOW} steps means 10 steps per minute. If low-count chunks carry a "
+      "heart rate about as often as high-count ones and it is raised above non-step minutes, they look like light real "
+      "activity rather than ghost data. **The rule is applied, by decision of 2 Dec 2026.**\n")
     w("### All problems found\n")
     w("| problem | what was found | handling |\n|---|---|---|\n"
-      f"| Labels end before the data | Sheet ends {cutoff:%-d %b %Y}; data run to {last_day:%-d %b %Y}: {len(after):,} days | Unlabelled, never scored |\n"
-      f"| New export is partial | {lost} earlier adults have none of their old minutes in it; {p1_only:,} minutes exist only in the earlier files | Earlier minutes kept |\n"
-      "| Earlier steps clock | 5 h 30 min late against HR; moved back, matches the export on all 4.1M shared minutes | Corrected |\n"
-      "| Earlier sleep clock | Late for part of the study, with no clean boundary | Export sleep only; otherwise unknown |\n"
-      "| Steps export ends early | No step chunk after 25 Aug 2026 for any patient | Treated as unknown, not zero |\n"
+      "| Export is partial | The earlier files (pass1) hold minutes the export no longer has, for about a third of the earlier patients | Not used: the study uses the export only (decision of 2 Dec 2026) |\n"
+      f"| Sheet day count | The sheet's Notes count an episode as End − Start days, so a one-day episode counts 0. {report['episodes']['days_end_minus_start']} by that rule; "
+      f"{report['episodes']['days_inclusive']} counting both end days | Both end days are exacerbation days |\n"
+      "| Onset after visit | One child episode had its onset 24 days after the visit | Corrected in the sheet to 7 days before the visit (decision of 2 Dec 2026; confirm with the source) |\n"
       f"| HR out of range | {hr1 - hr2:,} minutes ({100 - pct(hr2, hr1):.2f}%) outside {HR_VALID[0]:g}–{HR_VALID[1]:g} | Set missing, minute removed |\n"
       f"| Temperature out of range | {t1 - t2:,} readings ({100 - pct(t2, t1):.1f}%) outside {TEMP_VALID[0]:g}–{TEMP_VALID[1]:g} | Set missing |\n"
-      f"| Ghost step chunks | {st1 - st2:,} step minutes ({100 - pct(st2, st1):.1f}%) | Set missing; rule to confirm |\n"
-      f"| Follow-up differs by group | Exacerbation patients: median {a['days'].median():.0f} labelled days; others: {b['days'].median():.0f} | Reported; a model can use it as a proxy |\n"
+      f"| Ghost step chunks | {st1 - st2:,} step minutes ({100 - pct(st2, st1):.1f}%) | Set missing (decided) |\n"
+      f"| HRV not in an HR minute | {wnd['hrv']['before'] - wnd['hrv']['same_minute']:,} of {wnd['hrv']['before']:,} HRV readings have no valid HR in the same minute; "
+      f"{wnd['hrv']['before'] - wnd['hrv']['within']:,} have none within 10 minutes | Removed: same-minute rule (decided) |\n"
+      f"| Temperature not in an HR minute | {wnd['temp']['before'] - wnd['temp']['same_minute']:,} of {wnd['temp']['before']:,} readings; "
+      f"{wnd['temp']['before'] - wnd['temp']['within']:,} have none within 15 minutes | Removed: same-minute rule (decided) |\n"
       "| HRV device ceiling | Values pile up at the device cap of 129 | Kept, no filter by rule |\n"
       f"| Patients with no usable HR | {no_hr} | Not in the cohort |\n"
-      f"| Patients recorded only after the sheet ends | {len(no_label)} | Status unknown, not in the cohort |\n"
-      f"| New patients | {len(new_ids)} in this export, none with HRV yet | Stay in the cohort if labelled, with no scoreable day |\n"
+      "| Real-time spot checks | 4 patients have a real-time temperature + HR file (9.6 k readings) | Not used: a different kind of measurement |\n"
+      f"| SpO2 too sparse | {report['spo2']['records']:,} records ({report['spo2']['share_of_hr_records']:.2f}% as many as HR), usual gap "
+      f"{report['spo2']['usual_min']} min; {report['spo2']['days_share']:.1f}% of scored days have a reading after cleaning | Not given to any model |\n"
       "| Patient id format | The export drops the leading zero from some ids | Restored |\n"
       "| Malformed rows | A few rows with a blank timestamp or value | Dropped |\n")
     w("### Recording over time\n")
@@ -455,16 +536,17 @@ def main() -> None:
     w("## Appendix A. Wear time per patient\n")
     w("Ranked by total worn hours. W-numbers are not patient ids.\n")
     w(table(public) + "\n")
-    (FOLDER / "aiims_adult_eda.md").write_text("\n".join(L))
+    (FOLDER / "aiims_eda.md").write_text("\n".join(L))
 
     # =========================================================================================
     # Evaluation plan
     # =========================================================================================
     P: list[str] = []
     w = P.append
-    w("# AIIMS adults: evaluation plan\n")
+    w("# AIIMS cohort (adults + children): evaluation plan\n")
     w("## 1. Cohort split logic\n")
-    w(f"- Full cohort ({full.total} patients): Stratified 80:20 patient-level split. Keep the exacerbation proportions.\n"
+    w(f"- Full cohort ({full.total} patients): Stratified 80:20 patient-level split. Keep the exacerbation proportions. "
+      "Strata are group (adult, child) × exacerbation, so both groups are in every set.\n"
       f"- External validation (20%): {ext.total} patients. Completely held out for final independent evaluation. Same exacerbation ratio as the full cohort.\n"
       f"- Internal cohort (80%): {inn.total} patients. Same exacerbation ratio as the external set. Do a further stratified 80:20 split:\n"
       f"  - Training: {trn.total} patients. Same ratio.\n"
@@ -482,9 +564,11 @@ def main() -> None:
     w(table(show) + "\n")
     dev = (split["ratio"] - full.ratio).iloc[1:]
     w(f"**Real ratios.** Whole patients cannot hit {full.ratio:.2f}% exactly in every set. The largest difference from the "
-      f"full cohort is {dev.abs().max():.2f} percentage points ({labels[1 + int(dev.abs().to_numpy().argmax())]}). In every "
-      "set the exacerbation count is the whole number closest to the parent's ratio.\n")
+      f"full cohort is {dev.abs().max():.2f} percentage points ({labels[1 + int(dev.abs().to_numpy().argmax())]}).\n")
     w("Every row adds up (Exacerbation + Non-exacerbation = Total), and each pair of child sets adds up to its parent.\n")
+    w("### By group\n")
+    w(table(split_groups.assign(ratio=split_groups["ratio"].map(lambda x: f"{x:.2f}%"))
+            [["group", "cohort", "exacerbation", "non_exacerbation", "total", "ratio"]]) + "\n")
     w("## 3. Temporal and random masking\n")
     w("| Strategy | Training portion (80%) | Held-out portion (20%) |\n|---|---|---|\n"
       "| Temporal holdout | Past observations | Future observations |\n"
@@ -492,44 +576,127 @@ def main() -> None:
     w("Applied independently to HR, HRV and temperature.\n")
     w("## Assumptions and rounding choices\n")
     w("### Rounding\n")
-    w("1. Patients are rounded to the nearest whole patient, with halves rounded up, separately within the exacerbation and "
-      "non-exacerbation groups. The set size is the sum of the two.\n"
-      f"2. External: {full.exacerbation} × 20% = {full.exacerbation * .2:.1f} → {ext.exacerbation}; {full.non_exacerbation} × 20% = "
-      f"{full.non_exacerbation * .2:.1f} → {ext.non_exacerbation}. The internal cohort is the remainder.\n"
-      f"3. Validation: {inn.exacerbation} × 20% = {inn.exacerbation * .2:.1f} → {val.exacerbation}; {inn.non_exacerbation} × 20% = "
-      f"{inn.non_exacerbation * .2:.1f} → {val.non_exacerbation}. Training is the remainder.\n"
-      "4. Within a patient and channel, the held-out count is 20% of that patient's readings, rounded to the nearest whole reading.\n")
+    w("1. Patients are rounded to the nearest whole patient, with halves rounded up, separately within each stratum "
+      "(adult or child × exacerbation or not). A set's size is the sum of its four strata, so it can sit one patient "
+      "off 20% of its parent.\n"
+      "2. Within a patient and channel, the held-out count is 20% of that patient's readings, rounded to the nearest whole reading.\n")
     w("### Cohort\n")
-    w(f"5. **Population:** AIIMS adults only. Of {len(everyone)} adults, {no_hr} had no valid HR and {len(no_label)} were recorded "
-      f"only after the exacerbation sheet ends, so their status is unknown. That leaves N = {full.total}.\n"
-      f"6. **Exacerbation patient:** at least one exacerbation day with an HRV reading (a scoreable day), the definition the "
-      f"earlier split used. {any_exac} patients have any exacerbation day in their cleaned record; {any_exac - full.exacerbation} "
-      "of them have none with HRV and are counted as non-exacerbation for the split.\n"
-      f"7. **Patients with HR but no HRV stay in the split**, as before, but have no scoreable day. "
-      f"{int(days.at[0, 'patients with scoreable days'])} of the {full.total} patients have scoreable days.\n"
-      f"8. **Labels:** days after {cutoff:%-d %b %Y} are unlabelled and never scored, rather than counted as non-exacerbation.\n"
-      "9. **The external set is fixed.** Training and validation are redrawn for each of 5 seeds; their sizes and ratios do not change.\n"
-      "10. **Stratifying balances patients, not days.** The number of exacerbation days in each set still varies:\n")
-    w(table(days[["set", "patients", "patients with scoreable days", "scoreable days (has HRV)", "exacerbation days", "episodes",
-                  "exacerbation days %", "next-day onset positives"]]) + "\n")
+    w(f"3. **Population:** AIIMS adults and children together. Of {len(everyone)} patients in the sheet, {no_hr} had no valid "
+      f"HR. That leaves N = {full.total}.\n"
+      f"4. **Exacerbation patient:** at least one exacerbation day with valid HR (a scoreable day). {report['cohort']['all']['exac_patients']} "
+      f"patients have an episode in the sheet; {full.exacerbation} of them have one on a day with valid HR.\n"
+      f"5. **Scoreable day:** a day with at least one valid HR minute. Days after {cutoff:%-d %b %Y} would be unlabelled; "
+      f"the data end on {last_day:%-d %b %Y}, so there are none.\n"
+      "6. **The external set is fixed.** Training and validation are redrawn for each of 5 seeds; their sizes do not change.\n"
+      "7. **Stratifying balances patients, not days.** The number of exacerbation days in each set still varies:\n")
+    w(table(days[["set", "patients", "scoreable days (valid HR)", "exacerbation days", "episodes",
+                  "exacerbation days %", "onset positives (1-3 days)", "next-day onset positives"]]) + "\n")
     w("### Data and cleaning\n")
-    w(f"11. **Source:** the new export, plus earlier minutes that it no longer holds ({p1_only:,} minutes). Where both have a minute, "
-      "they agree.\n"
-      "12. **Time:** timestamps are floored to the minute, on the exported clock (+05:30). Several readings in one minute are averaged.\n"
-      "13. **Chunks** cover start up to, but not including, end. A chunk's count is divided evenly across its minutes. Re-uploaded "
+    w("8. **Source:** the watch export alone (dated 20 Nov 2026). The earlier files are not used.\n"
+      "9. **Time:** timestamps are floored to the minute, on the exported clock (+05:30). Several readings in one minute are averaged.\n"
+      "10. **Chunks** cover start up to, but not including, end. A chunk's count is divided evenly across its minutes. Re-uploaded "
       "chunks keep the largest count. Overlapping chunks take the larger per-minute value.\n"
-      f"14. **Ghost steps [TO CONFIRM]:** a chunk under {STEP_GHOST_BELOW} steps has its steps set to missing. HR and other variables "
+      f"11. **Ghost steps (decided):** a chunk under {STEP_GHOST_BELOW} steps has its steps set to missing. HR and other variables "
       "in those minutes are kept. It is applied per chunk, not per day.\n"
-      "15. **Sleep stages** are spread as a share of each block's minutes, because the device gives no stage order.\n"
-      "16. **Sleep from the earlier files is not used**, because its clock cannot be repaired. Those minutes have unknown sleep status.\n"
-      "17. **Thresholds are inclusive** (48 and 210 for HR; 95 and 104 for temperature). Temperature is taken as °F.\n"
-      "18. **Holdouts** need at least 20 readings of a channel. A hidden reading is scored against the method's latest estimate at or "
+      "12. **Sleep stages** are spread as a share of each block's minutes, because the device gives no stage order.\n"
+      "13. **SpO2 goes to no model.** It is too sparse to describe a day (section 8 of the EDA has the numbers).\n"
+      "14. **Thresholds are inclusive** (48 and 210 for HR; 95 and 104 for temperature). Temperature is taken as °F.\n"
+      "15. **Episodes** run from the earlier to the later of their two sheet dates, both days included (adults: start to end; "
+      "children: onset to visit).\n"
+      "16. **Holdouts** need at least 20 readings of a channel. A hidden reading is scored against the method's latest estimate at or "
       "before its time.\n"
-      "19. **Group comparisons** use the internal cohort only, so the external set stays unseen.\n")
+      "17. **Group comparisons** use the internal cohort only, so the external set stays unseen.\n")
     w("Readings available for the two holdout strategies in the training patients (the same counts apply to each strategy):\n")
     w(table(hold) + "\n")
-    (FOLDER / "aiims_adult_evaluation_plan.md").write_text("\n".join(P))
-    print(f"-> {FOLDER / 'aiims_adult_eda.md'}\n-> {FOLDER / 'aiims_adult_evaluation_plan.md'}\n-> {OUT}")
+    (FOLDER / "aiims_evaluation_plan.md").write_text("\n".join(P))
+    print(f"-> {FOLDER / 'aiims_eda.md'}\n-> {FOLDER / 'aiims_evaluation_plan.md'}\n-> {OUT}")
+
+
+def _report_numbers(rows, info, episodes, lab, roles, flow, by_group, ghost, days, last_day) -> dict:
+    """Every number on the protocol page, by group where the page splits them."""
+    R: dict = {"data_through": f"{last_day:%Y-%m-%d}", "labels_through": AIIMS_LABEL_CUTOFF}
+    ep = episodes.assign(group=episodes["p_id"].str[0])
+    span_days = lambda e: [{(r.p_id, d) for d in pd.date_range(r.start, r.end)} for r in e.itertuples()]
+    with_hr = set(lab["p_id"])
+    folders = set(sources._export_folders())
+    R["cohort"] = {}
+    for key, sel in (("all", "ap"), ("adults", "a"), ("children", "p")):
+        ids = info[info.index.str[0].isin(list(sel))]
+        e = ep[ep["group"].isin(list(sel))]
+        exac = set(e["p_id"])
+        R["cohort"][key] = {
+            "patients": len(ids), "male": int((ids["sex"] == "Male").sum()), "female": int((ids["sex"] == "Female").sum()),
+            "sex_missing": int(ids["sex"].isna().sum()), "age_missing": int(ids["age"].isna().sum()),
+            "age_min": float(ids["age"].min()), "age_max": float(ids["age"].max()), "age_median": float(ids["age"].median()),
+            "exac_patients": len(exac & set(ids.index)), "normal_patients": len(ids) - len(exac & set(ids.index)),
+            "episodes": len(e), "episode_days": len(set().union(*span_days(e))) if len(e) else 0,
+            "watch_folders": len(folders & set(ids.index)), "valid_hr": len(with_hr & set(ids.index)),
+            "exac_patients_valid_hr": len(exac & with_hr & set(ids.index))}
+    R["episodes"] = {"days_end_minus_start": int((episodes["end"] - episodes["start"]).dt.days.sum()),
+                     "days_inclusive": int((episodes["end"] - episodes["start"]).dt.days.add(1).sum()),
+                     "days_unique": R["cohort"]["all"]["episode_days"]}
+    # records as exported (the export alone, before anything is merged or cleaned)
+    rec = {}
+    for k in EXPORT:
+        n = {g: sum(r["exported"].get(k, {}).get("n", 0) for r in rows if r["p_id"][0] == g) for g in GROUP}
+        pts = {g: sum(k in r["exported"] for r in rows if r["p_id"][0] == g) for g in GROUP}
+        gaps = Counter()
+        for r in rows:
+            gaps.update(r["exported"].get(k, {}).get("gaps", {}))
+        gaps.pop(0, None)
+        mode = max(gaps, key=gaps.get) if gaps else None
+        rec[k] = {"records": sum(n.values()), "adults": pts["a"], "children": pts["p"], "patients": sum(pts.values()),
+                  "usual_min": mode, "usual_share": pct(gaps[mode], sum(gaps.values())) if mode else None}
+    rec["any"] = {"records": sum(v["records"] for v in rec.values()),
+                  "adults": sum(bool(r["exported"]) for r in rows if r["p_id"][0] == "a"),
+                  "children": sum(bool(r["exported"]) for r in rows if r["p_id"][0] == "p")}
+    R["exported"] = rec
+    # SpO2: why it goes to no model
+    has = lab.groupby("p_id")["has_spo2"].sum() if "has_spo2" in lab else pd.Series(dtype=float)
+    R["spo2"] = {"records": rec["spo2"]["records"], "usual_min": rec["spo2"]["usual_min"],
+                 "share_of_hr_records": pct(rec["spo2"]["records"], rec["hr"]["records"]),
+                 "days_with": int(lab.get("has_spo2", pd.Series(dtype=float)).sum()),
+                 "days_share": pct(int(lab.get("has_spo2", pd.Series(dtype=float)).sum()), len(lab)),
+                 "patients_after_cleaning": int((has > 0).sum()),
+                 "readings_after_cleaning": int(sum(r["stages"]["step3"]["spo2"] for r in rows))}
+    # coverage
+    cov = {}
+    for key, sel in (("all", "ap"), ("adults", "a"), ("children", "p")):
+        rs = [r for r in rows if r["p_id"][0] in sel and "cover" in r]
+        c = {k: sum(r["cover"][k] for r in rs) for k in rs[0]["cover"]}
+        fol = [r["cover"]["follow_days"] for r in rs]
+        cov[key] = {"patients": len(rs), "wear_pct": pct(c["worn_min"], c["total_min"]),
+                    "follow_median": float(np.median(fol)), "follow_min": int(min(fol)), "follow_max": int(max(fol)),
+                    "days_12h_pct": pct(c["days_12h"], c["follow_days"]), "days_none_pct": pct(c["days_none"], c["follow_days"]),
+                    **{f"{ch}_of_total": pct(c[f"{ch}_slots"] * w, c["total_min"]) for ch, w in SLOT.items()},
+                    **{f"{ch}_of_wear": pct(c[f"{ch}_slots"], c[f"{ch}_worn_slots"]) for ch in SLOT},
+                    **{f"{ch}_patients": sum(r["cover"][f"{ch}_n"] > 0 for r in rs) for ch in SLOT},
+                    "asleep_of_wear": pct(c["asleep"], c["worn_min"]), "walking_of_wear": pct(c["walking"], c["worn_min"]),
+                    **{f"{ch}_n": c[f"{ch}_n"] for ch in SLOT},
+                    **{f"{ch}_{k}_pct": pct(c[f"{ch}_{k}"], c[f"{ch}_n"]) for ch in SLOT for k in ("asleep", "walking")},
+                    "worn_minutes": c["worn_min"]}
+    R["coverage"] = cov
+    # readings in one patient-day, where the channel has any: what a day summary compresses
+    day = pd.concat([r["day"] for r in rows if "day" in r], ignore_index=True)
+    R["per_day"] = {k: {"median": float(day.loc[day[c] > 0, c].median()), "p90": float(day.loc[day[c] > 0, c].quantile(.9))}
+                    for k, c in (("hr", "worn_min"), ("hrv", "hrv_n"), ("temp", "temp_n"),
+                                 ("steps", "steps_min"), ("sleep", "sleep_min"))}
+    lim = {k: sum(r["limits"][k] for r in rows) for k in rows[0]["limits"]}
+    R["limits"] = {"hr_below_pct": pct(lim["hr_below"], lim["hr"]), "hr_above_pct": pct(lim["hr_above"], lim["hr"]),
+                   "temp_below_pct": pct(lim["temp_below"], lim["temp"]), "temp_above_pct": pct(lim["temp_above"], lim["temp"]),
+                   "ghost_chunks_pct": float(ghost.iat[0, 2]), "ghost_steps_pct": float(ghost.iat[0, 3])}
+    R["window"] = {ch: {k: sum(r["window"][ch][k] for r in rows) for k in ("before", "same_minute", "within")} for ch in SLOT}
+    R["after"] = {g: {"hr": int(f.at[3, "HR"]), "hrv": int(f.at[3, "HRV"]), "temp": int(f.at[3, "Temperature"]),
+                      "rows": int(f.at[3, "rows"]), "patients": int(f.at[3, "patients"])}
+                  for g, (f, _) in [("All", (flow, None)), *by_group.items()]}
+    full = days.set_index("set").loc["Full cohort"]
+    R["tasks"] = {k: int(full[k]) for k in ("scoreable days (valid HR)", "exacerbation days", "episodes",
+                                             "exacerbation patients", "onset-eligible days", "onset positives (1-3 days)",
+                                             "onset episodes (1-3 days)", "next-day onset positives", "next-day onset episodes")}
+    t = splits.counts(roles).set_index("cohort")
+    R["split"] = {"table": t.reset_index().to_dict("records"),
+                  "adults": int((roles["p_id"].str[0] == "a").sum()), "children": int((roles["p_id"].str[0] == "p").sum())}
+    return R
 
 
 if __name__ == "__main__":

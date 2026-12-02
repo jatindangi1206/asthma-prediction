@@ -17,3 +17,5 @@ xgboost==2.1.4
 catboost==1.2.7
 torch==2.5.1
 threadpoolctl==3.5.0
+openpyxl==3.1.5   # reads the AIIMS patient sheet (wearable/sources.py)
+sktime==1.2.0     # MiniRocket for path 10 (wearable/models/minirocket.py); uses numba (installed with particles)
