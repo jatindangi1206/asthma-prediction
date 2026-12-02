@@ -119,6 +119,91 @@ def _check_split() -> None:
           f"{shares.min():.0%}-{shares.max():.0%}")
 
 
+def _check_nested_split() -> None:
+    """The cohort table of the evaluation plan, reproduced from its own totals."""
+    from wearable.splits import counts, nested_split
+    from wearable.steps.holdout import hidden_mask
+    lab = pd.DataFrame({"p_id": [f"a{i:03d}" for i in range(185)],
+                        "exac_day": 0.0, "label": [int(i < 32) for i in range(185)]})
+    t = counts(nested_split(lab, 0)).set_index("cohort")
+    got = [tuple(r) for r in t[["exacerbation", "non_exacerbation", "total"]].to_numpy()]
+    assert got == [(32, 153, 185), (6, 31, 37), (26, 122, 148), (21, 98, 119), (5, 24, 29)], got
+    roles = [nested_split(lab, s).set_index("p_id")["split"] for s in config.SEEDS]
+    ext = roles[0] == "external"
+    assert all(((r == "external") == ext).all() for r in roles), "external set moved with the seed"
+    assert not all((r == roles[0]).all() for r in roles[1:]), "seed does not redraw train/val"
+    two = lab.assign(group=["aiims_paed" if i % 3 == 0 else "aiims_adult" for i in range(185)])
+    share = nested_split(two, 0).groupby("split")["group"].apply(lambda g: (g == "aiims_paed").mean())
+    assert share.between(0.30, 0.37).all(), f"a set lost its group balance: {share.to_dict()}"
+    a = hidden_mask(100, "temporal", "k")
+    assert a.sum() == 20 and a[80:].all(), "temporal holdout is not the last 20 %"
+    b = hidden_mask(100, "masking", "k")
+    assert b.sum() == 20 and (b == hidden_mask(100, "masking", "k")).all()
+    assert not (b == hidden_mask(100, "masking", "other")).all(), "mask ignores its key"
+    from wearable.steps.join import WEAR
+    cols = ["raw_hr_hr_mean", "raw_hr_minute_diff_std_d3", "raw_n_rows", "raw_hr_n_rows_d1",
+            "sm_x_gap_flag_mean", "raw_sleep_active_sleep_active_minutes", "raw_hr_p012_d1"]
+    assert [c for c in cols if WEAR.search(c)] == ["raw_hr_minute_diff_std_d3", "raw_n_rows",
+                                                   "raw_hr_n_rows_d1"], "wear=False drops the wrong columns"
+    from wearable.steps.holdout import lookahead
+    walk = pd.DataFrame({"createdTime": pd.date_range("2026-01-01", periods=60 * 24 * 60, freq="min"),
+                         "v": np.cumsum(np.random.default_rng(0).normal(size=60 * 24 * 60)) + 100})
+    assert lookahead("locf", walk, "v")[1] == 0, "the last reading looks at no future"
+    assert np.isinf(lookahead("median", walk, "v")[1]), "a whole-record median looks past 30 days"
+    print("  nested split 185 -> 37 / 119 / 29 reproduced; external fixed across seeds; "
+          "holdout masks 20 %; lookahead 0 h for locf, beyond 30 days for a whole-record median")
+
+
+def _check_series() -> None:
+    """Own-baseline deviations are causal; the gap counter of the series models is right."""
+    from wearable.models._series import since_last
+    from wearable.steps.join import _baseline
+    f = pd.DataFrame({"p_id": "a", "date": pd.date_range("2026-01-01", periods=12),
+                      "raw_hr_hr_mean": np.arange(12, dtype=float), "raw_hr_p003": 1.0,
+                      "raw_n_rows": 5.0})
+    a = _baseline(f, 4).set_index("date")
+    later = f.copy()
+    later.loc[later.index > 6, ["raw_hr_hr_mean", "raw_hr_p003"]] = 99.0
+    b = _baseline(later, 4).set_index("date")
+    day = pd.Timestamp("2026-01-07")
+    assert a.at[day, "raw_hr_hr_mean_rel"] == b.at[day, "raw_hr_hr_mean_rel"] == 6 - 3.5, \
+        "a day's deviation must use only the days before it"
+    assert np.isnan(a.iloc[2]["raw_hr_hr_mean_rel"]) and "raw_hr_rel_p003" in a, "needs 3 earlier days"
+    assert "raw_n_rows_rel" not in a, "wear columns get no baseline"
+    m = np.array([[[1, 0, 0, 1, 0]]], dtype=np.float32)
+    g = since_last(m) * np.log1p(5)
+    assert np.allclose(np.expm1(g), [[[0, 1, 2, 0, 1]]]), np.expm1(g)
+    print("  series       own-baseline deviations use earlier days only; gap counter right")
+
+
+def _check_cleaning() -> None:
+    """The cleaning order and rules, on a record small enough to read."""
+    from wearable import cleaning as c
+    t = pd.date_range("2026-01-01 00:00", periods=30, freq="min")
+    hr = pd.Series(80.0, index=t[:25])
+    hr.iloc[3], hr.iloc[4] = 47.0, 211.0                     # out of range
+    temp = pd.Series(97.0, index=t)
+    temp.iloc[0], temp.iloc[1] = 94.0, 105.0
+    steps = pd.DataFrame({"start": [t[0], t[10]], "end": [t[10], t[20]],
+                          "count": [200.0, 50.0]})
+    sleep = pd.DataFrame({"start": [t[20]], "end": [t[26]], "deep_sleep": [3.0],
+                          "light_sleep": [3.0], "almost_awake": [0.0]})
+    one = c.one_minute({"hr": hr, "temp": temp}, steps, sleep, (t[0], t[-1]), (t[0], t[-1]))
+    assert one["steps"].sum() == 250.0, "spreading must conserve the chunk totals"
+    assert one.loc[t[0], "steps"] == 20.0 and one.loc[t[10], "steps"] == 5.0
+    assert one.loc[t[9], "steps_active"] == 1 and one.loc[t[20], "steps_active"] == 0
+    assert one["deep_sleep"].sum() == 3.0 and one.loc[t[25], "sleep_active"] == 1
+    two = c.apply_thresholds(one, steps)
+    assert two.loc[[t[3], t[4]], "hr"].isna().all() and two.loc[t[5], "hr"] == 80
+    assert two.loc[[t[0], t[1]], "temp"].isna().all()
+    assert two.loc[t[10]:t[19], "steps"].isna().all(), "ghost chunk not removed"
+    assert two.loc[t[9], "steps"] == 20.0, "a real chunk was touched"
+    three = c.hr_filter(two)
+    assert t[3] not in three.index and t[4] not in three.index and t[27] not in three.index
+    assert len(three) == 23 and three["hr"].between(48, 210).all()
+    print("  cleaning     1-min spreading conserves counts; thresholds; ghost steps; HR filter")
+
+
 def _check_store() -> None:
     """Rules: provenance recorded, and the same computation is not run twice."""
     params = {"a": 1, "b": "x"}
@@ -356,6 +441,9 @@ def _check_analysis_sets() -> None:
 
     assert ANALYSIS_SETS[0] == "all", "the primary analysis must come first"
     assert set(ANALYSIS_SETS) == {"all", "smoothable", "armable", "exacerbators"}
+    if not config.LABELS_CSV.exists():
+        print(f"  analysis     no labels file in {config.DATA} — skipped (needs an ingest)")
+        return
 
     strata = _strata(_read_labels())
     everyone = sorted(strata)
@@ -397,6 +485,9 @@ def _check_validity() -> None:
                                      _valid_mask)
 
     assert VALIDITY[0] == "hrv", "the study's own rule must be the default"
+    if not config.LABELS_CSV.exists():
+        print(f"  validity     no labels file in {config.DATA} — skipped (needs an ingest)")
+        return
     lab = _read_labels()
     if not any(c.startswith("has_") for c in lab.columns):
         print("  validity     labels predate the has_<channel> columns — re-ingest")
@@ -839,6 +930,9 @@ def run() -> None:
     _check_chunking()
     _check_gap_fill()
     _check_split()
+    _check_nested_split()
+    _check_series()
+    _check_cleaning()
     _check_store()
     _check_vote()
     _check_cpd_settings()

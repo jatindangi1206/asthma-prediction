@@ -1,4 +1,5 @@
 """Every tunable constant and derived path, in one place."""
+import os
 from pathlib import Path
 
 # ---- Segmentation (H8) ---------------------------------------------------------
@@ -138,7 +139,10 @@ META_COLS = ("p_id", "date", "y", "event", "group")
 #   reports/    human-facing derived output (regenerable)
 #   logs/       per-step run logs
 #   old/        everything from previous runs — never read by the pipeline
-DATA = Path("./data")
+#
+# WEARABLE_DATA moves the whole tree, so a second cohort gets its own processed files,
+# artifact store and reports and can never reuse or overwrite the first one's.
+DATA = Path(os.environ.get("WEARABLE_DATA", "./data"))
 RAW_DIR = DATA / "raw"
 PROCESSED_DIR = DATA / "processed"
 RUNS_DIR = DATA / "runs"
@@ -146,6 +150,40 @@ REPORTS_DIR = DATA / "reports"
 LOGS_DIR = DATA / "logs"
 OLD_DIR = DATA / "old"
 LABELS_CSV = PROCESSED_DIR / "labels_pass1.csv"
+# Inputs, fixed whatever WEARABLE_DATA says: the labelled minute files and the newer
+# per-vital export that extends them (`sources.aiims`).
+PASS1_DIR = Path("./data/raw/pass1")
+AIIMS_EXPORT_DIR = Path("./aiims-exports")
+# The patient sheet's episode lists are checked up to this day (its Notes), so a later
+# day's status is unknown rather than negative.
+AIIMS_LABEL_CUTOFF = "2026-11-24"
+# The patient sheet (both groups): demographics and every exacerbation episode.
+AIIMS_SHEET = Path("./AIIMS_patients.xlsx")
+
+# Cleaning rules (`wearable/cleaning.py`). Values outside these go missing; HRV and sleep
+# have no filter. A step chunk counting fewer steps than STEP_GHOST_BELOW is ghost data.
+HR_VALID = (48.0, 210.0)
+TEMP_VALID = (95.0, 104.0)
+STEP_GHOST_BELOW = 100
+
+# ---- The nested evaluation design (`wearable/splits.py`) ------------------------
+# Patients: 20 % external (fixed, never used to choose anything); the other 80 % split
+# 80:20 into training and internal validation, redrawn per seed. Both draws stratified
+# by group (adult / paediatric) x "has a scoreable exacerbation day".
+EXTERNAL_FRACTION = 0.2
+VALIDATION_FRACTION = 0.2
+# Within the training patients, per channel: the last 20 % of readings (temporal) or a
+# random 20 % (masking) are hidden from a method and used to score it.
+HOLDOUT_FRACTION = 0.2
+HOLDOUT_SIGNALS = ("hr", "hrv", "temp")
+HOLDOUT_STRATEGIES = ("temporal", "masking", "lookahead")
+# Lookahead: how far into the future a method's estimate at t still moves. The method is
+# run on the data up to a cut plus each of these extra hours, and its estimate at the cut
+# compared with the full run's. The horizon is the least extra time after which it stays
+# within LOOKAHEAD_TOL of the patient's SD: 0 = causal, inf = beyond the last setting.
+LOOKAHEAD_HOURS = (0, 1, 6, 24, 72, 168, 720)
+LOOKAHEAD_CUTS = (0.25, 0.5, 0.75)      # where to cut, as a share of the readings
+LOOKAHEAD_TOL = 0.01
 
 # ---- Signal channels ------------------------------------------------------------
 # Every physiological channel the pipeline can carry, and the column it is stored in.

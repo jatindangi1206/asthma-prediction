@@ -27,12 +27,13 @@ from __future__ import annotations
 
 import pandas as pd
 
-from wearable import cpd, encoders, forecasting, metrics, models, registry, smoothing
+from wearable import cpd, encoders, forecasting, metrics, models, registry, smoothing, splits
 from wearable.config import (CPD_BUDGET, CPD_CALIBRATION, DAYS, DEFAULT_JOIN_CHANNELS,
+                             HOLDOUT_SIGNALS, HOLDOUT_STRATEGIES,
                              HORIZON, PATH_SIGNALS, PROFILE, PROFILE_BINS,
                              REPORTS_DIR, SEED, SEEDS, TEST_FRACTION, TEST_PCT,
                              WINDOW_DAYS, WINDOW_HORIZON)
-from wearable.steps import detect, evaluate, join, model as model_step, smooth
+from wearable.steps import detect, evaluate, holdout, join, model as model_step, smooth
 from wearable.windowing import bins_for
 
 NO_SMOOTHING = "none"
@@ -316,7 +317,9 @@ def run_one(variant: str = "raw", task: str = "detection",
             smoothing_params: dict | None = None, model_params: dict | None = None,
             days: int = DAYS, horizon: int = HORIZON, profile: int = PROFILE,
             channels=DEFAULT_JOIN_CHANNELS, patients=None, signals=PATH_SIGNALS,
-            cpd_budget: float = CPD_BUDGET, cpd_calibration: str = CPD_CALIBRATION):
+            cpd_budget: float = CPD_BUDGET, cpd_calibration: str = CPD_CALIBRATION,
+            evaluate_on: str | None = None, wear: bool = True, shape: bool = False,
+            baseline: int = 0):
     """One cell of the experiment: one input variant, one task, one model, one fold.
 
     The seed drives both the split and the model, as in the reference design, so a cell
@@ -331,7 +334,8 @@ def run_one(variant: str = "raw", task: str = "detection",
                           cpd_calibration=cpd_calibration)
     j = join.run(arts, target=task, seed=seed, test_fraction=test_fraction,
                  force=force, stratify=stratify, days=days, horizon=horizon,
-                 profile=profile, channels=channels, patients=patients)
+                 profile=profile, channels=channels, patients=patients,
+                 evaluate_on=evaluate_on, wear=wear, shape=shape, baseline=baseline)
     m = model_step.run(j, model=model, seed=seed, force=force,
                        **(model_params or {}))
     e = evaluate.run(m, force=force, boot=boot)
@@ -339,7 +343,8 @@ def run_one(variant: str = "raw", task: str = "detection",
             "signals": ",".join(signals),
             "cpd_budget": cpd_budget if INPUTS[variant]["detect_on"] else None,
             "cpd_calibration": cpd_calibration if INPUTS[variant]["detect_on"] else None,
-            "join": j,
+            "evaluate_on": evaluate_on, "wear": wear, "shape": shape,
+            "baseline": baseline, "join": j,
             "model_artifact": m, "evaluate": e, "artifacts": arts}
 
 
@@ -368,6 +373,14 @@ def _cell_rows(res: dict, test_pct: int, seed: int) -> list[dict]:
             "test_events": js.get("test_events"),
             "n_test_patients": js.get("n_test_patients"),
             "model_key": res["model_artifact"].key[:12]}
+    if res.get("evaluate_on"):        # only then, so the earlier results keep their columns
+        head["eval_set"] = res["evaluate_on"]
+    if not res.get("wear", True):     # likewise: a column only for the no-wear check
+        head["wear"] = False
+    if res.get("shape"):
+        head["shape"] = True
+    if res.get("baseline"):
+        head["baseline"] = int(res["baseline"])
     rows = [{**head, "group": "all", **_metric_row(res["evaluate"])}]
     if res["evaluate"].has_table("metrics_by_group"):
         g = res["evaluate"].read_table("metrics_by_group")
@@ -399,7 +412,7 @@ def _cohort(cohort):
 
 def _grid(variants, model_names, task, test_pcts, seeds,
           days_list=(DAYS,), horizons=(HORIZON,), cohort=None, cpd_budget=None,
-          cpd_calibration=None, **kw):
+          cpd_calibration=None, drop_joins: bool = False, **kw):
     """Every (variant, CPD budget, model, days, horizon, test share, seed) cell of one task.
 
     `cpd_budget` (one value or several, e.g. `config.CPD_BUDGETS`) and `cpd_calibration`
@@ -411,6 +424,10 @@ def _grid(variants, model_names, task, test_pcts, seeds,
     function of (universe, seed, share, strata) alone and the universe comes from the
     labels, not from whichever method produced features — a variant that drops patients
     leaves NaN features, not missing rows.
+
+    `drop_joins` deletes each join's tables once every model has been scored on it (the
+    manifest stays). A join is one full train/test table, 100-250 MB as CSV, and a sweep
+    writes hundreds; a rerun rebuilds one in about a minute.
 
     The fold is keyed on the horizon but NOT on the window: a narrower horizon is a
     different question and legitimately has fewer positives, while a wider window only
@@ -430,6 +447,7 @@ def _grid(variants, model_names, task, test_pcts, seeds,
             for horizon in horizons:
                 for n_days in days_list:
                     for variant, budget, calibration in cells_axis:
+                        joins = {}
                         for name in model_names:
                             tag = (f"{task} | {variant} | {name} | {n_days}d in"
                                    + (f" | onset <= {horizon}d" if task == "onset" else "")
@@ -453,6 +471,7 @@ def _grid(variants, model_names, task, test_pcts, seeds,
                                     "test_pct": test_pct, "seed": seed,
                                     "error": f"{type(exc).__name__}: {exc}"})
                                 continue
+                            joins[res["join"].key] = res["join"]
                             cells = _cell_rows(res, test_pct, seed)
                             shape = (cells[0]["n_test"], cells[0]["test_positives"],
                                      cells[0]["test_events"],
@@ -470,19 +489,22 @@ def _grid(variants, model_names, task, test_pcts, seeds,
                                   f"spec {top.get('specificity', float('nan')):.3f}  "
                                   f"PPV {top.get('ppv', float('nan')):.3f}  "
                                   f"Brier {top.get('brier', float('nan')):.4f}")
+                        if drop_joins:
+                            for j in joins.values():
+                                j.drop_tables()
     return pd.DataFrame(rows), pd.DataFrame(failures)
 
 
 def summarise(runs: pd.DataFrame,
               by=("task", "input", "model", "signals", "cpd_budget", "cpd_calibration",
                   "days", "horizon", "profile",
-                  "test_pct", "group")):
+                  "test_pct", "eval_set", "wear", "shape", "baseline", "group")):
     """Mean and SD over seeds of every score, plus the mean interval, as in the design."""
     if not len(runs):
         return runs
     by = [c for c in by if c in runs.columns]
     head = {"task", "input", "model", "signals", "cpd_budget", "cpd_calibration", "days",
-            "horizon", "profile",
+            "horizon", "profile", "eval_set", "wear", "shape", "baseline",
             "test_pct", "seed", "group", "model_key"}
     scores = [c for c in runs.columns
               if c not in head and not c.endswith(("_lo", "_hi"))]
@@ -497,7 +519,7 @@ def summarise(runs: pd.DataFrame,
 
 
 CELL = ["task", "input", "model", "signals", "cpd_budget", "cpd_calibration", "days",
-        "horizon", "profile", "test_pct",
+        "horizon", "profile", "test_pct", "eval_set", "wear", "shape", "baseline",
         "seed", "group"]
 
 
@@ -609,3 +631,35 @@ def sweep_window(task: str = "detection", days=WINDOW_DAYS, horizon=None,
                            **kw)
     axis = ["days", "horizon"] if task == "onset" else ["days"]
     return _report(runs, failures, task, axis)
+
+
+def sweep_holdout(methods=None, signals=HOLDOUT_SIGNALS, strategies=HOLDOUT_STRATEGIES,
+                  seed: int = SEEDS[0], limit: int | None = None, force: bool = False):
+    """Within the TRAINING patients only: hide 20 % of each channel (the future, or at
+    random) and score every smoother and both references on what was hidden; and measure
+    how far into the future each one looks (`lookahead`)."""
+    roles = splits.nested_split(join._read_labels(), int(seed))
+    train = sorted(roles.loc[roles["split"] == "train", "p_id"])[:limit]
+    rows = []
+    for signal in _as_list(signals):
+        for strategy in _as_list(strategies):
+            for method in [*holdout.BASELINES, *_as_list(methods, smoothing.names())]:
+                art = holdout.run(method, signal, strategy, train, seed=int(seed), force=force)
+                t = art.read_table("scores")
+                rows.append({"signal": signal, "strategy": strategy, "method": method,
+                             "patients": int((t["n_scored"] > 0).sum()),
+                             "hidden_readings": int(t["n_hidden"].sum()),
+                             "scored_readings": int(t["n_scored"].sum()),
+                             "mae_median": t["mae"].median(), "mae_q25": t["mae"].quantile(.25),
+                             "mae_q75": t["mae"].quantile(.75),
+                             "rmse_median": t["rmse"].median(),
+                             "bias_median": t["bias"].median(),
+                             **({"lookahead_h_median": t["lookahead_h"].median(),
+                                 "causal_share": (t["lookahead_h"] == 0).mean(),
+                                 "beyond_30d_share": (t["lookahead_h"] == float("inf")).mean()}
+                                if "lookahead_h" in t else {})})
+    out = pd.DataFrame(rows)
+    EXPERIMENT_DIR.mkdir(parents=True, exist_ok=True)
+    out.to_csv(EXPERIMENT_DIR / "holdout_summary.csv", index=False, float_format="%.5g")
+    print(f"\n-> {EXPERIMENT_DIR / 'holdout_summary.csv'}")
+    return out
