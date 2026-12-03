@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: one reading column; every idea is a "scene" — one big drawing, one caption, step controls.
-   Colour has three jobs only: body (teal), wearing (amber), exacerbation (red). */
+   Colour has three jobs only: the person (teal), the watch (amber), exacerbation (red). */
 :root {
   --bg: #F7F8FA; --surface: #FFFFFF; --ink: #12161B; --muted: #5D6672; --faint: #9AA3AD;
   --line: #E2E6EB; --tint: #EDF0F4;
@@ -205,27 +205,28 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
     <figure class="panel" id="fig-rec"><h3>What the watch sent</h3><svg viewBox="0 0 500 250" role="img" aria-label="Records per channel, log scale"></svg>
       <p class="fig-note">Records per channel, log scale. SpO2 is too sparse to use: <span id="spo2-note"></span></p></figure>
   </div>
-  <div class="grid2">
-    <figure class="panel" id="fig-wear"><h3>How much of the time it was worn</h3><svg viewBox="0 0 500 230" role="img" aria-label="Share of follow-up time with valid heart rate"></svg></figure>
-    <figure class="panel" id="fig-trap"><h3>The wearing trap</h3><svg viewBox="0 0 500 230" role="img" aria-label="Patients with exacerbations wore the watch longer"></svg>
-      <p class="fig-note" id="trap-note"></p></figure>
-  </div>
+  <figure class="panel" id="fig-wear"><h3>How much of the time the watch was worn</h3><svg viewBox="0 0 1000 230" role="img" aria-label="Share of follow-up time with valid heart rate"></svg></figure>
 </section>
 
 <!-- 3 ─────────────────────────────────────────────────────────── -->
 <section id="pipeline">
   <header><span class="eyebrow">3 · Processing pipeline</span><h2>From minutes of readings to one row of numbers</h2>
-    <p class="lede">A model cannot read a watch file. It reads a table: one row per patient-day, one number per column. These three scenes show how that row is made.</p></header>
+    <p class="lede">A model cannot read a watch file. It reads a table: one row per patient-day, one number per column. The scenes below show how that row is made, one step at a time.</p></header>
 
   <figure class="scene" id="sc-clean">
     <div class="scroll"><svg viewBox="0 0 1000 330" role="img" aria-label="Cleaning: one row per minute, limits, and no heart rate means no minute"></svg></div>
     <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
   </figure>
 
-  <figure class="scene" id="sc-day">
-    <div class="scroll"><svg viewBox="0 0 1000 500" role="img" aria-label="One day of readings becomes 71 numbers, and 7 days become 497"></svg></div>
+  <figure class="scene" id="sc-mini">
+    <div class="scroll"><svg viewBox="0 0 1000 490" role="img" aria-label="Eight heart-rate readings become four numbers about the person and five about the watch"></svg></div>
+    <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
+  </figure>
+
+  <figure class="scene" id="sc-row">
+    <div class="scroll"><svg viewBox="0 0 1000 470" role="img" aria-label="Nine channels give 71 numbers a day, and 7 days give 497"></svg></div>
     <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div>
-    <p class="fig-note">The day is an illustration, made to look like a typical recorded day. The counts (71, 497) come from the code: <span class="mono">wearable/steps/join.py</span>, measured on real join tables. Hover a square to see its column. The full list is in the Appendix.</p></figcaption>
+    <p class="fig-note">The counts come from the code (<span class="mono">wearable/steps/join.py</span>), measured on real tables. Hover a square to see which number it is. Appendix A lists all 71.</p></figcaption>
   </figure>
 
   <figure class="scene" id="sc-same">
@@ -238,7 +239,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
     <div class="ctl"><div class="seg" id="paths-days"><button aria-pressed="true" data-v="7">7-day window</button><button aria-pressed="false" data-v="1">1 day</button></div></div>
     <div class="legend" id="paths-legend"></div>
     <div class="paths" id="paths-rows"></div>
-    <p class="fig-note">Numbers per row, log scale, counted on real join tables. The coloured bar shows what the numbers describe. The wearing block is in every path.</p>
+    <p class="fig-note">Numbers per row, log scale, counted on real join tables. The coloured bar shows what the numbers describe. Every current path includes the 45 numbers about the watch.</p>
   </figure>
 
   <figure class="panel" id="fig-hold">
@@ -250,20 +251,20 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
 
 <!-- 4 ─────────────────────────────────────────────────────────── -->
 <section id="design">
-  <header><span class="eyebrow">4 · Experimental design</span><h2>A simpler plan: climb one rung at a time</h2>
+  <header><span class="eyebrow">4 · Experimental design</span><h2>A simpler plan: five experiments, one change at a time</h2>
     <p><span class="proposal">Proposal · waiting for your decision</span></p></header>
 
   <figure class="panel" id="fig-count">
-    <h3>Why simplify: too many settings for too few patients</h3>
+    <h3>Why simplify: too many model setups for too few patients</h3>
     <div class="scroll"><svg viewBox="0 0 1000 270" role="img" aria-label="744 settings compared now, 11 in the proposal"></svg></div>
-    <p class="fig-note">Settings compared per question, one square each. If we pick the best of hundreds on a small validation set, the winner is mostly chance.</p>
+    <p class="fig-note">One square = one model setup we would compare. If we pick the best of hundreds on a small validation set, the winner is mostly luck.</p>
   </figure>
 
   <figure class="panel">
-    <h3>The ladder: each rung adds one thing</h3>
+    <h3>Five experiments: each adds one thing to the one before. Click one.</h3>
     <div class="ladder" id="ladder"></div>
     <div class="detail" id="rung-detail"></div>
-    <p class="fig-note">Rule: move up a rung only if it beats the rung below on the same validation patients, by more than the bootstrap interval. Then test the winner once on the external set. Smoothers, change points and foundation models (current paths 2–8) wait until the ladder is done. Then each one is tested on top of the best rung.</p>
+    <p class="fig-note">Rule: an experiment counts as better only if it beats the one before on the same validation patients, by more than chance can explain. The best one is then tested once on the external patients. The other methods (smoothers, sudden-change detection and AI foundation models, current paths 2–8) wait until these five are done. Then each is tried on top of the best experiment.</p>
   </figure>
 
   <figure class="panel">
@@ -422,33 +423,14 @@ function Scene(id, caps, hook) {
   const svg = svgOf('fig-wear'), V = R.coverage.all, pd = R.per_day;
   const bar = (y, pct, label, cls, note) => {
     T(svg, 0, y - 10, label, 't');
-    E('rect', { x: 0, y: y, width: 500, height: 30, rx: 4, class: 'f-tint' }, svg);
-    E('rect', { x: 0, y: y, width: 5 * pct, height: 30, rx: 4, class: cls }, svg);
-    T(svg, 5 * pct + 8, y + 21, note, 'tn');
+    E('rect', { x: 0, y: y, width: 1000, height: 30, rx: 4, class: 'f-tint' }, svg);
+    E('rect', { x: 0, y: y, width: 10 * pct, height: 30, rx: 4, class: cls }, svg);
+    T(svg, 10 * pct + 8, y + 21, note, 'tn');
   };
   bar(30, V.wear_pct, 'Time between first and last reading with valid heart rate', 'f-body', V.wear_pct.toFixed(0) + ' %');
   bar(105, V.days_none_pct, 'Days in that span with no valid heart rate at all', 'f-faint', V.days_none_pct.toFixed(0) + ' %');
   bar(180, pd.hr.median / 14.4, 'A typical recorded day: minutes worn, of 1,440', 'f-body', fmt(pd.hr.median) + ' min');
 })();
-(function trap() {
-  const svg = svgOf('fig-trap'), get = (g, m) => D.cmp.filter(r => r.cohort === g && r.measure === m)[0];
-  const panel = (x0, m, title, max, unit) => {
-    T(svg, x0, 18, title, 't');
-    [['Adults', 60], ['Children', 130]].forEach(([g, y]) => {
-      const r = get(g, m), a = parseFloat(r['non-exacerbation']), b = parseFloat(r.exacerbation), sx = v => x0 + 10 + v / max * 200;
-      T(svg, x0, y - 14, g, 'tm');
-      E('line', { x1: sx(a), x2: sx(b), y1: y, y2: y, 'stroke-width': 3, class: 's-line' }, svg);
-      E('circle', { cx: sx(a), cy: y, r: 8, class: 'f-faint' }, svg); E('circle', { cx: sx(b), cy: y, r: 8, class: 'f-attack' }, svg);
-      T(svg, sx(a), y + 28, a + unit, 'tn', { 'text-anchor': 'middle' }); T(svg, sx(b), y + 28, b + unit, 'tn', { 'text-anchor': 'middle', style: 'fill:var(--attack)' });
-    });
-  };
-  panel(0, 'Worn hours per day', 'Hours worn per day', 13, ' h'); panel(260, 'Labelled days recorded', 'Days recorded', 210, ' d');
-  E('circle', { cx: 6, cy: 210, r: 6, class: 'f-attack' }, svg); T(svg, 18, 215, 'had an exacerbation', 'tm');
-  E('circle', { cx: 170, cy: 210, r: 6, class: 'f-faint' }, svg); T(svg, 182, 215, 'did not', 'tm');
-  const w = D.within.filter(r => r.cohort === 'Adults' && r.measure === 'Worn minutes per day')[0];
-  document.getElementById('trap-note').innerHTML = 'Patients who have exacerbations wear the watch <b>about twice as long</b>. A model can learn “who wears it a lot” instead of the disease. Inside the same adults, exacerbation days and other days differ less (' + Math.round(w['exacerbation days, median']) + ' vs ' + Math.round(w['other days, median']) + ' min, p = ' + w['p (Wilcoxon)'] + ').';
-})();
-
 /* ── 3 · Cleaning scene ────────────────────────────────────── */
 (function () {
   const svg = svgOf('sc-clean'), x0 = 150, cw = 34, N = 24, off = new Set([8, 15, 16, 17, 18, 19]);
@@ -486,112 +468,102 @@ function Scene(id, caps, hook) {
   });
 })();
 
-/* ── 3 · One day → 71 → 497 ───────────────────────────────── */
-const CH = [['hrv', 'HRV'], ['hr', 'Heart rate'], ['temp', 'Temperature'], ['steps', 'Steps'], ['sleep_active', 'Asleep'], ['steps_active', 'Walking'], ['deep_sleep', 'Deep sleep'], ['light_sleep', 'Light sleep'], ['almost_awake', 'Almost awake']];
+/* ── 3 · One channel, one day → 9 numbers (a worked example) ─ */
+const CH = [['hr', 'Heart rate'], ['hrv', 'HRV'], ['temp', 'Temperature'], ['steps', 'Steps'], ['sleep_active', 'Asleep'], ['steps_active', 'Walking'], ['deep_sleep', 'Deep sleep'], ['light_sleep', 'Light sleep'], ['almost_awake', 'Almost awake']];
 const WEAR = new RegExp(D.wear_re);
 function parseCol(c) {
-  let ch = 'hrv'; for (const [k] of CH.slice(1).sort((a, b) => b[0].length - a[0].length)) if (c.startsWith('raw_' + k + '_')) { ch = k; break; }
+  let ch = 'hrv'; for (const [k] of CH.filter(x => x[0] !== 'hrv').sort((a, b) => b[0].length - a[0].length)) if (c.startsWith('raw_' + k + '_')) { ch = k; break; }
   const st = (c.match(/_(mean|std|min|max)$/) || [])[1], gap = c.includes('minute_diff');
   const col = c.endsWith('_n_rows') ? 10 : c.endsWith('_minutes') ? 4 : c.endsWith('_bouts') ? 5 : ['mean', 'std', 'min', 'max'].indexOf(st) + (gap ? 6 : 0);
-  const name = CH.filter(x => x[0] === ch)[0][1], stat = { mean: 'mean', std: 'SD', min: 'minimum', max: 'maximum' }[st];
-  const stage = ['deep_sleep', 'light_sleep', 'almost_awake'].includes(ch);
-  const mean = col === 10 ? 'number of ' + name + ' readings that day' + (ch === 'hr' ? ' (= minutes worn)' : '')
-    : gap ? stat + ' minutes between one ' + name + ' reading and the one before'
+  const name = CH.filter(x => x[0] === ch)[0][1], stage = ['deep_sleep', 'light_sleep', 'almost_awake'].includes(ch);
+  const word = { mean: 'average', std: 'spread (SD)', min: 'lowest', max: 'highest' }[st], gword = { mean: 'average', std: 'spread (SD) of the', min: 'shortest', max: 'longest' }[st];
+  const mean = col === 10 ? 'how many ' + name + ' readings that day' + (ch === 'hr' ? ' (= minutes the watch was worn)' : '')
+    : gap ? gword + ' gap, in minutes, between one ' + name + ' reading and the next'
     : col === 4 ? 'minutes ' + (ch === 'sleep_active' ? 'asleep' : ch === 'steps_active' ? 'walking' : 'in ' + name.toLowerCase()) + ' that day'
-    : col === 5 ? (stage ? 'minutes with any sleep record (the same number for all three stages)' : 'separate ' + (ch === 'sleep_active' ? 'sleep' : 'walking') + ' bouts that day')
-    : stat + ' of the ' + name + ' readings that day';
+    : col === 5 ? (stage ? 'minutes with any sleep record (the same number for all three stages)' : 'how many separate times ' + (ch === 'sleep_active' ? 'asleep' : 'walking') + ' that day')
+    : word + ' of the day’s ' + name + ' readings';
   return { c: c, ch: ch, row: CH.findIndex(x => x[0] === ch), col: col, wear: WEAR.test(c), mean: mean, name: name };
 }
 const COLS = D.base.map(parseCol);
+const N_PERSON = COLS.filter(c => !c.wear).length, N_WATCH = COLS.filter(c => c.wear).length;
 (function () {
-  const svg = svgOf('sc-day'), r = rng(7), X = m => 110 + m * 530 / 1440;
-  const worn = [[0, 210], [480, 660], [780, 906]], walk = [[540, 562], [612, 628], [820, 838]];
-  const inS = (m, S) => S.some(p => m >= p[0] && m < p[1]);
-  const hr = [], hrv = [], temp = [], steps = [];
-  worn.forEach(([a, b]) => { for (let m = a; m < b; m++) {
-    let v = m < 240 ? 57 + 4 * Math.sin(m / 35) + r() * 4 : 76 + 6 * Math.sin(m / 50) + r() * 6; if (inS(m, walk)) v += 22 + r() * 8;
-    hr.push([m, Math.round(v)]);
-    if (m % 10 === 3 && r() > .27) hrv.push([m, Math.round(m < 240 ? 92 + r() * 25 : 70 + r() * 22 - (inS(m, walk) ? 25 : 0))]);
-    if (m % 15 === 7 && r() > .1) temp.push([m, +(m < 240 ? 96.9 + r() * .4 : 96.3 + r() * .6).toFixed(1)]);
-  } });
-  walk.forEach(([a, b]) => { for (let m = a - a % 10; m < b; m += 10) steps.push([m, 400 + Math.round(r() * 700)]); });
-  const S = stats(hr.map(p => p[1])), gaps = hr.slice(1).map((p, i) => p[0] - hr[i][0]), G = stats(gaps);
-  const yH = v => 170 - (v - 45) / 75 * 120;
+  const svg = svgOf('sc-mini');
+  const P8 = [[480, 72], [485, 75], [490, 74], [500, 80], [740, 92], [745, 85], [750, 76], [760, 70]];
+  const S = stats(P8.map(p => p[1])), gaps = P8.slice(1).map((p, i) => p[0] - P8[i][0]), G = stats(gaps);
+  const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const X = m => m <= 500 ? 110 + (m - 480) * 13 : m >= 740 ? 610 + (m - 740) * 13 : 370 + (m - 500) / 240 * 240, Y = v => 240 - (v - 64) / 32 * 170;
+  E('rect', { x: X(500) + 30, y: 40, width: 180, height: 215, rx: 8, class: 'f-tint' }, svg);
+  T(svg, X(620), 150, 'watch off', 'tm', { 'text-anchor': 'middle' }); T(svg, X(620), 170, '4 hours', 'tm', { 'text-anchor': 'middle' });
+  const band = E('rect', { x: 80, y: Y(S.mean + S.sd), width: 820, height: Y(S.mean - S.sd) - Y(S.mean + S.sd), class: 'f-soft', opacity: .5, 'data-on': '3-4' }, svg);
+  const avg = E('g', { 'data-on': '1-4' }, svg);
+  E('line', { x1: 80, x2: 900, y1: Y(S.mean), y2: Y(S.mean), 'stroke-width': 2, 'stroke-dasharray': '7 5', class: 's-ink' }, avg);
+  T(avg, 905, Y(S.mean) + 5, 'average ' + S.mean.toFixed(0), 'tn');
+  T(E('g', { 'data-on': '1' }, svg), 500, 24, P8.map(p => p[1]).join(' + ') + ' = ' + P8.reduce((a, p) => a + p[1], 0) + '   →   ÷ 8 = ' + S.mean.toFixed(0), 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' });
+  const lohi = E('g', { 'data-on': '2-4' }, svg);
+  [[S.min, 'lowest'], [S.max, 'highest']].forEach(([v, w]) => { const p = P8.filter(q => q[1] === v)[0];
+    E('circle', { cx: X(p[0]), cy: Y(v), r: 15, fill: 'none', 'stroke-width': 2.5, class: 's-ink' }, lohi); T(lohi, X(p[0]) + 20, Y(v) + (w === 'lowest' ? 20 : -14), w + ' ' + v, 'tn'); });
+  T(E('g', { 'data-on': '3-4' }, svg), 905, Y(S.mean + S.sd) - 4, 'spread ±' + S.sd.toFixed(1), 'tn');
+  P8.forEach(([m, v]) => { E('circle', { cx: X(m), cy: Y(v), r: 9, class: 'f-body' }, svg); T(svg, X(m), Y(v) - 16, v, 'tn', { 'text-anchor': 'middle' }); T(svg, X(m), 278, hhmm(m), 'tm', { 'text-anchor': 'middle', style: 'font-size:12px' }); });
+  const gp = E('g', { 'data-on': '5-' }, svg);
+  P8.slice(1).forEach((p, i) => { const a = X(P8[i][0]), b = X(p[0]), y = 300;
+    E('path', { d: 'M' + (a + 3) + ' ' + y + ' H' + (b - 3) + ' M' + (a + 3) + ' ' + (y - 6) + ' v12 M' + (b - 3) + ' ' + (y - 6) + ' v12', 'stroke-width': 2, class: 's-wear', fill: 'none' }, gp);
+    T(gp, (a + b) / 2, y + 22, gaps[i] + ' min', 'tn', { 'text-anchor': 'middle', style: 'fill:var(--wear);font-size:' + (gaps[i] > 100 ? 16 : 12) + 'px' }); });
+  const card = (x, on, title, cls, items) => { const g = E('g', { 'data-on': on }, svg);
+    E('rect', { x: x, y: 345, width: 440, height: 115, rx: 12, class: 'f-tint' }, g);
+    E('rect', { x: x + 18, y: 364, width: 14, height: 14, rx: 3, class: cls }, g); T(g, x + 40, 376, title, 't', { style: 'font-weight:700' });
+    items.forEach(([k, v], i) => { const cx = x + 18 + i * (404 / items.length); T(g, cx, 408, k, 'tm', { style: 'font-size:12px' }); T(g, cx, 440, v, 'tb'); }); };
+  card(40, '4-', 'About the person · 4 numbers', 'f-body', [['average', S.mean.toFixed(0)], ['spread', S.sd.toFixed(1)], ['lowest', S.min], ['highest', S.max]]);
+  card(520, '6-', 'About the watch · 5 numbers', 'f-wear', [['avg gap', G.mean.toFixed(0)], ['gap spread', G.sd.toFixed(0)], ['shortest', G.min], ['longest', G.max], ['readings', P8.length]]);
+  T(E('g', { 'data-on': '7' }, svg), 740, 478, 'says nothing about breathing', 'tm', { 'text-anchor': 'middle', style: 'fill:var(--wear);font-weight:600' });
+  Scene('sc-mini', [
+    'Say the watch recorded only <b>8 heart-rate readings</b> today. It was off for 4 hours in the middle. (The real pipeline does the same with hundreds.)',
+    '<b>Average.</b> Add the 8 readings and divide by 8: <b>' + S.mean.toFixed(0) + ' bpm</b>.',
+    '<b>Lowest and highest.</b> ' + S.min + ' and ' + S.max + ' bpm.',
+    '<b>Spread</b> (standard deviation): how far a reading usually is from the average, here about ' + S.sd.toFixed(0) + ' bpm. A calm day has a small spread, a jumpy day a large one.',
+    'These <span class="c-body">4 numbers describe the person</span>: how high the heart rate was today, and how much it moved.',
+    'Now look only at the <b>times</b>. From one reading to the next: ' + gaps.join(', ') + ' minutes. The 240 is the 4 hours the watch was off.',
+    'The gaps become <span class="c-wear">4 more numbers</span>: average, spread, shortest and longest gap. A fifth number counts the readings: 8.',
+    'These <span class="c-wear">5 numbers describe the watch</span>, not the person. Wear it all day and you get 1,440 readings 1 minute apart, sick or well. So we keep the two groups apart.'
+  ]);
+})();
 
-  // day drawing (steps 0–3)
-  const day = E('g', { 'data-on': '0-3' }, svg);
-  worn.forEach(([a, b]) => E('rect', { x: X(a), y: 36, width: X(b) - X(a), height: 380, class: 'f-tint' }, day));
-  const others = E('g', {}, day);
-  [['Heart rate', 110], ['HRV', 235], ['Temp', 305], ['Steps', 365], ['Sleep · walk', 410]].forEach(([n, y]) => T(n === 'Heart rate' ? day : others, 100, y, n, 'tm', { 'text-anchor': 'end' }));
-  [0, 6, 12, 18, 24].forEach(h => T(day, X(h * 60), 440, String(h).padStart(2, '0') + ':00', 'tm', { 'text-anchor': 'middle' }));
-  const hrG = E('g', {}, day); hr.forEach(([m, v]) => E('rect', { x: X(m), y: yH(v) - 1.5, width: 1.6, height: 3, class: 'f-body' }, hrG));
-  hrv.forEach(([m, v]) => E('circle', { cx: X(m), cy: 270 - (v - 40) / 90 * 60, r: 3.2, class: 'f-series' }, others));
-  temp.forEach(([m, v]) => E('circle', { cx: X(m), cy: 330 - (v - 95.8) / 1.8 * 40, r: 3, class: 'f-series' }, others));
-  steps.forEach(([m, v]) => E('rect', { x: X(m), y: 385 - v / 1100 * 35, width: 4, height: v / 1100 * 35, class: 'f-series' }, others));
-  E('rect', { x: X(0), y: 400, width: X(210) - X(0), height: 14, rx: 3, class: 'f-soft' }, others);
-  walk.forEach(([a, b]) => E('rect', { x: X(a), y: 400, width: Math.max(3, X(b) - X(a)), height: 14, class: 'f-series' }, others));
-  T(others, X(0) + 4, 430, 'asleep', 'tm'); T(others, X(540), 430, 'walking', 'tm');
-  // HR summary overlays
-  const ov = E('g', { 'data-on': '1' }, day);
-  E('rect', { x: X(0), y: yH(S.mean + S.sd), width: X(1440) - X(0), height: yH(S.mean - S.sd) - yH(S.mean + S.sd), class: 'f-soft', opacity: .55 }, ov);
-  E('line', { x1: X(0), x2: X(1440), y1: yH(S.mean), y2: yH(S.mean), 'stroke-width': 2, 'stroke-dasharray': '6 4', class: 's-ink' }, ov);
-  T(ov, X(1440) + 6, yH(S.mean) + 4, 'mean', 'tm');
-  const pMin = hr.filter(p => p[1] === S.min)[0], pMax = hr.filter(p => p[1] === S.max)[0];
-  E('circle', { cx: X(pMin[0]), cy: yH(S.min), r: 6, fill: 'none', 'stroke-width': 2, class: 's-ink' }, ov); T(ov, X(pMin[0]) + 10, yH(S.min) + 16, 'min ' + S.min, 'tn');
-  E('circle', { cx: X(pMax[0]), cy: yH(S.max), r: 6, fill: 'none', 'stroke-width': 2, class: 's-ink' }, ov); T(ov, X(pMax[0]) + 10, yH(S.max) - 8, 'max ' + S.max, 'tn');
-  const gp = E('g', { 'data-on': '2' }, day);
-  [[210, 480], [660, 780]].forEach(([a, b]) => { E('path', { d: 'M' + X(a) + ' 52 H' + X(b), 'stroke-width': 2.5, class: 's-wear', fill: 'none' }, gp);
-    E('path', { d: 'M' + X(a) + ' 46 v12 M' + X(b) + ' 46 v12', 'stroke-width': 2.5, class: 's-wear' }, gp);
-    T(gp, (X(a) + X(b)) / 2, 44, (b - a >= 120 ? (b - a) / 60 + ' h' : (b - a) + ' min') + ' gap', 'tm', { 'text-anchor': 'middle', style: 'fill:var(--wear)' }); });
-  T(gp, X(60), 196, 'other gaps: 1 min', 'tm', { style: 'fill:var(--wear)' });
-  const ct = E('g', { 'data-on': '3' }, day); T(ct, X(560), 196, hr.length + ' readings', 'tb', { style: 'fill:var(--wear)' });
-
-  // the card (steps 1–3)
-  const card = E('g', { 'data-on': '1-3' }, svg);
-  E('rect', { x: 700, y: 36, width: 285, height: 380, rx: 12, class: 'f-tint' }, card);
-  T(card, 718, 66, 'Heart rate · this day', 't', { style: 'font-weight:700' });
-  const crow = (i, lab, val, cls, on) => { const g = E('g', { 'data-on': on }, card), y = 102 + i * 31;
-    E('rect', { x: 718, y: y - 14, width: 14, height: 14, rx: 2, class: cls }, g); T(g, 742, y - 2, lab, 'tm'); T(g, 965, y - 2, val, 'tn', { 'text-anchor': 'end' }); };
-  crow(0, 'mean', S.mean.toFixed(1), 'f-body', '1-3'); crow(1, 'SD', S.sd.toFixed(1), 'f-body', '1-3'); crow(2, 'min', S.min, 'f-body', '1-3'); crow(3, 'max', S.max, 'f-body', '1-3');
-  crow(4, 'gap mean (min)', G.mean.toFixed(2), 'f-wear', '2-3'); crow(5, 'gap SD', G.sd.toFixed(1), 'f-wear', '2-3'); crow(6, 'gap min', G.min, 'f-wear', '2-3'); crow(7, 'gap max', G.max, 'f-wear', '2-3');
-  crow(8, 'count', hr.length, 'f-wear', '3');
-  T(E('g', { 'data-on': '3' }, card), 718, 400, '= 9 numbers', 'tb');
-
-  // the 71 squares: matrix (4) → strip (5) → one long row (6)
-  const MX = c => 220 + c * 64 + (c >= 6 ? 24 : 0), MY = rr => 120 + rr * 34;
-  const mat = E('g', { 'data-on': '4' }, svg);
-  T(mat, 409, 52, 'the body · ' + COLS.filter(c => !c.wear).length, 't', { 'text-anchor': 'middle', style: 'fill:var(--body);font-weight:700' });
-  T(mat, 785, 52, 'the wearing · ' + COLS.filter(c => c.wear).length, 't', { 'text-anchor': 'middle', style: 'fill:var(--wear);font-weight:700' });
-  [['value', 0, 3], ['time in state', 4, 5], ['gap between readings', 6, 9], ['count', 10, 10]].forEach(([s, a, b]) => T(mat, (MX(a) + MX(b) + 58) / 2, 78, s, 'tm', { 'text-anchor': 'middle' }));
-  ['mean', 'SD', 'min', 'max', 'min.', 'bouts', 'mean', 'SD', 'min', 'max', 'n'].forEach((s, c) => T(mat, MX(c) + 29, 100, s, 'tn', { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }));
-  CH.forEach(([, n], rr) => { T(mat, 208, MY(rr) + 19, n, 'tm', { 'text-anchor': 'end' });
-    for (let c = 0; c < 11; c++) if (!COLS.some(x => x.row === rr && x.col === c)) E('rect', { x: MX(c) + .5, y: MY(rr) + .5, width: 57, height: 27, rx: 3, fill: 'none', 'stroke-dasharray': '3 3', class: 's-line' }, mat); });
-  T(mat, 580, 450, '4 channels × 9  +  5 sleep and walking channels × 7  =  ' + COLS.length, 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' });
-  const SW = 800 / 71, RW = 920 / 7;
-  const cells = [];
-  for (let d = 0; d < 7; d++) COLS.forEach((c, j) => { const e = E('rect', { x: 0, y: 0, width: 1, height: 1, class: 'mv ' + (c.wear ? 'f-wear' : 'f-body'), 'data-on': d === 0 ? '4-' : '5-' }, svg); tip(e, c.c + (d ? '_d' + d : '') + ' — ' + c.mean); cells.push([e, d, j, c]); });
-  const lab = E('g', { 'data-on': '5' }, svg);
-  for (let d = 0; d < 7; d++) T(lab, 170, 102 + d * 46 + 17, d === 0 ? 'day D' : 'day D − ' + d, 'tm', { 'text-anchor': 'end' });
+/* ── 3 · Nine channels → 71 → 497 → one table row ─────────── */
+(function () {
+  const svg = svgOf('sc-row'), MX = c => 220 + c * 64 + (c >= 6 ? 24 : 0), MY = rr => 120 + rr * 34;
+  const onOf = rr => rr === 0 ? '0' : rr <= 3 ? '1' : '2';
+  const mat = E('g', { 'data-on': '0-3' }, svg);
+  T(mat, (MX(0) + MX(5) + 58) / 2, 40, 'about the person', 't', { 'text-anchor': 'middle', style: 'fill:var(--body);font-weight:700' });
+  T(mat, (MX(6) + MX(10) + 58) / 2, 40, 'about the watch', 't', { 'text-anchor': 'middle', style: 'fill:var(--wear);font-weight:700' });
+  [['the values', 0, 3], ['on/off state', 4, 5], ['gaps between readings', 6, 9], ['count', 10, 10]].forEach(([s, a, b]) => T(mat, (MX(a) + MX(b) + 58) / 2, 70, s, 'tm', { 'text-anchor': 'middle' }));
+  ['average', 'spread', 'lowest', 'highest', 'minutes', 'times', 'average', 'spread', 'shortest', 'longest', 'readings'].forEach((s, c) => T(mat, MX(c) + 29, 100, s, 'tn', { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }));
+  CH.forEach(([, n], rr) => { const g = E('g', { 'data-on': onOf(rr) + '-3' }, mat); T(g, 208, MY(rr) + 19, n, 'tm', { 'text-anchor': 'end' });
+    for (let c = 0; c < 11; c++) if (!COLS.some(x => x.row === rr && x.col === c)) E('rect', { x: MX(c) + .5, y: MY(rr) + .5, width: 57, height: 27, rx: 3, fill: 'none', 'stroke-dasharray': '3 3', class: 's-faint' }, g); });
+  const tally = [['0', 'Heart rate: 4 + 5 = 9 numbers'], ['1', '4 measured channels × 9 = 36'], ['2', '5 on/off channels × 7 = 35'],
+                 ['3', '36 + 35 = ' + COLS.length + ' numbers for one day: ' + N_PERSON + ' about the person, ' + N_WATCH + ' about the watch']];
+  tally.forEach(([on, s]) => T(E('g', { 'data-on': on }, svg), 580, 450, s, 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' }));
+  const SW = 800 / 71, RW = 920 / 7, cells = [];
+  for (let d = 0; d < 7; d++) COLS.forEach((c, j) => { const e = E('rect', { x: 0, y: 0, width: 1, height: 1, class: 'mv ' + (c.wear ? 'f-wear' : 'f-body'), 'data-on': d === 0 ? onOf(c.row) + '-' : '4-' }, svg); tip(e, c.c + (d ? '_d' + d : '') + ': ' + c.mean); cells.push([e, d, j, c]); });
+  const lab = E('g', { 'data-on': '4' }, svg);
+  for (let d = 0; d < 7; d++) T(lab, 170, 102 + d * 46 + 17, d === 0 ? 'day D' : d === 1 ? 'the day before' : d + ' days before', 'tm', { 'text-anchor': 'end' });
   T(lab, 580, 450, '71 numbers × 7 days = ' + fmt(71 * 7), 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' });
-  const tab = E('g', { 'data-on': '6' }, svg);
-  for (let d = 0; d < 7; d++) T(tab, 60 + d * RW + RW / 2, 92, d === 0 ? 'D' : 'D−' + d, 'tm', { 'text-anchor': 'middle' });
+  const tab = E('g', { 'data-on': '5' }, svg);
+  for (let d = 0; d < 7; d++) T(tab, 60 + d * RW + RW / 2, 92, d === 0 ? 'day D' : 'D − ' + d, 'tm', { 'text-anchor': 'middle' });
   for (let i = 0; i < 12; i++) E('rect', { x: 60, y: 140 + i * 20, width: 920, height: 12, rx: 2, class: 'f-line' }, tab);
   T(tab, 520, 412, '⋮', 'tb', { 'text-anchor': 'middle' });
   T(tab, 60, 450, 'one row = one patient-day = ' + fmt(71 * 7) + ' numbers', 't');
   T(tab, 980, 450, fmt(T_['scoreable days (valid HR)']) + ' rows', 'tb', { 'text-anchor': 'end' });
-  Scene('sc-day', [
-    'One patient. One day. The watch sends readings only while it is worn (grey).',
-    'Heart rate: ' + hr.length + ' readings become <span class="c-body">4 numbers: mean, SD, min, max</span>. The order of the readings is lost here.',
-    'The time between readings becomes <span class="c-wear">4 more numbers</span>. They tell how the watch was worn, not how the body was.',
-    'Plus <span class="c-wear">one count</span>: how many readings. For heart rate that is minutes worn. One channel = 9 numbers.',
-    'Every channel does the same. 9 channels → <b>71 numbers</b>. Only <span class="c-body">26 describe the body</span>. <span class="c-wear">45 describe the wearing</span>.',
-    'The model also gets the 6 days before, side by side: 71 × 7 = <b>497 numbers</b>. A missing day stays blank.',
-    'That is one row of the table. Each of the ' + fmt(T_['scoreable days (valid HR)']) + ' scoreable patient-days becomes a row like it.'
-  ], k => { others.classList.toggle('dim', k >= 1 && k <= 3); cells.forEach(([e, d, j, c]) => {
-    if (k <= 4) mv(e, MX(c.col), MY(c.row), 58, 28);
-    else if (k === 5) mv(e, 180 + j * SW, 102 + d * 46, SW - 1.4, 26);
+  Scene('sc-row', [
+    'Heart rate gives the <b>9 numbers</b> you just saw: <span class="c-body">4 about the person</span>, <span class="c-wear">5 about the watch</span>. One square = one number.',
+    'HRV, temperature and steps are measured values too. Same recipe: 9 numbers each.',
+    'Sleep and walking are <b>on/off</b>: you are asleep or you are not. There is no average to take. Instead: how many minutes, and how many separate times. Plus the same 5 watch numbers: 7 each.',
+    'So one day becomes <b>' + COLS.length + ' numbers</b>: <span class="c-body">' + N_PERSON + ' about the person</span> and <span class="c-wear">' + N_WATCH + ' about the watch</span>.',
+    'The model also gets the 6 days before day D, each as its own ' + COLS.length + ' numbers: 7 × 71 = <b>497</b>. A day without the watch stays blank.',
+    'That is <b>one row</b> of the table the model learns from. There are ' + fmt(T_['scoreable days (valid HR)']) + ' rows like it, one per patient-day.'
+  ], k => cells.forEach(([e, d, j, c]) => {
+    if (k <= 3) mv(e, MX(c.col), MY(c.row), 58, 28);
+    else if (k === 4) mv(e, 180 + j * SW, 102 + d * 46, SW - 1.4, 26);
     else mv(e, 60 + d * RW + j * RW / 71, 104, RW / 71 - .25, 22);
-  }); });
+  }));
 })();
 
 /* ── 3 · Same numbers, different days ─────────────────────── */
@@ -615,14 +587,14 @@ const COLS = D.base.map(parseCol);
   Scene('sc-same', [
     'Day A: heart rate rises in the afternoon. Its summary is 4 numbers.',
     'Day B: the same rise, at night. <b>The 4 numbers are identical.</b> A day summary cannot tell these days apart.',
-    'An hourly profile keeps the timing (rung 3). The full 5-minute series keeps all of it (rung 4).'
+    'An hour-by-hour pattern keeps the timing (experiment 4). Every 5-minute reading keeps all of it (experiment 5).'
   ]);
 })();
 
 /* ── 3 · What each path hands over ─────────────────────────── */
 (function () {
   const GROUP = { body: 'body', smoothed: 'body', surprise: 'body', shape: 'body', baseline: 'baseline', change: 'change', series: 'series', embedding: 'series', wear: 'wear' };
-  const GL = [['body', 'day summaries of the body', '--body'], ['baseline', 'own-baseline deviations', '--body-soft'], ['change', 'change points', '--change'], ['series', 'time series or embedding', '--series'], ['wear', 'the wearing', '--wear']];
+  const GL = [['body', 'daily numbers about the person', '--body'], ['baseline', 'compared with own normal', '--body-soft'], ['change', 'sudden-change flags', '--change'], ['series', 'raw readings or AI features', '--series'], ['wear', 'about the watch', '--wear']];
   document.getElementById('paths-legend').innerHTML = GL.map(g => '<span><i class="kind" style="background:var(' + g[2] + ')"></i>' + g[1] + '</span>').join('');
   const NAME = { 1: 'raw day summary', 2: 'smoothed (1 of 10)', 3: 'raw + change points', 4: 'smoothed + change points', 5: 'residual + change points', 6: 'forecast surprise + change points', 7: 'embedding', 8: 'Mantis series input', 9: 'day shape + own baseline', 10: 'full 5-minute series' };
   const x = n => Math.max(0, (Math.log10(n) - 1) / 4 * 100);
@@ -661,21 +633,32 @@ const COLS = D.base.map(parseCol);
 const NOW = { variants: 1 + 10 + 1 + 1 + 1 + 3 + 2 + 1, windows: 7, models: 5 };
 NOW.cells = NOW.variants * NOW.windows * NOW.models + 3 + 7 * 5 + 6;
 const LAD = D.ladder;
+const CMPW = g => { const r = D.cmp.filter(x => x.cohort === g && x.measure === 'Worn hours per day')[0]; return parseFloat(r.exacerbation) + ' vs ' + parseFloat(r['non-exacerbation']); };
 const RUNGS = [
-  { r: 0, name: 'Wearing only', n: LAD.wear, unit: 'per day', models: 'logreg · xgboost', q: 'How far does wearing alone get? Every rung above must beat this.', adds: 'Only the 45 wearing numbers: counts and gaps. No body value.', code: ['todo', 'needs one switch: wear only'] },
-  { r: 1, name: 'Body summary', n: LAD.body, unit: 'per day', models: 'logreg · xgboost', q: 'Does a summary of the body carry any signal?', adds: 'The 26 body numbers. The wearing block is removed.', code: ['ok', 'exists: path 1 --wear False'] },
-  { r: 2, name: '+ own baseline', n: LAD.baseline, unit: 'per day', models: 'logreg · xgboost', q: 'Is “different from my own normal” better than the raw level?', adds: 'Each body number also as its change from the patient’s previous 28 days (earlier days only).', code: ['ok', 'exists: --baseline 28 --wear False'] },
-  { r: 3, name: '+ day shape', n: LAD.shape, unit: 'per day', models: 'logreg · xgboost', q: 'Does the timing inside the day matter?', adds: 'Hourly profiles of every channel; heart rate and HRV asleep, at rest and walking; night minus day.', code: ['ok', 'exists: path 9 --wear False'] },
-  { r: 4, name: 'Full series', n: LAD.series, unit: 'values, 7 days', models: 'minirocket · gru_series', q: 'Does the series itself beat every summary?', adds: '5 channels × 288 five-minute slots × 7 days, plus the same as change from own baseline. Series models read it directly.', code: ['ok', 'exists: path 10'] }];
+  { r: 0, name: 'Watch use only', n: LAD.wear, models: 'logreg · xgboost', code: ['todo', 'needs one new switch'],
+    adds: 'Only the ' + LAD.wear + ' numbers about the watch: how many readings, and the gaps between them. No heart rate, no temperature, nothing about the person.',
+    q: 'How much can be predicted from watch use alone? Patients who had exacerbations wore the watch longer (hours a day: adults ' + CMPW('Adults') + ', children ' + CMPW('Children') + '). A model could learn “wears the watch a lot” instead of “is getting sick”. This experiment measures that shortcut, so the others have a fair bar to beat.' },
+  { r: 1, name: 'The person’s daily numbers', n: LAD.body, models: 'logreg · xgboost', code: ['ok', 'ready: path 1 without watch numbers'],
+    adds: 'The ' + LAD.body + ' numbers about the person: average, spread, lowest and highest of heart rate, HRV, temperature and steps; minutes and times asleep, walking and in each sleep stage.',
+    q: 'Does a simple daily summary of the person predict anything at all?' },
+  { r: 2, name: '+ compared with own normal', n: LAD.baseline, models: 'logreg · xgboost', code: ['ok', 'ready: --baseline 28'],
+    adds: 'The same ' + LAD.body + ' numbers, plus each one as a difference from the same patient’s previous 28 days. Example: average heart rate 88 today, usually 80, gives +8.',
+    q: 'Is “different from my normal” more useful than the raw value? People differ: 80 bpm is normal for one patient and high for another.' },
+  { r: 3, name: '+ hour-by-hour pattern', n: LAD.shape, models: 'logreg · xgboost', code: ['ok', 'ready: path 9 without watch numbers'],
+    adds: 'Adds the day hour by hour (24 values per channel), and heart rate and HRV separately while asleep, at rest and walking.',
+    q: 'Does it matter when in the day something happens? Remember the two days above with identical averages.' },
+  { r: 4, name: 'Every 5-minute reading', n: LAD.series, models: 'minirocket · gru_series', code: ['ok', 'ready: path 10'],
+    adds: 'No summaries: the 5-minute readings of 5 channels over 7 days (2,016 points each), plus the same compared with own normal. Models built for time series read them directly.',
+    q: 'Does the full detail beat every summary?' }];
 const NEW = RUNGS.length * 2 + 1;
 (function () {
   const svg = svgOf('fig-count');
   T(svg, 0, 20, 'Now', 'tm'); T(svg, 0, 66, fmt(NOW.cells), 'big');
-  T(svg, 0, 92, 'settings per question', 'tm'); T(svg, 0, 116, '× 5 seeds × 2 tasks = ' + fmt(NOW.cells * 10) + ' fits', 'tm');
+  T(svg, 0, 92, 'model setups per question', 'tm'); T(svg, 0, 116, '× 5 seeds × 2 tasks = ' + fmt(NOW.cells * 10) + ' fits', 'tm');
   for (let i = 0; i < NOW.cells; i++) E('rect', { x: 200 + (i % 62) * 6.4, y: 8 + Math.floor(i / 62) * 6.4, width: 5, height: 5, class: 'f-faint', opacity: .75 }, svg);
   T(svg, 640, 20, 'Proposed', 'tm'); T(svg, 640, 66, NEW, 'big', { style: 'fill:var(--body)' });
-  T(svg, 640, 92, 'settings per question', 'tm'); T(svg, 640, 116, '× 5 seeds × 2 tasks = ' + NEW * 10 + ' fits', 'tm');
-  for (let i = 0; i < NEW; i++) E('rect', { x: 820 + (i % 4) * 34, y: 8 + Math.floor(i / 4) * 34, width: 28, height: 28, rx: 4, class: 'f-body' }, svg);
+  T(svg, 640, 92, 'model setups per question', 'tm'); T(svg, 640, 116, '× 5 seeds × 2 tasks = ' + NEW * 10 + ' fits', 'tm');
+  for (let i = 0; i < NEW; i++) E('rect', { x: 880 + (i % 4) * 34, y: 8 + Math.floor(i / 4) * 34, width: 28, height: 28, rx: 4, class: 'f-body' }, svg);
   const v = D.seeds.filter(r => r.seed === 0 && r.set === 'Internal validation')[0];
   E('line', { x1: 0, x2: 1000, y1: 170, y2: 170, class: 's-line' }, svg);
   T(svg, 0, 205, 'The judge: the validation set has ' + v.patients + ' patients, ' + v['exacerbation patients'] + ' of them with an exacerbation (' + v['exacerbation days'] + ' positive days, seed 0).', 't');
@@ -690,20 +673,20 @@ const NEW = RUNGS.length * 2 + 1;
     for (let i = 0; i < n; i++) s += '<rect x="' + (i % 26) * 7.6 + '" y="' + Math.floor(i / 26) * 14 + '" width="6" height="12" rx="1" class="' + (r === 0 ? 'f-wear' : r === 2 && i >= 26 ? 'f-soft' : 'f-body') + '"/>';
     return '<svg viewBox="0 0 200 40">' + s + '</svg>';
   };
-  lad.innerHTML = RUNGS.map(g => '<button class="rung" aria-pressed="' + (g.r === 1) + '" data-r="' + g.r + '"><span class="r">rung ' + g.r + '</span><b>' + g.name + '</b>' + glyph(g.r) +
-    '<span class="count">' + fmt(g.r === 4 ? g.n : g.n * 7) + ' <small>' + (g.r === 4 ? 'numbers a row' : '= ' + g.n + ' × 7 days') + '</small></span></button>').join('');
+  lad.innerHTML = RUNGS.map(g => '<button class="rung" aria-pressed="' + (g.r === 1) + '" data-r="' + g.r + '"><span class="r">experiment ' + (g.r + 1) + '</span><b>' + g.name + '</b>' + glyph(g.r) +
+    '<span class="count">' + fmt(g.r === 4 ? g.n : g.n * 7) + ' <small>' + (g.r === 4 ? 'numbers a row' : '= ' + g.n + ' a day × 7 days') + '</small></span></button>').join('');
   const show = r => { const g = RUNGS[r]; lad.querySelectorAll('.rung').forEach(b => b.setAttribute('aria-pressed', +b.dataset.r === r));
-    det.innerHTML = '<div><span class="eyebrow">adds</span><p>' + g.adds + '</p></div><div><span class="eyebrow">asks</span><p>' + g.q + '</p></div><div><span class="eyebrow">models · code</span><p>' + g.models + '</p><p><span class="chip ' + g.code[0] + '">' + g.code[1] + '</span></p></div>'; };
+    det.innerHTML = '<div><span class="eyebrow">the model gets</span><p>' + g.adds + '</p></div><div><span class="eyebrow">what we learn</span><p>' + g.q + '</p></div><div><span class="eyebrow">models · ready?</span><p>' + g.models + '</p><p><span class="chip ' + g.code[0] + '">' + g.code[1] + '</span></p></div>'; };
   lad.querySelectorAll('.rung').forEach(b => b.onclick = () => show(+b.dataset.r)); show(1);
   const ext = D.seeds.filter(r => r.seed === 0 && r.set === 'External validation')[0];
   const rows = [
-    ['Inputs', '10 paths, 20 input variants', '5 rungs, each adds one thing'],
+    ['Inputs', '10 paths, 20 input variants', '5 experiments, each adds one thing'],
     ['Window', '7, 6, 5 … 1 days on every path', '7 days; the window test only for the final model'],
     ['Onset question', 'next day: ' + T_['next-day onset positives'] + ' positives, ' + ext['next-day onset positives'] + ' in the external set', 'within 3 days: ' + T_['onset positives (1-3 days)'] + ' positives, ' + ext['onset positives (1-3 days)'] + ' in the external set'],
-    ['Models', 'always_no, xgboost, catboost, rnn, lstm', 'always_no, logreg (one new file), xgboost; series models on rung 4 only'],
-    ['Wearing', 'path 1 with and without the 45 wearing numbers', 'rung 0 measures wearing alone; rungs 1–4 have none of it'],
-    ['Smoothers, change points, foundation models', 'core paths 2–8', 'after the ladder, on the best rung, one at a time'],
-    ['Settings per question', fmt(NOW.cells), String(NEW)]];
+    ['Models', 'always_no, xgboost, catboost, rnn, lstm', 'always_no, logreg (one new file), xgboost; time-series models in experiment 5 only'],
+    ['Numbers about the watch', 'in every path; path 1 also run without them', 'experiment 1 uses only them; experiments 2–5 never see them'],
+    ['Smoothers, change detection, AI foundation models', 'core paths 2–8', 'after the five experiments, on the best one, one at a time'],
+    ['Model setups per question', fmt(NOW.cells), String(NEW)]];
   document.getElementById('swap').innerHTML = rows.map((r, i) => (i ? '<hr>' : '') + '<span class="k">' + r[0] + '</span><span class="old">' + r[1] + '</span><span class="arrow">→</span><span class="new">' + r[2] + '</span>').join('');
 })();
 
@@ -739,7 +722,7 @@ const NEW = RUNGS.length * 2 + 1;
 document.getElementById('access').innerHTML = [
   ['--change', 'Before the split, one patient at a time, no labels', 'Smoothers, change-point detectors, forecasters, encoders. 9 of 10 smoothers set their parameters from the whole record, so they see later data. The lookahead test measures how much.'],
   ['--body', 'Training rows only', 'Every model fit, every scaling, the class weights.'],
-  ['--body-soft', 'Earlier days only', 'Every “own baseline” deviation: the patient’s previous 28 days.'],
+  ['--body-soft', 'Earlier days only', 'Every “compared with own normal” number: it uses only the patient’s previous 28 days.'],
   ['--attack', 'Never', 'No value is filled in. No column is chosen on test data. Validation and external rows fit nothing.']
 ].map(a => '<div style="display:grid;grid-template-columns:14px 1fr;gap:10px"><i class="kind" style="background:var(' + a[0] + ');margin-top:6px;width:14px;height:14px"></i><div><b>' + a[1] + '</b><p class="fig-note">' + a[2] + '</p></div></div>').join('');
 
@@ -779,8 +762,8 @@ document.getElementById('metrics').innerHTML = '<tr><th>metric</th><th>asks</th>
 /* ── 6 · Results ───────────────────────────────────────────── */
 (function () {
   const res = document.getElementById('res'), tasks = Object.keys(D.results);
-  if (!tasks.length) { res.innerHTML = '<div class="empty"><h3>No model has been trained yet</h3><p class="muted">The runs start after the plan above is approved. This section will show AUROC per rung with its 95 % interval, for detection and onset, read on validation; then the one external result.</p>' +
-    '<svg viewBox="0 0 600 140" aria-hidden="true">' + RUNGS.map((g, i) => '<rect x="' + (20 + i * 115) + '" y="20" width="70" height="80" rx="4" fill="none" stroke-dasharray="4 4" stroke-width="1.5" class="s-faint"/><text x="' + (55 + i * 115) + '" y="68" text-anchor="middle" class="tb" style="fill:var(--faint)">?</text><text x="' + (55 + i * 115) + '" y="125" text-anchor="middle" class="tm">rung ' + g.r + '</text>').join('') + '</svg></div>'; return; }
+  if (!tasks.length) { res.innerHTML = '<div class="empty"><h3>No model has been trained yet</h3><p class="muted">The runs start after the plan above is approved. This section will show AUROC per experiment with its 95 % interval, for detection and onset, read on validation; then the one external result.</p>' +
+    '<svg viewBox="0 0 600 140" aria-hidden="true">' + RUNGS.map((g, i) => '<rect x="' + (20 + i * 115) + '" y="20" width="70" height="80" rx="4" fill="none" stroke-dasharray="4 4" stroke-width="1.5" class="s-faint"/><text x="' + (55 + i * 115) + '" y="68" text-anchor="middle" class="tb" style="fill:var(--faint)">?</text><text x="' + (55 + i * 115) + '" y="125" text-anchor="middle" class="tm">exp. ' + (g.r + 1) + '</text>').join('') + '</svg></div>'; return; }
   document.getElementById('res-h').textContent = 'Validation results';
   res.innerHTML = tasks.map(t => { const rows = D.results[t], cols = Object.keys(rows[0]).slice(0, 10);
     return '<div class="panel"><h3>' + t + '</h3><div class="tbl"><table><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr>' +
@@ -789,17 +772,17 @@ document.getElementById('metrics').innerHTML = '<tr><th>metric</th><th>asks</th>
 
 /* ── 7 · Appendix ──────────────────────────────────────────── */
 document.getElementById('dict').innerHTML = '<tr><th>column</th><th>channel</th><th>describes</th><th>meaning</th></tr>' + COLS.map(c =>
-  '<tr><td class="mono">' + c.c + '</td><td>' + c.name + '</td><td><i class="kind" style="background:var(' + (c.wear ? '--wear' : '--body') + ')"></i>' + (c.wear ? 'wearing' : 'body') + '</td><td>' + c.mean + '</td></tr>').join('') +
+  '<tr><td class="mono">' + c.c + '</td><td>' + c.name + '</td><td><i class="kind" style="background:var(' + (c.wear ? '--wear' : '--body') + ')"></i>' + (c.wear ? 'the watch' : 'the person') + '</td><td>' + c.mean + '</td></tr>').join('') +
   '<tr><td colspan="4" class="muted">With a 7-day window every column appears 7 times: <span class="mono">_d0</span> is day D, <span class="mono">_d1</span> the day before, … <span class="mono">_d6</span>. A day with no reading stays blank.</td></tr>';
 document.getElementById('ptable').innerHTML = '<tr><th>path</th><th>input</th><th class="num">1 day</th><th class="num">7 days</th></tr>' +
   [...new Set(D.paths.map(p => p.path + '|' + p.variant))].map(k => { const [p, v] = k.split('|'), f = d => { const x = D.paths.filter(q => q.path === +p && q.variant === v && q.days === d)[0]; return x ? fmt(x.n) : '—'; };
     return '<tr><td class="mono">' + p + '</td><td>' + v + '</td><td class="num mono">' + f(1) + '</td><td class="num mono">' + f(7) + '</td></tr>'; }).join('');
 document.getElementById('models').innerHTML = '<tr><th>model</th><th>what it is</th><th>used in</th></tr>' + [
-  ['always_no', 'never flags a day: the floor every model must beat', 'every rung'], ['logreg', 'logistic regression, balanced class weights · not built yet: one file in wearable/models/', 'rungs 0–3'],
-  ['xgboost', 'boosted trees, 400 × depth 4, lr 0.05; a blank goes down a learned branch', 'rungs 0–3, current paths'],
-  ['minirocket', '~10,000 fixed random convolutions of the series + logistic head (Dempster et al., 2021)', 'rung 4, path 10'],
-  ['gru_series', 'GRU over 2,016 five-minute steps: value, present flag, time since last reading (Che et al., 2018)', 'rung 4, path 10'],
-  ['*_mask', 'the same models on the present flags only: what wearing alone gives', 'path 10'],
+  ['always_no', 'never flags a day: the floor every model must beat', 'every experiment'], ['logreg', 'logistic regression, balanced class weights · not built yet: one file in wearable/models/', 'experiments 1–4'],
+  ['xgboost', 'boosted trees, 400 × depth 4, lr 0.05; a blank goes down a learned branch', 'experiments 1–4, current paths'],
+  ['minirocket', '~10,000 fixed random convolutions of the series + logistic head (Dempster et al., 2021)', 'experiment 5, path 10'],
+  ['gru_series', 'GRU over 2,016 five-minute steps: value, present flag, time since last reading (Che et al., 2018)', 'experiment 5, path 10'],
+  ['*_mask', 'the same models on the “reading present” flags only: what watch use alone gives', 'path 10'],
   ['catboost · rnn · lstm', 'current plan only; rnn and lstm read the 7 days as 7 steps', 'current paths'],
   ['mantis_clf', 'MantisV2, 8.1 M parameters, trained end to end on the series', 'current path 8'],
   ['chronos · timesfm · timestral', 'frozen forecasters → surprise', 'current path 6'], ['moment · mantis', 'frozen encoders → embedding (768 / 512 numbers)', 'current path 7']]
