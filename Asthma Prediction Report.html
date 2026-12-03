@@ -107,6 +107,16 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 @media (max-width: 900px) { .grid5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .px { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 @media (max-width: 760px) { .px { grid-template-columns: minmax(0, 1fr); } }
+.flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.flow .fstep { flex: 1 1 170px; min-width: 0; max-width: 260px; display: grid; gap: 6px; align-content: start; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); animation: pop .45s ease both; }
+.flow .fstep.method { border-color: var(--series); } .flow .fstep.clf { border-color: var(--attack); }
+.flow .fstep svg { height: 34px; width: 80px; }
+.flow .arrow { align-self: center; color: var(--faint); font-size: 1.4rem; animation: pop .45s ease both; }
+.flow .io { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: 6px; font-size: .88rem; }
+.flow .io span { font: 600 .7rem var(--mono); text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .flow .fstep, .flow .arrow { animation: none; } }
+@media (max-width: 640px) { .flow { flex-direction: column; } .flow .fstep { max-width: none; } .flow .arrow { transform: rotate(90deg); } }
 .pxrow { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); align-items: start; }
 .pxrow div { display: grid; gap: 2px; } .pxrow .kind { width: 14px; height: 14px; margin-top: 4px; }
 .pxrow .num { font-weight: 600; text-align: right; } .pxtot { border-bottom: 0; font-size: 1.05rem; }
@@ -263,13 +273,13 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
     <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
   </figure>
 
-  <header style="display:grid;gap:10px;margin-top:24px"><span class="eyebrow">3c · The current paths</span><h2>The 10 paths, number by number</h2>
-    <p class="lede">A path decides what happens to HRV and heart rate before the table is built. Pick a path to see every number the model gets, and where each one comes from.</p></header>
+  <header style="display:grid;gap:10px;margin-top:24px"><span class="eyebrow">3c · The current paths</span><h2>The 10 paths: what goes in, what comes out</h2>
+    <p class="lede">A path decides what happens to HRV and heart rate before the table is built. Pick a path. Each box is one step: what it takes in, and what it hands to the next step.</p></header>
   <figure class="panel" id="fig-paths">
-    <div class="ctl"><span class="mono" style="font-size:.85rem">path</span><div class="seg" id="px-path"></div><div class="seg" id="px-days"><button aria-pressed="false" data-v="1">1 day</button><button aria-pressed="true" data-v="7">7-day window</button></div></div>
+    <div class="ctl"><span class="mono" style="font-size:.85rem">path</span><div class="seg" id="px-path"></div></div>
     <p class="cap" id="px-cap"></p>
-    <div class="px"><svg id="px-svg" viewBox="0 0 700 100" role="img" aria-label="One square per number, coloured by where it comes from"></svg><div id="px-list"></div></div>
-    <p class="fig-note" id="px-note"></p>
+    <div class="flow" id="px-flow"></div>
+    <p class="fig-note"><span class="kind" style="background:var(--series)"></span>a method that changes the signal · <span class="kind" style="background:var(--attack)"></span>the model that gives the answer. Every path ends in the same kind of answer, on the same patients and days, so the paths can be compared fairly.</p>
   </figure>
 </section>
 
@@ -763,48 +773,63 @@ document.getElementById('smoothers-grid').innerHTML = [
   ]);
 })();
 
-/* ── 3 · The paths, number by number ──────────────────────── */
+/* ── 3 · The paths: what goes in, what comes out ──────────── */
 (function () {
-  const N = COLS.length, P = N_PERSON, W = N_WATCH, oP = P - 8, oW = W - 10;
-  const other = [['other channels · about the person', oP, '--body', 'temperature, walking and sleep, unchanged: ' + oP + ' numbers'],
-                 ['other channels · about the watch', oW, '--wear', 'their gaps and counts: ' + oW]];
-  const cp = (on, n) => ['sudden changes in ' + on + ' (HRV + heart rate)', 2 * n, '--change', '2 signals × ' + n + ' = for each of 5 detectors: how often it fired, how many separate times, its strength and whether it was ready (×4 each) = 50; plus the 4 raw values, noise level ×4, standardised value ×4, jump after a gap ×4, length of that gap ×4, detectors armed ×4, overall strength ×4, any-detector flags 2, readings 1 = 31' + (n > 81 ? '; plus 4 of the ' + on : '')];
-  const sm = ['from the smoother (HRV + heart rate)', 42, '--series', '2 signals × 21 = 4 raw values + 4 smoothed level + 4 residual + 4 “after a long gap” flags + 4 gaps + 1 count'];
+  const G = {
+    dots: '<circle cx="10" cy="22" r="3"/><circle cx="22" cy="14" r="3"/><circle cx="34" cy="26" r="3"/><circle cx="46" cy="12" r="3"/><circle cx="58" cy="20" r="3"/><circle cx="70" cy="16" r="3"/>',
+    line: '<circle cx="10" cy="24" r="2.5"/><circle cx="24" cy="10" r="2.5"/><circle cx="38" cy="26" r="2.5"/><circle cx="52" cy="12" r="2.5"/><circle cx="66" cy="22" r="2.5"/><path d="M6 19 C25 15 45 21 74 16" fill="none" stroke-width="3" class="s-body"/>',
+    flags: '<path d="M4 24 H76" stroke-width="2" class="s-faint"/><path d="M26 8 V30 M54 8 V30" stroke-width="3" class="s-ink"/><path d="M26 8 h10 l-4 4 l4 4 h-10 M54 8 h10 l-4 4 l4 4 h-10" class="f-ink"/>',
+    fore: '<circle cx="8" cy="22" r="2.5"/><circle cx="18" cy="16" r="2.5"/><circle cx="28" cy="20" r="2.5"/><circle cx="38" cy="14" r="2.5"/><path d="M42 16 H74" stroke-width="3" stroke-dasharray="5 4" class="s-body" fill="none"/><path d="M42 8 L74 4 V28 L42 24 Z" class="f-soft" opacity=".6"/>',
+    surprise: '<path d="M6 20 H74" stroke-width="2" stroke-dasharray="5 4" class="s-body"/><circle cx="56" cy="6" r="4" class="f-attack"/><path d="M56 10 V20" stroke-width="2.5" class="s-attack"/>',
+    sum: '<rect x="6" y="8" width="14" height="22" rx="2" class="f-body"/><rect x="24" y="14" width="14" height="16" rx="2" class="f-body"/><rect x="42" y="4" width="14" height="26" rx="2" class="f-wear"/><rect x="60" y="18" width="14" height="12" rx="2" class="f-wear"/>',
+    bars: '<g class="f-soft"><rect x="4" y="18" width="5" height="12"/><rect x="11" y="20" width="5" height="10"/><rect x="18" y="14" width="5" height="16"/><rect x="25" y="8" width="5" height="22"/><rect x="32" y="12" width="5" height="18"/><rect x="39" y="20" width="5" height="10"/><rect x="46" y="22" width="5" height="8"/><rect x="53" y="16" width="5" height="14"/><rect x="60" y="18" width="5" height="12"/><rect x="67" y="20" width="5" height="10"/></g>',
+    vec: '<g class="f-series"><rect x="4" y="6" width="6" height="24" rx="1" opacity=".3"/><rect x="12" y="6" width="6" height="24" rx="1" opacity=".8"/><rect x="20" y="6" width="6" height="24" rx="1" opacity=".5"/><rect x="28" y="6" width="6" height="24" rx="1" opacity=".9"/><rect x="36" y="6" width="6" height="24" rx="1" opacity=".2"/><rect x="44" y="6" width="6" height="24" rx="1" opacity=".6"/><rect x="52" y="6" width="6" height="24" rx="1" opacity=".4"/><rect x="60" y="6" width="6" height="24" rx="1" opacity=".7"/><rect x="68" y="6" width="6" height="24" rx="1" opacity=".3"/></g>',
+    grid: '<g class="f-line">' + [0, 1, 2, 3].map(r => [0, 1, 2, 3, 4, 5, 6].map(c => '<rect x="' + (4 + c * 10.5) + '" y="' + (4 + r * 8) + '" width="9" height="6" rx="1"/>').join('')).join('') + '</g><g class="f-body">' + [0, 1, 2, 3, 4, 5, 6].map(c => '<rect x="' + (4 + c * 10.5) + '" y="4" width="9" height="6" rx="1"/>').join('') + '</g>',
+    wave: '<path d="M4 18 C10 4 16 32 22 18 S34 4 40 18 S52 32 58 18 S70 4 76 18" fill="none" stroke-width="2.5" class="s-body"/>',
+    prob: '<path d="M10 30 A30 30 0 0 1 70 30" fill="none" stroke-width="6" class="s-line"/><path d="M10 30 A30 30 0 0 1 28 8" fill="none" stroke-width="6" class="s-attack"/><text x="40" y="30" text-anchor="middle" class="tn" style="font-size:12px">p</text>'
+  };
+  const S = (t, kind, inp, out, g, note) => ({ t: t, kind: kind, inp: inp, out: out, g: g, note: note });
+  const WATCH = S('Watch data', 'data', 'the watch export, after cleaning', 'HRV and heart rate readings, plus temperature, walking and sleep', 'dots');
+  const SUM = (what) => S('Day numbers', 'step', what, 'for each day: average, spread, lowest, highest, plus the watch-use numbers', 'sum');
+  const TABLE = (what) => S('Day table', 'step', what, 'one row per patient-day: day D and the 6 days before', 'grid');
+  const CLF = S('Classifier', 'clf', 'one row of the day table', 'a probability: is day D an exacerbation day? (or: will one start soon?)', 'prob', 'trained on training patients · xgboost, catboost, rnn, lstm, and always_no as the floor');
+  const SMOOTH = S('Smoother', 'method', 'HRV and heart rate readings', 'the level at each reading, and the residual (reading − level)', 'line', 'one of the 10 smoothers; paths 4 and 5 use gammadglm');
+  const DET = (on) => S('5 change detectors', 'method', on, 'at each reading: did a sudden change happen here, and how strong?', 'flags', 'bocpd, kcpd, kalman, hmm, drift; tuned on the patient’s own past, no labels');
   const PATHS = [
-    { k: '1', name: 'Raw day numbers', p: 1, v: 'raw', what: 'Every channel summarised as in the scenes above. The starting point; nothing else is done.', b: [['about the person', P, '--body', 'the numbers of experiment 2'], ['about the watch', W, '--wear', 'gaps and counts of every channel']] },
-    { k: '2', name: 'Smoothed', p: 2, v: 'smoothed@anrewma', what: 'HRV and heart rate go through one smoother first. The 10 smoothers are tried one at a time; the count is the same for each.', b: [...other, sm] },
-    { k: '3', name: 'Raw + sudden changes', p: 3, v: 'raw+cpd', what: '5 change detectors scan the raw HRV and heart rate for sudden shifts. The model gets how often, how strongly and when they fired.', b: [...other, cp('raw readings', 81)] },
-    { k: '4', name: 'Smoothed + sudden changes', p: 4, v: 'smoothed+cpd', what: 'As path 2, and the detectors scan the smoothed level.', b: [...other, sm, cp('smoothed level', 85)] },
-    { k: '5', name: 'Residual + sudden changes', p: 5, v: 'residual+cpd', what: 'As path 2, and the detectors scan the residual (reading − level).', b: [...other, sm, cp('residual', 85)] },
-    { k: '6', name: 'Forecast surprise + sudden changes', p: 6, v: 'surprise+cpd@chronos', what: 'A frozen AI forecaster predicts each reading from earlier ones only. Surprise = real − predicted. The detectors scan the surprise.', b: [...other, ['from the forecaster (HRV + heart rate)', 50, '--series', '2 signals × 25 = 4 raw values + 4 predicted + 4 surprise + 4 tail (how unusual, 0–1) + 4 “after a long gap” flags + 4 gaps + 1 count'], cp('surprise', 85)] },
-    { k: '7a', name: 'AI summary · MOMENT', p: 7, v: 'embed@moment', what: 'A frozen AI model reads the whole 7-day window and turns it into a list of numbers (an embedding). It is added to the raw day numbers.', b: [['about the person', P, '--body', 'as path 1'], ['about the watch', W, '--wear', 'as path 1'], ['AI summary (HRV + heart rate)', 1536, '--series', '2 signals × 768 numbers from MOMENT', true]] },
-    { k: '7b', name: 'AI summary · Mantis', p: 7, v: 'embed@mantis', what: 'As 7a, with the smaller Mantis model.', b: [['about the person', P, '--body', 'as path 1'], ['about the watch', W, '--wear', 'as path 1'], ['AI summary (HRV + heart rate)', 1024, '--series', '2 signals × 512 numbers from Mantis', true]] },
-    { k: '8', name: 'Mantis reads the series', p: 8, v: 'mantis input', what: 'Mantis, a small AI model, is trained to read HRV, heart rate and temperature through the day and give the probability itself.', b: [['about the person', 12, '--body', '3 channels × 4'], ['about the watch', 15, '--wear', '3 channels × 5'], ['the readings, 55 slots a day', 165, '--change', '3 channels × 55 time slots (about 26 minutes each)']] },
-    { k: '9', name: 'Hour by hour + own normal', p: 9, v: 'shape', what: 'Adds the day hour by hour, the day’s pattern, and everything again as a difference from the patient’s own previous 28 days.', b: [['about the person', P, '--body', 'as path 1'], ['about the watch', W, '--wear', 'as path 1'], ['hour by hour', 192, '--change', '8 channels × 24 hours'], ['the day’s pattern', 12, '--series', 'heart rate and HRV asleep, at rest, walking, at night, by day (5 + 5), plus 2 differences'], ['compared with own normal', 192 + P + 12, '--body-soft', '192 hourly + ' + P + ' person numbers + 12 pattern numbers, each minus the patient’s previous 28 days']] },
-    { k: '10', name: 'Every 5-minute reading', p: 10, v: 'series', only7: true, what: 'No summaries: the readings themselves, every 5 minutes for 7 days, read directly by time-series models.', b: [['about the person', 21 * 7, '--body', '5 channels’ person numbers (21) × 7 days'], ['about the watch', 25 * 7, '--wear', '5 channels × 5 × 7 days'], ['compared with own normal', 21 * 7, '--body-soft', '21 × 7 days'], ['the readings, every 5 minutes', 10080, '--change', '5 channels × 288 slots a day × 7 days'], ['the same, compared with own normal', 10080, '--body-soft', '5 × 288 × 7']] }];
-  const st = { k: '1', days: 7 }, svg = document.getElementById('px-svg');
+    { k: '1', name: 'Raw day numbers', s: [WATCH, SUM('every channel’s readings, as recorded'), TABLE('the day numbers'), CLF] },
+    { k: '2', name: 'Smoothed', s: [WATCH, SMOOTH, SUM('the level and the residual of HRV and heart rate; other channels as recorded'), TABLE('the day numbers'), CLF] },
+    { k: '3', name: 'Raw + sudden changes', s: [WATCH, DET('raw HRV and heart rate readings'), SUM('the readings, plus how often and how strongly changes were found that day'), TABLE('the day numbers'), CLF] },
+    { k: '4', name: 'Smoothed + sudden changes', s: [WATCH, SMOOTH, DET('the smoothed level'), SUM('level, residual and change flags'), TABLE('the day numbers'), CLF] },
+    { k: '5', name: 'Residual + sudden changes', s: [WATCH, SMOOTH, DET('the residual (reading − level)'), SUM('level, residual and change flags'), TABLE('the day numbers'), CLF] },
+    { k: '6', name: 'Forecast surprise + sudden changes', s: [WATCH,
+        S('Forecaster', 'method', 'only earlier readings of HRV or heart rate (about 3.5 days)', 'its prediction for the next readings, with a likely range', 'fore', 'a frozen AI model (Chronos, TimesFM or Timestral), not trained on our data'),
+        S('Surprise', 'step', 'the real reading and the prediction', 'surprise = real − predicted; tail = how unusual it is, from 0 to 1', 'surprise', 'uses no future data at all'),
+        DET('the surprise'), SUM('prediction, surprise, tail and change flags'), TABLE('the day numbers'), CLF] },
+    { k: '7', name: 'AI summary (embedding)', s: [WATCH,
+        S('Encoder', 'method', 'the 7-day window of HRV or heart rate readings', 'one long list of numbers that describes the shape of that week (an embedding)', 'vec', 'a frozen AI model (MOMENT or Mantis), not trained on our data'),
+        TABLE('the embedding, beside the raw day numbers'), CLF] },
+    { k: '8', name: 'Mantis reads the series', s: [WATCH,
+        S('Time slots', 'step', 'HRV, heart rate and temperature readings', 'each day cut into 55 slots (about 26 minutes); 7 days side by side', 'bars'),
+        S('Mantis', 'clf', 'the slotted series of the 7 days', 'a probability, directly: here the AI model is the classifier', 'prob', 'a small AI model (8.1 M parameters), trained end to end on training patients; compared with xgboost and always_no')] },
+    { k: '9', name: 'Hour by hour + own normal', s: [WATCH,
+        S('Day pattern', 'step', 'every channel’s readings', 'hourly averages; heart rate and HRV asleep, at rest and walking; each also as a difference from the patient’s own previous 28 days', 'bars', 'the 28 days are earlier days only'),
+        TABLE('the day numbers and the pattern'), CLF] },
+    { k: '10', name: 'Every 5-minute reading', s: [WATCH,
+        S('5-minute series', 'step', 'HRV, heart rate, temperature, walking and sleep', 'one value per 5 minutes for 7 days, plus the same as a difference from own normal; a gap stays a gap', 'wave'),
+        S('Time-series classifier', 'clf', 'the series itself, no day summary', 'a probability for day D', 'prob', 'minirocket (about 10,000 small pattern detectors, then a logistic regression) or gru_series (a recurrent network that reads the series step by step); trained on training patients')] }];
+  const box = document.getElementById('px-flow'), cap = document.getElementById('px-cap');
   document.getElementById('px-path').innerHTML = PATHS.map(p => '<button aria-pressed="' + (p.k === '1') + '" data-v="' + p.k + '">' + p.k + '</button>').join('');
-  const seg = id => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
-    document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); st[id === 'px-path' ? 'k' : 'days'] = id === 'px-path' ? b.dataset.v : +b.dataset.v; draw(); });
-  seg('px-path'); seg('px-days');
-  function draw() {
-    const p = PATHS.filter(x => x.k === st.k)[0], days = p.only7 ? 7 : st.days;
-    const blocks = p.b.map(b => ({ name: b[0], n1: b[1], c: b[2], how: b[3], n: p.only7 || b[4] ? b[1] : b[1] * days, fixed: b[4] }));
-    const total = blocks.reduce((a, b) => a + b.n, 0), real = D.paths.filter(x => x.path === p.p && x.variant === p.v && x.days === days)[0];
-    if (real && real.n !== total) console.warn('path ' + p.k + ': breakdown ' + total + ' vs table ' + real.n);
-    const per = total > 2200 ? 10 : 1, cols = 70, sq = 10; let i = 0;
-    const cells = blocks.map(b => Math.max(1, Math.round(b.n / per))), rows = Math.ceil(cells.reduce((a, b) => a + b, 0) / cols);
-    svg.setAttribute('viewBox', '0 0 700 ' + Math.max(40, rows * sq));
-    svg.innerHTML = '';
-    blocks.forEach((b, bi) => { for (let j = 0; j < cells[bi]; j++, i++) { const e = E('rect', { x: (i % cols) * sq, y: Math.floor(i / cols) * sq, width: sq - 2, height: sq - 2, rx: 1.5, style: 'fill:var(' + b.c + ');opacity:0;transition:opacity .35s ' + (reduce ? 0 : Math.min(1.4, i * .0007)).toFixed(3) + 's' }, svg); tip(e, b.name); } });
-    requestAnimationFrame(() => requestAnimationFrame(() => svg.querySelectorAll('rect').forEach(e => e.style.opacity = 1)));
-    document.getElementById('px-cap').innerHTML = '<b>Path ' + p.k + ' · ' + p.name + '.</b> ' + p.what;
-    document.getElementById('px-list').innerHTML = blocks.map(b => '<div class="pxrow"><i class="kind" style="background:var(' + b.c + ')"></i><div><b>' + b.name + '</b><span class="fig-note">' + b.how + '</span></div><span class="num">' + fmt(b.n) + (b.n !== b.n1 ? '<br><small class="muted" style="font-weight:400">' + b.n1 + ' a day × 7</small>' : '') + '</span></div>').join('') +
-      '<div class="pxrow pxtot"><span></span><b>' + (days === 1 ? 'one day' : '7-day window') + '</b><span class="num">' + fmt(total) + '</span></div>';
-    document.getElementById('px-note').textContent = (per > 1 ? 'One square = 10 numbers. ' : 'One square = one number. ') +
-      (p.only7 ? 'Path 10 always uses the 7-day window.' : days === 7 ? 'With the 7-day window, each day’s numbers appear 7 times: day D and the 6 days before.' + (blocks.some(b => b.fixed) ? ' The AI summary is not repeated: it already covers the 7 days.' : '') : 'Day D alone.');
+  const KIND = { data: 'the data', step: 'a step', method: 'a method', clf: 'gives the answer' };
+  function draw(k) {
+    const p = PATHS.filter(x => x.k === k)[0];
+    cap.innerHTML = '<b>Path ' + p.k + ' · ' + p.name + '</b>';
+    box.innerHTML = p.s.map((s, i) => (i ? '<div class="arrow" style="animation-delay:' + (i * .22 - .1).toFixed(2) + 's">→</div>' : '') +
+      '<div class="fstep ' + s.kind + '" style="animation-delay:' + (i * .22).toFixed(2) + 's"><span class="eyebrow">' + (i + 1) + ' · ' + KIND[s.kind] + '</span><b>' + s.t + '</b>' +
+      '<svg viewBox="0 0 80 34" aria-hidden="true" class="f-series">' + G[s.g] + '</svg>' +
+      '<div class="io"><span>in</span><p>' + s.inp + '</p></div><div class="io"><span>out</span><p>' + s.out + '</p></div>' + (s.note ? '<p class="fig-note">' + s.note + '</p>' : '') + '</div>').join('');
   }
-  draw();
+  document.querySelectorAll('#px-path button').forEach(b => b.onclick = () => { document.querySelectorAll('#px-path button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.v); });
+  draw('1');
 })();
 
 /* ── 4 · Count of settings ─────────────────────────────────── */
