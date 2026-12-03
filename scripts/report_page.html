@@ -94,7 +94,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .f-ink { fill: var(--ink); } .f-muted { fill: var(--muted); } .f-faint { fill: var(--faint); } .f-line { fill: var(--line); } .f-tint { fill: var(--tint); }
 .f-series { fill: var(--series); } .f-change { fill: var(--change); } .f-surface { fill: var(--surface); }
 .s-ink { stroke: var(--ink); } .s-muted { stroke: var(--muted); } .s-line { stroke: var(--line); } .s-body { stroke: var(--body); }
-.s-wear { stroke: var(--wear); } .s-attack { stroke: var(--attack); } .s-faint { stroke: var(--faint); }
+.s-wear { stroke: var(--wear); } .s-series { stroke: var(--series); } .s-change { stroke: var(--change); } .s-attack { stroke: var(--attack); } .s-faint { stroke: var(--faint); }
 [data-on] { transition: opacity .6s ease; }
 .off { opacity: 0 !important; pointer-events: none; }
 .mv { transition: transform .9s cubic-bezier(.65, 0, .25, 1), opacity .6s ease, fill .5s ease; }
@@ -102,6 +102,13 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 @media (prefers-reduced-motion: reduce) { [data-on], .mv, .dim { transition: none !important; } }
 
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.grid5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 900px) { .grid5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.px { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 760px) { .px { grid-template-columns: minmax(0, 1fr); } }
+.pxrow { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.pxrow div { display: grid; gap: 2px; } .pxrow .kind { width: 14px; height: 14px; margin-top: 4px; }
+.pxrow .num { font-weight: 600; text-align: right; } .pxtot { border-bottom: 0; font-size: 1.05rem; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 10px; min-width: 0; align-content: start; }
@@ -204,13 +211,16 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
     <figure class="panel" id="fig-rec"><h3>What the watch sent</h3><svg viewBox="0 0 500 250" role="img" aria-label="Records per channel, log scale"></svg>
       <p class="fig-note">Records per channel, log scale. SpO2 is too sparse to use: <span id="spo2-note"></span></p></figure>
   </div>
-  <figure class="panel" id="fig-wear"><h3>How much of the time the watch was worn</h3><svg viewBox="0 0 1000 230" role="img" aria-label="Share of follow-up time with valid heart rate"></svg></figure>
+  <figure class="scene" id="sc-wear">
+    <div class="scroll"><svg viewBox="0 0 1000 420" role="img" aria-label="How much of the follow-up time has valid heart rate"></svg></div>
+    <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
+  </figure>
 </section>
 
 <!-- 3 ─────────────────────────────────────────────────────────── -->
 <section id="pipeline">
   <header><span class="eyebrow">3 · Processing pipeline</span><h2>From minutes of readings to one row of numbers</h2>
-    <p class="lede">A model cannot read a watch file. It reads a table: one row per patient-day, one number per column. The scenes below show how that row is made, one step at a time.</p></header>
+    <p class="lede">A model cannot read a watch file. It reads a table: one row per patient-day, one number per column. The scenes below show how that row is made, one step at a time. Use ‹ › to step, or Play.</p></header>
 
   <figure class="scene" id="sc-clean">
     <div class="scroll"><svg viewBox="0 0 1000 330" role="img" aria-label="Cleaning: one row per minute, limits, and no heart rate means no minute"></svg></div>
@@ -223,9 +233,9 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
   </figure>
 
   <figure class="scene" id="sc-row">
-    <div class="scroll"><svg viewBox="0 0 1000 470" role="img" aria-label="Nine channels give 71 numbers a day, and 7 days give 497"></svg></div>
+    <div class="scroll"><svg viewBox="0 0 1000 470" role="img" aria-label="Eight channels give one day of numbers, and 7 days are put side by side"></svg></div>
     <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div>
-    <p class="fig-note">The counts come from the code (<span class="mono">wearable/steps/join.py</span>), measured on real tables. Hover a square to see which number it is. Appendix A lists all 71.</p></figcaption>
+    <p class="fig-note">The counts come from the code (<span class="mono">wearable/steps/join.py</span>), measured on real tables. Hover a square to see which number it is. Appendix A lists them all.</p></figcaption>
   </figure>
 
   <figure class="scene" id="sc-same">
@@ -233,18 +243,32 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
     <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
   </figure>
 
-  <figure class="panel" id="fig-paths">
-    <h3>What each of the current 10 paths gives the model</h3>
-    <div class="ctl"><div class="seg" id="paths-days"><button aria-pressed="true" data-v="7">7-day window</button><button aria-pressed="false" data-v="1">1 day</button></div></div>
-    <div class="legend" id="paths-legend"></div>
-    <div class="paths" id="paths-rows"></div>
-    <p class="fig-note">Numbers per row, log scale, counted on real join tables. The coloured bar shows what the numbers describe. Every current path includes the 45 numbers about the watch.</p>
+  <header style="display:grid;gap:10px;margin-top:24px"><span class="eyebrow">3b · Smoothing</span><h2>Smoothing: finding the level under the noise</h2>
+    <p class="lede">Paths 2, 4 and 5 clean HRV and heart rate with a smoother before the day numbers are made. This part shows what a smoother does and how we test which one is best.</p></header>
+  <figure class="scene" id="sc-smooth">
+    <div class="scroll"><svg viewBox="0 0 1000 400" role="img" aria-label="A smoother draws the level under noisy HRV readings; the residual is what is left"></svg></div>
+    <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
   </figure>
 
-  <figure class="panel" id="fig-hold">
-    <h3>The smoother test (training patients only)</h3>
-    <div class="grid3" id="hold-panels"></div>
-    <p class="fig-note" id="hold-note"></p>
+  <figure class="panel"><h3>The 10 smoothers, in one line each</h3><div class="grid5" id="smoothers-grid"></div></figure>
+
+  <figure class="scene" id="sc-eval">
+    <div class="scroll"><svg viewBox="0 0 1000 390" role="img" aria-label="Hide readings, estimate them, measure the misses"></svg></div>
+    <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div> <p class="fig-note" id="eval-note"></p></figcaption>
+  </figure>
+
+  <figure class="scene" id="sc-look">
+    <div class="scroll"><svg viewBox="0 0 1000 330" role="img" aria-label="Does the estimate at a moment change when later data is added?"></svg></div>
+    <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
+  </figure>
+
+  <header style="display:grid;gap:10px;margin-top:24px"><span class="eyebrow">3c · The current paths</span><h2>The 10 paths, number by number</h2>
+    <p class="lede">A path decides what happens to HRV and heart rate before the table is built. Pick a path to see every number the model gets, and where each one comes from.</p></header>
+  <figure class="panel" id="fig-paths">
+    <div class="ctl"><span class="mono" style="font-size:.85rem">path</span><div class="seg" id="px-path"></div><div class="seg" id="px-days"><button aria-pressed="false" data-v="1">1 day</button><button aria-pressed="true" data-v="7">7-day window</button></div></div>
+    <p class="cap" id="px-cap"></p>
+    <div class="px"><svg id="px-svg" viewBox="0 0 700 100" role="img" aria-label="One square per number, coloured by where it comes from"></svg><div id="px-list"></div></div>
+    <p class="fig-note" id="px-note"></p>
   </figure>
 </section>
 
@@ -315,7 +339,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
 <!-- 7 ─────────────────────────────────────────────────────────── -->
 <section id="appendix">
   <header><span class="eyebrow">7 · Appendix</span><h2>Reference</h2></header>
-  <details open><summary>A · The 71 numbers of one patient-day</summary><div class="tbl"><table id="dict"></table></div></details>
+  <details open><summary>A · Every number of one patient-day</summary><div class="tbl"><table id="dict"></table></div></details>
   <details><summary>B · The current 10 paths</summary><div class="tbl"><table id="ptable"></table></div></details>
   <details><summary>C · Models</summary><div class="tbl"><table id="models"></table></div></details>
   <details><summary>D · The 10 smoothers</summary><div class="tbl"><table id="smoothers"></table></div></details>
@@ -418,18 +442,37 @@ function Scene(id, caps, hook) {
   });
   const S = R.spo2; document.getElementById('spo2-note').textContent = S.readings_after_cleaning + ' readings remain after cleaning, in ' + S.patients_after_cleaning + ' patients, on ' + S.days_share.toFixed(1) + ' % of days.';
 })();
-(function wear() {
-  const svg = svgOf('fig-wear'), V = R.coverage.all, pd = R.per_day;
-  const bar = (y, pct, label, cls, note) => {
-    T(svg, 0, y - 10, label, 't');
-    E('rect', { x: 0, y: y, width: 1000, height: 30, rx: 4, class: 'f-tint' }, svg);
-    E('rect', { x: 0, y: y, width: 10 * pct, height: 30, rx: 4, class: cls }, svg);
-    T(svg, 10 * pct + 8, y + 21, note, 'tn');
-  };
-  bar(30, V.wear_pct, 'Time between first and last reading with valid heart rate', 'f-body', V.wear_pct.toFixed(0) + ' %');
-  bar(105, V.days_none_pct, 'Days in that span with no valid heart rate at all', 'f-faint', V.days_none_pct.toFixed(0) + ' %');
-  bar(180, pd.hr.median / 14.4, 'A typical recorded day: minutes worn, of 1,440', 'f-body', fmt(pd.hr.median) + ' min');
+(function () {
+  const svg = svgOf('sc-wear'), V = R.coverage.all, days = Math.round(V.follow_median), none = Math.round(days * V.days_none_pct / 100);
+  const worn = R.per_day.hr.median, cols = 26, s = 30, g = 6, x0 = (1000 - cols * (s + g) + g) / 2, r = rng(4);
+  const order = [...Array(days).keys()]; for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+  const empty = new Set(order.slice(0, none)), zoom = [...Array(days).keys()].filter(i => !empty.has(i))[3];
+  T(svg, x0, 24, 'day 1', 'tm'); T(svg, x0 + cols * (s + g) - g, 24, 'day ' + days, 'tm', { 'text-anchor': 'end' });
+  const sq = [];
+  for (let i = 0; i < days; i++) { const x = x0 + (i % cols) * (s + g), y = 36 + Math.floor(i / cols) * (s + g);
+    sq.push(E('rect', { x: x, y: y, width: s, height: s, rx: 4, class: 'mv f-tint' }, svg));
+    if (empty.has(i)) E('path', { d: 'M' + (x + 8) + ' ' + (y + 8) + ' l14 14 M' + (x + 22) + ' ' + (y + 8) + ' l-14 14', 'stroke-width': 2, class: 's-faint', 'data-on': '1-' }, svg); }
+  const zx = x0 + (zoom % cols) * (s + g), zy = 36 + Math.floor(zoom / cols) * (s + g), Z = E('g', { 'data-on': '2-' }, svg);
+  E('rect', { x: zx - 3, y: zy - 3, width: s + 6, height: s + 6, rx: 6, fill: 'none', 'stroke-width': 3, class: 's-ink' }, Z);
+  E('path', { d: 'M' + zx + ' ' + (zy + s + 3) + ' L32 256 M' + (zx + s) + ' ' + (zy + s + 3) + ' L968 256', 'stroke-width': 1, 'stroke-dasharray': '4 4', class: 's-faint', fill: 'none' }, Z);
+  const X = m => 32 + m / 1440 * 936;
+  E('rect', { x: 32, y: 258, width: 936, height: 40, rx: 6, class: 'f-tint' }, Z);
+  const segs = E('g', { 'data-on': '3-' }, svg);
+  [[0, 210], [480, 660], [780, 906]].forEach(([a, b]) => E('rect', { x: X(a), y: 258, width: X(b) - X(a), height: 40, class: 'f-body' }, segs));
+  [0, 6, 12, 18, 24].forEach(h => T(Z, X(h * 60), 318, String(h).padStart(2, '0') + ':00', 'tm', { 'text-anchor': 'middle' }));
+  T(segs, 500, 248, worn + ' of 1,440 minutes with valid heart rate', 'tn', { 'text-anchor': 'middle' });
+  const tot = E('g', { 'data-on': '4' }, svg);
+  for (let i = 0; i < 100; i++) E('rect', { x: 32 + (i % 50) * 18.72, y: 344 + Math.floor(i / 50) * 20, width: 16, height: 16, rx: 2, class: i < Math.round(V.wear_pct) ? 'f-body' : 'f-tint' }, tot);
+  T(tot, 968, 404, Math.round(V.wear_pct) + ' of every 100 minutes', 'tn', { 'text-anchor': 'end' });
+  Scene('sc-wear', [
+    'Take a typical patient: <b>' + days + ' days</b> from the first heart-rate reading to the last. One square = one day.',
+    'On ' + none + ' of those days (' + Math.round(V.days_none_pct) + ' %) the watch gave <b>no heart rate at all</b>. Those days are empty.',
+    'Open one day that does have data. A day has 1,440 minutes.',
+    'On a typical day with data, the watch has valid heart rate for <b>' + worn + ' minutes</b>, about ' + Math.round(worn / 14.4) + ' % of the day. The rest is blank.',
+    'Put together: of all the minutes from first to last reading, only <b>' + Math.round(V.wear_pct) + ' %</b> have a valid heart rate. That is all the models can learn from.'
+  ], k => sq.forEach((e, i) => e.setAttribute('class', 'mv ' + (k >= 1 ? (empty.has(i) ? 'f-line' : 'f-body') : 'f-tint'))));
 })();
+
 /* ── 3 · Cleaning scene ────────────────────────────────────── */
 (function () {
   const svg = svgOf('sc-clean'), x0 = 150, cw = 34, N = 24, off = new Set([8, 15, 16, 17, 18, 19]);
@@ -468,19 +511,20 @@ function Scene(id, caps, hook) {
 })();
 
 /* ── 3 · One channel, one day → 9 numbers (a worked example) ─ */
-const CH = [['hr', 'Heart rate'], ['hrv', 'HRV'], ['temp', 'Temperature'], ['steps', 'Steps'], ['sleep_active', 'Asleep'], ['steps_active', 'Walking'], ['deep_sleep', 'Deep sleep'], ['light_sleep', 'Light sleep'], ['almost_awake', 'Almost awake']];
+const CH = [['hr', 'Heart rate'], ['hrv', 'HRV'], ['temp', 'Temperature'], ['steps', 'Walking'], ['sleep_active', 'Asleep'], ['deep_sleep', 'Deep sleep'], ['light_sleep', 'Light sleep'], ['almost_awake', 'Almost awake']];
 const WEAR = new RegExp(D.wear_re);
 function parseCol(c) {
   let ch = 'hrv'; for (const [k] of CH.filter(x => x[0] !== 'hrv').sort((a, b) => b[0].length - a[0].length)) if (c.startsWith('raw_' + k + '_')) { ch = k; break; }
   const st = (c.match(/_(mean|std|min|max)$/) || [])[1], gap = c.includes('minute_diff');
-  const col = c.endsWith('_n_rows') ? 10 : c.endsWith('_minutes') ? 4 : c.endsWith('_bouts') ? 5 : ['mean', 'std', 'min', 'max'].indexOf(st) + (gap ? 6 : 0);
-  const name = CH.filter(x => x[0] === ch)[0][1], stage = ['deep_sleep', 'light_sleep', 'almost_awake'].includes(ch);
+  const col = c.endsWith('_n_rows') ? 11 : c.endsWith('_minutes') ? 4 : /_(bouts|walks)$/.test(c) ? 5 : c.endsWith('_steps_total') ? 6 : ['mean', 'std', 'min', 'max'].indexOf(st) + (gap ? 7 : 0);
+  const name = CH.filter(x => x[0] === ch)[0][1], stage = ['deep_sleep', 'light_sleep', 'almost_awake'].includes(ch), walk = ch === 'steps';
   const word = { mean: 'average', std: 'spread (SD)', min: 'lowest', max: 'highest' }[st], gword = { mean: 'average', std: 'spread (SD) of the', min: 'shortest', max: 'longest' }[st];
-  const mean = col === 10 ? 'how many ' + name + ' readings that day' + (ch === 'hr' ? ' (= minutes the watch was worn)' : '')
-    : gap ? gword + ' gap, in minutes, between one ' + name + ' reading and the next'
-    : col === 4 ? 'minutes ' + (ch === 'sleep_active' ? 'asleep' : ch === 'steps_active' ? 'walking' : 'in ' + name.toLowerCase()) + ' that day'
-    : col === 5 ? (stage ? 'minutes with any sleep record (the same number for all three stages)' : 'how many separate times ' + (ch === 'sleep_active' ? 'asleep' : 'walking') + ' that day')
-    : word + ' of the day’s ' + name + ' readings';
+  const mean = col === 11 ? (walk ? 'minutes the step counter was recording that day' : 'how many ' + name + ' readings that day' + (ch === 'hr' ? ' (= minutes the watch was worn)' : ''))
+    : gap ? gword + ' gap, in minutes, between one ' + (walk ? 'walking minute' : name + ' reading') + ' and the next'
+    : col === 4 ? 'minutes ' + (ch === 'sleep_active' ? 'asleep' : walk ? 'walking' : 'in ' + name.toLowerCase()) + ' that day'
+    : col === 5 ? (stage ? 'minutes with any sleep record (the same number for all three stages)' : walk ? 'separate walks that day (runs of walking minutes)' : 'separate times asleep that day')
+    : col === 6 ? 'total steps that day'
+    : walk ? word + ' steps per walking minute' : word + ' of the day’s ' + name + ' readings';
   return { c: c, ch: ch, row: CH.findIndex(x => x[0] === ch), col: col, wear: WEAR.test(c), mean: mean, name: name };
 }
 const COLS = D.base.map(parseCol);
@@ -526,42 +570,44 @@ const N_PERSON = COLS.filter(c => !c.wear).length, N_WATCH = COLS.filter(c => c.
   ]);
 })();
 
-/* ── 3 · Nine channels → 71 → 497 → one table row ─────────── */
+/* ── 3 · Eight channels → one day → 7 days → one table row ── */
 (function () {
-  const svg = svgOf('sc-row'), MX = c => 220 + c * 64 + (c >= 6 ? 24 : 0), MY = rr => 120 + rr * 34;
-  const onOf = rr => rr === 0 ? '0' : rr <= 3 ? '1' : '2';
-  const mat = E('g', { 'data-on': '0-3' }, svg);
-  T(mat, (MX(0) + MX(5) + 58) / 2, 40, 'about the person', 't', { 'text-anchor': 'middle', style: 'fill:var(--body);font-weight:700' });
-  T(mat, (MX(6) + MX(10) + 58) / 2, 40, 'about the watch', 't', { 'text-anchor': 'middle', style: 'fill:var(--wear);font-weight:700' });
-  [['the values', 0, 3], ['on/off state', 4, 5], ['gaps between readings', 6, 9], ['count', 10, 10]].forEach(([s, a, b]) => T(mat, (MX(a) + MX(b) + 58) / 2, 70, s, 'tm', { 'text-anchor': 'middle' }));
-  ['average', 'spread', 'lowest', 'highest', 'minutes', 'times', 'average', 'spread', 'shortest', 'longest', 'readings'].forEach((s, c) => T(mat, MX(c) + 29, 100, s, 'tn', { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }));
-  CH.forEach(([, n], rr) => { const g = E('g', { 'data-on': onOf(rr) + '-3' }, mat); T(g, 208, MY(rr) + 19, n, 'tm', { 'text-anchor': 'end' });
-    for (let c = 0; c < 11; c++) if (!COLS.some(x => x.row === rr && x.col === c)) E('rect', { x: MX(c) + .5, y: MY(rr) + .5, width: 57, height: 27, rx: 3, fill: 'none', 'stroke-dasharray': '3 3', class: 's-faint' }, g); });
-  const tally = [['0', 'Heart rate: 4 + 5 = 9 numbers'], ['1', '4 measured channels × 9 = 36'], ['2', '5 on/off channels × 7 = 35'],
-                 ['3', '36 + 35 = ' + COLS.length + ' numbers for one day: ' + N_PERSON + ' about the person, ' + N_WATCH + ' about the watch']];
-  tally.forEach(([on, s]) => T(E('g', { 'data-on': on }, svg), 580, 450, s, 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' }));
-  const SW = 800 / 71, RW = 920 / 7, cells = [];
-  for (let d = 0; d < 7; d++) COLS.forEach((c, j) => { const e = E('rect', { x: 0, y: 0, width: 1, height: 1, class: 'mv ' + (c.wear ? 'f-wear' : 'f-body'), 'data-on': d === 0 ? onOf(c.row) + '-' : '4-' }, svg); tip(e, c.c + (d ? '_d' + d : '') + ': ' + c.mean); cells.push([e, d, j, c]); });
-  const lab = E('g', { 'data-on': '4' }, svg);
+  const svg = svgOf('sc-row'), N = COLS.length, MX = c => 196 + c * 62 + (c >= 7 ? 22 : 0), MY = rr => 120 + rr * 36;
+  const onOf = rr => rr === 0 ? '0' : rr <= 2 ? '1' : rr === 3 ? '2' : '3', rc = rr => COLS.filter(c => c.row === rr).length;
+  const upto = k => COLS.filter(c => c.row <= k).length;
+  const mat = E('g', { 'data-on': '0-4' }, svg);
+  T(mat, (MX(0) + MX(6) + 56) / 2, 40, 'about the person', 't', { 'text-anchor': 'middle', style: 'fill:var(--body);font-weight:700' });
+  T(mat, (MX(7) + MX(11) + 56) / 2, 40, 'about the watch', 't', { 'text-anchor': 'middle', style: 'fill:var(--wear);font-weight:700' });
+  [['the values', 0, 3], ['time spent', 4, 6], ['gaps between readings', 7, 10], ['count', 11, 11]].forEach(([s, a, b]) => T(mat, (MX(a) + MX(b) + 56) / 2, 70, s, 'tm', { 'text-anchor': 'middle' }));
+  ['average', 'spread', 'lowest', 'highest', 'minutes', 'times', 'total', 'average', 'spread', 'shortest', 'longest', 'readings'].forEach((s, c) => T(mat, MX(c) + 28, 100, s, 'tn', { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }));
+  CH.forEach(([, n], rr) => { const g = E('g', { 'data-on': onOf(rr) + '-4' }, mat); T(g, 186, MY(rr) + 19, n, 'tm', { 'text-anchor': 'end' });
+    for (let c = 0; c < 12; c++) if (!COLS.some(x => x.row === rr && x.col === c)) E('rect', { x: MX(c) + .5, y: MY(rr) + .5, width: 55, height: 27, rx: 3, fill: 'none', 'stroke-dasharray': '3 3', class: 's-faint' }, g); });
+  [['0', 'Heart rate: 4 + 5 = ' + rc(0)], ['1', 'Heart rate, HRV, temperature: 3 × 9 = ' + upto(2)], ['2', upto(2) + ' + walking ' + rc(3) + ' = ' + upto(3)],
+   ['3', upto(3) + ' + 4 sleep channels × 7 = ' + N], ['4', N + ' numbers for one day: ' + N_PERSON + ' about the person, ' + N_WATCH + ' about the watch']]
+    .forEach(([on, s]) => T(E('g', { 'data-on': on }, svg), 580, 450, s, 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' }));
+  const SW = 800 / N, RW = 920 / 7, cells = [];
+  for (let d = 0; d < 7; d++) COLS.forEach((c, j) => { const e = E('rect', { x: 0, y: 0, width: 1, height: 1, class: 'mv ' + (c.wear ? 'f-wear' : 'f-body'), 'data-on': d === 0 ? onOf(c.row) + '-' : '5-' }, svg); tip(e, c.c + (d ? '_d' + d : '') + ': ' + c.mean); cells.push([e, d, j, c]); });
+  const lab = E('g', { 'data-on': '5' }, svg);
   for (let d = 0; d < 7; d++) T(lab, 170, 102 + d * 46 + 17, d === 0 ? 'day D' : d === 1 ? 'the day before' : d + ' days before', 'tm', { 'text-anchor': 'end' });
-  T(lab, 580, 450, '71 numbers × 7 days = ' + fmt(71 * 7), 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' });
-  const tab = E('g', { 'data-on': '5' }, svg);
+  T(lab, 580, 450, N + ' numbers × 7 days = ' + fmt(N * 7), 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' });
+  const tab = E('g', { 'data-on': '6' }, svg);
   for (let d = 0; d < 7; d++) T(tab, 60 + d * RW + RW / 2, 92, d === 0 ? 'day D' : 'D − ' + d, 'tm', { 'text-anchor': 'middle' });
   for (let i = 0; i < 12; i++) E('rect', { x: 60, y: 140 + i * 20, width: 920, height: 12, rx: 2, class: 'f-line' }, tab);
   T(tab, 520, 412, '⋮', 'tb', { 'text-anchor': 'middle' });
-  T(tab, 60, 450, 'one row = one patient-day = ' + fmt(71 * 7) + ' numbers', 't');
+  T(tab, 60, 450, 'one row = one patient-day = ' + fmt(N * 7) + ' numbers', 't');
   T(tab, 980, 450, fmt(T_['scoreable days (valid HR)']) + ' rows', 'tb', { 'text-anchor': 'end' });
   Scene('sc-row', [
-    'Heart rate gives the <b>9 numbers</b> you just saw: <span class="c-body">4 about the person</span>, <span class="c-wear">5 about the watch</span>. One square = one number.',
-    'HRV, temperature and steps are measured values too. Same recipe: 9 numbers each.',
-    'Sleep and walking are <b>on/off</b>: you are asleep or you are not. There is no average to take. Instead: how many minutes, and how many separate times. Plus the same 5 watch numbers: 7 each.',
-    'So one day becomes <b>' + COLS.length + ' numbers</b>: <span class="c-body">' + N_PERSON + ' about the person</span> and <span class="c-wear">' + N_WATCH + ' about the watch</span>.',
-    'The model also gets the 6 days before day D, each as its own ' + COLS.length + ' numbers: 7 × 71 = <b>497</b>. A day without the watch stays blank.',
+    'Heart rate gives the <b>' + rc(0) + ' numbers</b> you just saw: <span class="c-body">4 about the person</span>, <span class="c-wear">5 about the watch</span>. One square = one number.',
+    'HRV and temperature are measured values too. Same recipe: 9 numbers each.',
+    '<b>Walking</b> comes from the step counter. A minute with steps is a walking minute. About the person: steps per walking minute (average, spread, lowest, highest), minutes walking, separate walks and total steps. Plus the 5 watch numbers: ' + rc(3) + '.',
+    '<b>Sleep</b> is on or off (asleep or not, and which stage), so there is no average to take. Instead: minutes, and how many separate times. Plus the 5 watch numbers: 7 each.',
+    'So one day becomes <b>' + N + ' numbers</b>: <span class="c-body">' + N_PERSON + ' about the person</span> and <span class="c-wear">' + N_WATCH + ' about the watch</span>.',
+    'The model also gets the 6 days before day D, each as its own ' + N + ' numbers: 7 × ' + N + ' = <b>' + fmt(N * 7) + '</b>. A day without the watch stays blank.',
     'That is <b>one row</b> of the table the model learns from. There are ' + fmt(T_['scoreable days (valid HR)']) + ' rows like it, one per patient-day.'
   ], k => cells.forEach(([e, d, j, c]) => {
-    if (k <= 3) mv(e, MX(c.col), MY(c.row), 58, 28);
-    else if (k === 4) mv(e, 180 + j * SW, 102 + d * 46, SW - 1.4, 26);
-    else mv(e, 60 + d * RW + j * RW / 71, 104, RW / 71 - .25, 22);
+    if (k <= 4) mv(e, MX(c.col), MY(c.row), 56, 28);
+    else if (k === 5) mv(e, 180 + j * SW, 102 + d * 46, SW - 1.4, 26);
+    else mv(e, 60 + d * RW + j * RW / N, 104, RW / N - .25, 22);
   }));
 })();
 
@@ -590,42 +636,164 @@ const N_PERSON = COLS.filter(c => !c.wear).length, N_WATCH = COLS.filter(c => c.
   ]);
 })();
 
-/* ── 3 · What each path hands over ─────────────────────────── */
+/* ── 3 · Smoothing: what it does ──────────────────────────── */
+function ewma(vals, a, skip) { let m = null; return vals.map((v, i) => { if (!(skip && skip.has(i))) m = m == null ? v : m + a * (v - m); return m; }); }
+function line(p, xs, ys, cls, a) { return E('path', Object.assign({ d: 'M' + xs.map((x, i) => x.toFixed(1) + ' ' + ys[i].toFixed(1)).join(' L'), fill: 'none', 'stroke-width': 3, class: cls }, a || {}), p); }
 (function () {
-  const GROUP = { body: 'body', smoothed: 'body', surprise: 'body', shape: 'body', baseline: 'baseline', change: 'change', series: 'series', embedding: 'series', wear: 'wear' };
-  const GL = [['body', 'daily numbers about the person', '--body'], ['baseline', 'compared with own normal', '--body-soft'], ['change', 'sudden-change flags', '--change'], ['series', 'raw readings or AI features', '--series'], ['wear', 'about the watch', '--wear']];
-  document.getElementById('paths-legend').innerHTML = GL.map(g => '<span><i class="kind" style="background:var(' + g[2] + ')"></i>' + g[1] + '</span>').join('');
-  const NAME = { 1: 'raw day summary', 2: 'smoothed (1 of 10)', 3: 'raw + change points', 4: 'smoothed + change points', 5: 'residual + change points', 6: 'forecast surprise + change points', 7: 'embedding', 8: 'Mantis series input', 9: 'day shape + own baseline', 10: 'full 5-minute series' };
-  const x = n => Math.max(0, (Math.log10(n) - 1) / 4 * 100);
-  function draw(days) {
-    const rows = D.paths.filter(p => p.days === days || (days === 1 && p.path === 10)).sort((a, b) => a.path - b.path);
-    document.getElementById('paths-rows').innerHTML = rows.map(p => {
-      const na = p.days !== days, g = {}; for (const k in p.blocks) g[GROUP[k]] = (g[GROUP[k]] || 0) + p.blocks[k];
-      const label = NAME[p.path] + (p.path === 7 ? ' · ' + p.variant.split('@')[1] : '');
-      return '<div class="prow"><div class="lbl"><b class="mono">' + p.path + '</b> ' + label + '</div>' +
-        '<div class="track"><div class="bar" style="width:' + (na ? 0 : x(p.n)) + '%"></div><span class="val" style="left:calc(' + (na ? 0 : x(p.n)) + '% + 6px)">' + (na ? '7 days only' : fmt(p.n)) + '</span></div>' +
-        '<div class="mix" title="' + GL.filter(q => g[q[0]]).map(q => q[1] + ': ' + fmt(g[q[0]])).join(' · ') + '">' + (na ? '' : GL.filter(q => g[q[0]]).map(q => '<i style="flex-grow:' + g[q[0]] + ';background:var(' + q[2] + ')"></i>').join('')) + '</div></div>';
-    }).join('');
-  }
-  document.querySelectorAll('#paths-days button').forEach(b => b.onclick = () => { document.querySelectorAll('#paths-days button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(+b.dataset.v); });
-  draw(7);
+  const svg = svgOf('sc-smooth'), r = rng(21), n = 60, X = i => 60 + i * 14.6, Y = v => 250 - (v - 50) / 60 * 200;
+  const v = []; for (let i = 0; i < n; i++) v.push(85 - (i > 34 ? Math.min(16, (i - 34) * 1.2) : 0) + (r() - .5) * 18 + (i === 12 || i === 47 ? 16 : 0));
+  const lv = ewma(v, .22), now = 40;
+  E('line', { x1: 50, x2: 950, y1: 350, y2: 350, class: 's-line' }, svg);
+  T(svg, 50, 30, 'HRV', 'tm'); T(E('g', { 'data-on': '4-' }, svg), 50, 290, 'residual = reading − level', 'tm');
+  const fut = E('g', { 'data-on': '2' }, svg);
+  E('rect', { x: X(now) + 7, y: 36, width: 950 - X(now) - 7, height: 224, class: 'f-tint', opacity: .85 }, fut);
+  E('line', { x1: X(now) + 7, x2: X(now) + 7, y1: 30, y2: 262, 'stroke-width': 2, class: 's-ink' }, fut);
+  T(fut, X(now) + 12, 50, 'now', 't'); T(fut, X(now) + 12, 70, 'later readings: not known yet', 'tm');
+  v.forEach((y, i) => E('circle', { cx: X(i), cy: Y(y), r: 4.5, class: 'f-series' }, svg));
+  const L = line(svg, v.map((_, i) => X(i)), lv.map(Y), 's-body', { 'data-on': '1-', pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1, style: 'transition:stroke-dashoffset 1.6s ease' });
+  T(E('g', { 'data-on': '1-' }, svg), X(n - 1) + 8, Y(lv[n - 1]) + 5, 'level', 't', { style: 'fill:var(--body);font-weight:700' });
+  const lk = E('g', { 'data-on': '3' }, svg);
+  E('path', { d: 'M60 18 H937 M60 12 v12 M937 12 v12', 'stroke-width': 2, class: 's-wear', fill: 'none' }, lk);
+  T(lk, 500, 12, 'settings fitted on all of this, future included (9 of 10 smoothers)', 'tm', { 'text-anchor': 'middle', style: 'fill:var(--wear)' });
+  const res = E('g', { 'data-on': '4-' }, svg);
+  v.forEach((y, i) => { const d = (y - lv[i]) * 2; E('rect', { x: X(i) - 3, y: Math.min(350, 350 - d), width: 6, height: Math.abs(d), class: 'f-change' }, res); });
+  Scene('sc-smooth', [
+    'Each dot is one <b>HRV reading</b>. Readings jump up and down a lot, even when the body does not change.',
+    'A <b>smoother</b> draws the line it believes is the real level under that noise. Here the level falls in the second half: the kind of slow change that could warn of an exacerbation.',
+    'A fair smoother works from left to right. At each moment it may use only the readings before it. The shaded part is the future: not known yet.',
+    'But 9 of our 10 smoothers first fit their settings (how noisy the signal is, how fast to follow it) on the <b>whole record</b>, future included. So a little of the future leaks in. Test 3 below measures how much.',
+    'The <b>residual</b> is what is left over: reading minus level. A big residual is a sudden jump that the level did not follow.',
+    'Paths 2, 4 and 5 hand the model the level, the residual, or the sudden changes found in them. Paths 4 and 5 use one smoother, gammadglm.'
+  ], k => L.setAttribute('stroke-dashoffset', k >= 1 ? 0 : 1));
+})();
+document.getElementById('smoothers-grid').innerHTML = [
+  ['anrewma', 'A moving average that adapts how fast it follows, and ignores single outliers.'],
+  ['ctimm', 'Runs several small models at once (steady, drifting, jumping) and blends them. Handles uneven gaps in time.'],
+  ['gammadglm', 'A statistical model for values that cannot go below zero. Old readings fade out gradually.'],
+  ['gpssm', 'A Gaussian process: learns how smooth this patient’s signal usually is, then follows it.'],
+  ['hrkf', 'A Kalman filter (predict, then correct) that limits how far one odd reading can pull it.'],
+  ['kim', 'A Kalman filter that switches between a calm state and a disturbed state.'],
+  ['krlst', 'Fits a flexible curve to recent readings and slowly forgets older ones.'],
+  ['logmhw', 'Holt-Winters: level plus trend plus a daily rhythm, worked out on a log scale.'],
+  ['ossa', 'Finds the repeating patterns in a sliding window and keeps only the main ones.'],
+  ['rspf', 'A particle filter: tries thousands of possible levels at once and keeps the likely ones.']
+].map(([n, d]) => '<div class="panel" style="padding:12px;gap:6px"><b class="mono">' + n + '</b><span class="fig-note">' + d + '</span><span class="chip ' + (n === 'anrewma' ? 'ok">uses only the past' : 'todo">settings from the whole record') + '</span></div>').join('');
+
+/* ── 3 · Smoothing: tests 1 and 2 ──────────────────────────── */
+(function () {
+  const svg = svgOf('sc-eval'), r = rng(8), n = 40, X = i => 70 + i * 22, Y = v => 260 - (v - 60) / 40 * 210;
+  const v = []; for (let i = 0; i < n; i++) v.push(80 + 7 * Math.sin(i / 6) + (r() - .5) * 10);
+  const tHide = new Set([...Array(8).keys()].map(i => n - 8 + i)), mHide = new Set(); while (mHide.size < 8) mHide.add(2 + Math.floor(r() * (n - 4)));
+  T(svg, 40, 30, 'one training patient · HRV', 'tm');
+  v.forEach((y, i) => E('circle', { cx: X(i), cy: Y(y), r: 5, class: 'f-series' }, svg));
+  const test = (hide, on, label, lineOn, errOn) => {
+    const g = E('g', { 'data-on': on }, svg), est = ewma(v, .3, hide), errs = [];
+    const lo = Math.min.apply(null, [...hide]), hi = Math.max.apply(null, [...hide]);
+    if (label) { E('rect', { x: X(lo) - 10, y: 40, width: X(hi) - X(lo) + 20, height: 240, rx: 6, class: 'f-tint' }, g); T(g, X(lo) - 6, 58, label, 'tm'); }
+    line(E('g', { 'data-on': lineOn }, g), v.map((_, i) => X(i)), est.map(Y), 's-body', { 'stroke-width': 2.5 });
+    const eg = E('g', { 'data-on': errOn }, g);
+    hide.forEach(i => { E('line', { x1: X(i), x2: X(i), y1: Y(v[i]), y2: Y(est[i]), 'stroke-width': 2.5, class: 's-attack' }, eg); errs.push(Math.abs(est[i] - v[i])); });
+    hide.forEach(i => E('circle', { cx: X(i), cy: Y(v[i]), r: 6, class: 'f-surface', 'stroke-width': 2.5, style: 'stroke:var(--attack)' }, g));
+    return errs;
+  };
+  const e1 = test(tHide, '1-4', 'hidden: the last 20 %', '2-4', '3-4'), e2 = test(mHide, '5-7', '', '5-7', '5-7');
+  const mae = e => e.reduce((a, b) => a + b, 0) / e.length;
+  const box = E('g', { 'data-on': '4' }, svg); E('rect', { x: 70, y: 300, width: 860, height: 70, rx: 10, class: 'f-tint' }, box);
+  T(box, 90, 330, 'misses: ' + e1.map(x => x.toFixed(0)).join(', ') + '  →  average size (MAE) = ' + mae(e1).toFixed(1), 'tn', { style: 'font-size:15px' });
+  T(box, 90, 356, 'lower is better · 0 would be perfect', 'tm');
+  const ref = E('g', { 'data-on': '6' }, svg), med = [...v].sort((a, b) => a - b)[n / 2];
+  E('line', { x1: 60, x2: 950, y1: Y(med), y2: Y(med), 'stroke-width': 2, 'stroke-dasharray': '8 6', class: 's-wear' }, ref);
+  T(ref, 950, Y(med) - 8, 'the patient’s median', 'tm', { 'text-anchor': 'end', style: 'fill:var(--wear)' });
+  T(E('g', { 'data-on': '5-7' }, svg), 90, 330, 'masking: MAE = ' + mae(e2).toFixed(1), 'tn', { style: 'font-size:15px' });
+  const h = {}; D.hold.forEach(x => h[x.signal] = x);
+  Scene('sc-eval', [
+    'How do we judge a smoother? We take <b>training patients only</b>, hide some readings whose real value we know, let the smoother estimate them, and measure how far off it is.',
+    '<b>Test 1 · temporal.</b> Hide the last 20 % of a patient’s readings. The smoother sees only the first 80 %.',
+    'For each hidden reading, the estimate is the smoother’s latest level <b>at or before</b> that time. It may not peek at the hidden values.',
+    'Each red line is one <b>miss</b>: the estimate minus the real value.',
+    '<b>MAE</b> (mean absolute error) is the average size of the misses. We also report RMSE, which punishes big misses more, and bias: does it miss high or low on average?',
+    '<b>Test 2 · masking.</b> Hide a random 20 % instead, so the gaps fall in the middle too, like real watch gaps.',
+    'Every smoother must beat two simple rules: <b>repeat the last reading</b>, and the patient’s <b>median</b>. If it cannot, it adds nothing.',
+    'Scoring: one MAE per patient and test, then the average over patients, so a patient with many readings does not count more. 95 % intervals come from resampling patients.'
+  ]);
+  document.getElementById('eval-note').textContent = 'Heart rate, HRV and temperature are scored separately. Seed 0: heart rate ' + h.HR['patients usable (≥20 readings)'] + ' patients (' + kM(h.HR['held-out portion (20%)']) + ' hidden readings), HRV ' + h.HRV['patients usable (≥20 readings)'] + ' (' + kM(h.HRV['held-out portion (20%)']) + '), temperature ' + h.Temperature['patients usable (≥20 readings)'] + ' (' + kM(h.Temperature['held-out portion (20%)']) + '). A patient needs 20 or more readings of that channel.';
 })();
 
-/* ── 3 · Smoother test ─────────────────────────────────────── */
+/* ── 3 · Smoothing: test 3, lookahead ─────────────────────── */
 (function () {
-  const r = rng(11), mask = new Set(); while (mask.size < 6) mask.add(Math.floor(r() * 30));
-  const P = [['Temporal', 'Hide the last 20 %. Estimate it from the past.', i => i >= 24],
-             ['Masking', 'Hide a random 20 %. Estimate it from the rest.', i => mask.has(i)],
-             ['Lookahead', 'Cut the record. Add 0 h … 30 days of later data. How much does the estimate at the cut still move?', null]];
-  document.getElementById('hold-panels').innerHTML = P.map(([n, d, hid]) => {
-    let s = '<svg viewBox="0 0 300 70">';
-    for (let i = 0; i < 30; i++) { const y = 35 + 12 * Math.sin(i / 4); const h = hid ? hid(i) : i > 15;
-      s += '<circle cx="' + (8 + i * 9.6) + '" cy="' + y + '" r="3.6" class="' + (h ? (hid ? '' : 'f-faint') : 'f-body') + '" ' + (h && hid ? 'fill="none" stroke-width="1.6" style="stroke:var(--attack)"' : '') + ' opacity="' + (!hid && i > 15 ? (1 - (i - 15) / 18).toFixed(2) : 1) + '"/>'; }
-    if (!hid) s += '<line x1="157" x2="157" y1="4" y2="66" stroke-width="2" class="s-ink"/><text x="161" y="12" class="tm">cut</text>';
-    return s + '</svg><div><b>' + n + '</b><p class="fig-note">' + d + '</p></div>';
-  }).map(h => '<div style="display:grid;gap:6px">' + h + '</div>').join('');
-  const h = {}; D.hold.forEach(x => h[x.signal] = x);
-  document.getElementById('hold-note').textContent = 'Seed 0, one score per patient: heart rate ' + h.HR['patients usable (≥20 readings)'] + ' patients (' + kM(h.HR['held-out portion (20%)']) + ' hidden readings), HRV ' + h.HRV['patients usable (≥20 readings)'] + ' (' + kM(h.HRV['held-out portion (20%)']) + '), temperature ' + h.Temperature['patients usable (≥20 readings)'] + ' (' + kM(h.Temperature['held-out portion (20%)']) + '). Every smoother is compared with “last value” and the patient’s median.';
+  const svg = svgOf('sc-look'), r = rng(13), n = 44, X = i => 40 + i * 12, Y = v => 240 - (v - 60) / 40 * 190, cut = 22;
+  const v = []; for (let i = 0; i < n; i++) v.push(80 + 6 * Math.sin(i / 5) + (r() - .5) * 9);
+  const adds = ['0', '1 h', '6 h', '1 d', '3 d', '7 d', '30 d'], dev = [3.2, 2.4, 1.3, .25, .1, .05, 0], ends = [cut, 24, 27, 31, 35, 39, 43];
+  v.forEach((y, i) => E('circle', { cx: X(i), cy: Y(y), r: 4, class: i <= cut ? 'f-series' : 'f-faint' }, svg));
+  E('line', { x1: X(cut) + 6, x2: X(cut) + 6, y1: 40, y2: 262, 'stroke-width': 2, class: 's-ink' }, svg); T(svg, X(cut) + 10, 52, 'cut', 't');
+  const added = E('g', { 'data-on': '2-' }, svg);
+  ends.slice(1).forEach((e, k) => E('rect', { x: X(cut) + 7, y: 270 + k * 6, width: X(e) - X(cut), height: 4, class: 'f-series', opacity: .25 + k * .1 }, added));
+  T(added, X(cut) + 10, 320, 'more later data each run', 'tm');
+  E('circle', { cx: X(cut) + 6, cy: Y(78), r: 8, class: 'f-body', 'data-on': '1-' }, svg);
+  T(E('g', { 'data-on': '1-' }, svg), X(cut) - 6, 300, 'estimate at the cut ↑', 'tm', { 'text-anchor': 'end', style: 'fill:var(--body)' });
+  const px = i => 620 + i * 56, py = d => 240 - d * 50, ch = E('g', { 'data-on': '2-' }, svg);
+  T(ch, 600, 30, 'how far the estimate at the cut moves', 'tm');
+  E('line', { x1: 600, x2: 970, y1: 240, y2: 240, class: 's-line' }, ch);
+  adds.forEach((a, i) => T(ch, px(i), 262, a, 'tm', { 'text-anchor': 'middle', style: 'font-size:12px' }));
+  T(ch, 785, 285, 'later data added', 'tm', { 'text-anchor': 'middle' });
+  line(ch, adds.map((_, i) => px(i)), dev.map(py), 's-series', { 'stroke-width': 2.5 });
+  dev.forEach((d, i) => E('circle', { cx: px(i), cy: py(d), r: 6, class: 'f-series' }, ch));
+  const cz = E('g', { 'data-on': '3-' }, svg);
+  line(cz, adds.map((_, i) => px(i)), adds.map(() => 240), 's-body', { 'stroke-width': 4 });
+  T(cz, 604, 232, 'causal: never moves', 'tm', { style: 'fill:var(--body)' });
+  E('line', { x1: px(3), x2: px(3), y1: 60, y2: 240, 'stroke-width': 2, 'stroke-dasharray': '5 4', class: 's-wear' }, cz);
+  T(cz, px(3) + 6, 74, 'stops moving after 1 day', 'tm', { style: 'fill:var(--wear)' });
+  Scene('sc-look', [
+    '<b>Test 3 · lookahead.</b> Pick a moment: the cut. The level estimated there should depend only on readings before it. Does it?',
+    'Run the smoother on readings up to the cut. Note its estimate at the cut.',
+    'Now add 1 hour of later readings and run again. Then 6 hours, 1 day, 3 days, 7 days, 30 days. If the estimate at the cut moves, the smoother is using the future.',
+    'A truly causal smoother gives the same estimate every time: lookahead 0. In this example the estimate stops moving after about 1 day, so its lookahead is <b>1 day</b>.',
+    'We cut each record at 25 %, 50 % and 75 %. The lookahead is the shortest added time after which the estimate stays within 1 % of a spread. It is reported for every smoother, next to its MAE.'
+  ]);
+})();
+
+/* ── 3 · The paths, number by number ──────────────────────── */
+(function () {
+  const N = COLS.length, P = N_PERSON, W = N_WATCH, oP = P - 8, oW = W - 10;
+  const other = [['other channels · about the person', oP, '--body', 'temperature, walking and sleep, unchanged: ' + oP + ' numbers'],
+                 ['other channels · about the watch', oW, '--wear', 'their gaps and counts: ' + oW]];
+  const cp = (on, n) => ['sudden changes in ' + on + ' (HRV + heart rate)', 2 * n, '--change', '2 signals × ' + n + ' = for each of 5 detectors: how often it fired, how many separate times, its strength and whether it was ready (×4 each) = 50; plus the 4 raw values, noise level ×4, standardised value ×4, jump after a gap ×4, length of that gap ×4, detectors armed ×4, overall strength ×4, any-detector flags 2, readings 1 = 31' + (n > 81 ? '; plus 4 of the ' + on : '')];
+  const sm = ['from the smoother (HRV + heart rate)', 42, '--series', '2 signals × 21 = 4 raw values + 4 smoothed level + 4 residual + 4 “after a long gap” flags + 4 gaps + 1 count'];
+  const PATHS = [
+    { k: '1', name: 'Raw day numbers', p: 1, v: 'raw', what: 'Every channel summarised as in the scenes above. The starting point; nothing else is done.', b: [['about the person', P, '--body', 'the numbers of experiment 2'], ['about the watch', W, '--wear', 'gaps and counts of every channel']] },
+    { k: '2', name: 'Smoothed', p: 2, v: 'smoothed@anrewma', what: 'HRV and heart rate go through one smoother first. The 10 smoothers are tried one at a time; the count is the same for each.', b: [...other, sm] },
+    { k: '3', name: 'Raw + sudden changes', p: 3, v: 'raw+cpd', what: '5 change detectors scan the raw HRV and heart rate for sudden shifts. The model gets how often, how strongly and when they fired.', b: [...other, cp('raw readings', 81)] },
+    { k: '4', name: 'Smoothed + sudden changes', p: 4, v: 'smoothed+cpd', what: 'As path 2, and the detectors scan the smoothed level.', b: [...other, sm, cp('smoothed level', 85)] },
+    { k: '5', name: 'Residual + sudden changes', p: 5, v: 'residual+cpd', what: 'As path 2, and the detectors scan the residual (reading − level).', b: [...other, sm, cp('residual', 85)] },
+    { k: '6', name: 'Forecast surprise + sudden changes', p: 6, v: 'surprise+cpd@chronos', what: 'A frozen AI forecaster predicts each reading from earlier ones only. Surprise = real − predicted. The detectors scan the surprise.', b: [...other, ['from the forecaster (HRV + heart rate)', 50, '--series', '2 signals × 25 = 4 raw values + 4 predicted + 4 surprise + 4 tail (how unusual, 0–1) + 4 “after a long gap” flags + 4 gaps + 1 count'], cp('surprise', 85)] },
+    { k: '7a', name: 'AI summary · MOMENT', p: 7, v: 'embed@moment', what: 'A frozen AI model reads the whole 7-day window and turns it into a list of numbers (an embedding). It is added to the raw day numbers.', b: [['about the person', P, '--body', 'as path 1'], ['about the watch', W, '--wear', 'as path 1'], ['AI summary (HRV + heart rate)', 1536, '--series', '2 signals × 768 numbers from MOMENT', true]] },
+    { k: '7b', name: 'AI summary · Mantis', p: 7, v: 'embed@mantis', what: 'As 7a, with the smaller Mantis model.', b: [['about the person', P, '--body', 'as path 1'], ['about the watch', W, '--wear', 'as path 1'], ['AI summary (HRV + heart rate)', 1024, '--series', '2 signals × 512 numbers from Mantis', true]] },
+    { k: '8', name: 'Mantis reads the series', p: 8, v: 'mantis input', what: 'Mantis, a small AI model, is trained to read HRV, heart rate and temperature through the day and give the probability itself.', b: [['about the person', 12, '--body', '3 channels × 4'], ['about the watch', 15, '--wear', '3 channels × 5'], ['the readings, 55 slots a day', 165, '--change', '3 channels × 55 time slots (about 26 minutes each)']] },
+    { k: '9', name: 'Hour by hour + own normal', p: 9, v: 'shape', what: 'Adds the day hour by hour, the day’s pattern, and everything again as a difference from the patient’s own previous 28 days.', b: [['about the person', P, '--body', 'as path 1'], ['about the watch', W, '--wear', 'as path 1'], ['hour by hour', 192, '--change', '8 channels × 24 hours'], ['the day’s pattern', 12, '--series', 'heart rate and HRV asleep, at rest, walking, at night, by day (5 + 5), plus 2 differences'], ['compared with own normal', 192 + P + 12, '--body-soft', '192 hourly + ' + P + ' person numbers + 12 pattern numbers, each minus the patient’s previous 28 days']] },
+    { k: '10', name: 'Every 5-minute reading', p: 10, v: 'series', only7: true, what: 'No summaries: the readings themselves, every 5 minutes for 7 days, read directly by time-series models.', b: [['about the person', 21 * 7, '--body', '5 channels’ person numbers (21) × 7 days'], ['about the watch', 25 * 7, '--wear', '5 channels × 5 × 7 days'], ['compared with own normal', 21 * 7, '--body-soft', '21 × 7 days'], ['the readings, every 5 minutes', 10080, '--change', '5 channels × 288 slots a day × 7 days'], ['the same, compared with own normal', 10080, '--body-soft', '5 × 288 × 7']] }];
+  const st = { k: '1', days: 7 }, svg = document.getElementById('px-svg');
+  document.getElementById('px-path').innerHTML = PATHS.map(p => '<button aria-pressed="' + (p.k === '1') + '" data-v="' + p.k + '">' + p.k + '</button>').join('');
+  const seg = id => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); st[id === 'px-path' ? 'k' : 'days'] = id === 'px-path' ? b.dataset.v : +b.dataset.v; draw(); });
+  seg('px-path'); seg('px-days');
+  function draw() {
+    const p = PATHS.filter(x => x.k === st.k)[0], days = p.only7 ? 7 : st.days;
+    const blocks = p.b.map(b => ({ name: b[0], n1: b[1], c: b[2], how: b[3], n: p.only7 || b[4] ? b[1] : b[1] * days, fixed: b[4] }));
+    const total = blocks.reduce((a, b) => a + b.n, 0), real = D.paths.filter(x => x.path === p.p && x.variant === p.v && x.days === days)[0];
+    if (real && real.n !== total) console.warn('path ' + p.k + ': breakdown ' + total + ' vs table ' + real.n);
+    const per = total > 2200 ? 10 : 1, cols = 70, sq = 10; let i = 0;
+    const cells = blocks.map(b => Math.max(1, Math.round(b.n / per))), rows = Math.ceil(cells.reduce((a, b) => a + b, 0) / cols);
+    svg.setAttribute('viewBox', '0 0 700 ' + Math.max(40, rows * sq));
+    svg.innerHTML = '';
+    blocks.forEach((b, bi) => { for (let j = 0; j < cells[bi]; j++, i++) { const e = E('rect', { x: (i % cols) * sq, y: Math.floor(i / cols) * sq, width: sq - 2, height: sq - 2, rx: 1.5, style: 'fill:var(' + b.c + ');opacity:0;transition:opacity .35s ' + (reduce ? 0 : Math.min(1.4, i * .0007)).toFixed(3) + 's' }, svg); tip(e, b.name); } });
+    requestAnimationFrame(() => requestAnimationFrame(() => svg.querySelectorAll('rect').forEach(e => e.style.opacity = 1)));
+    document.getElementById('px-cap').innerHTML = '<b>Path ' + p.k + ' · ' + p.name + '.</b> ' + p.what;
+    document.getElementById('px-list').innerHTML = blocks.map(b => '<div class="pxrow"><i class="kind" style="background:var(' + b.c + ')"></i><div><b>' + b.name + '</b><span class="fig-note">' + b.how + '</span></div><span class="num">' + fmt(b.n) + (b.n !== b.n1 ? '<br><small class="muted" style="font-weight:400">' + b.n1 + ' a day × 7</small>' : '') + '</span></div>').join('') +
+      '<div class="pxrow pxtot"><span></span><b>' + (days === 1 ? 'one day' : '7-day window') + '</b><span class="num">' + fmt(total) + '</span></div>';
+    document.getElementById('px-note').textContent = (per > 1 ? 'One square = 10 numbers. ' : 'One square = one number. ') +
+      (p.only7 ? 'Path 10 always uses the 7-day window.' : days === 7 ? 'With the 7-day window, each day’s numbers appear 7 times: day D and the 6 days before.' + (blocks.some(b => b.fixed) ? ' The AI summary is not repeated: it already covers the 7 days.' : '') : 'Day D alone.');
+  }
+  draw();
 })();
 
 /* ── 4 · Count of settings ─────────────────────────────────── */
@@ -638,7 +806,7 @@ const RUNGS = [
     adds: 'Only the ' + LAD.wear + ' numbers about the watch: how many readings, and the gaps between them. No heart rate, no temperature, nothing about the person.',
     q: 'How much can be predicted from watch use alone? Patients who had exacerbations wore the watch longer (hours a day: adults ' + CMPW('Adults') + ', children ' + CMPW('Children') + '). A model could learn “wears the watch a lot” instead of “is getting sick”. This experiment measures that shortcut, so the others have a fair bar to beat.' },
   { r: 1, name: 'The person’s daily numbers', n: LAD.body, models: 'logreg · xgboost', code: ['ok', 'ready: path 1 without watch numbers'],
-    adds: 'The ' + LAD.body + ' numbers about the person: average, spread, lowest and highest of heart rate, HRV, temperature and steps; minutes and times asleep, walking and in each sleep stage.',
+    adds: 'The ' + LAD.body + ' numbers about the person: average, spread, lowest and highest of heart rate, HRV and temperature; steps per walking minute, minutes walking, separate walks and total steps; minutes and times asleep and in each sleep stage.',
     q: 'Does a simple daily summary of the person predict anything at all?' },
   { r: 2, name: '+ compared with own normal', n: LAD.baseline, models: 'logreg · xgboost', code: ['ok', 'ready: --baseline 28'],
     adds: 'The same ' + LAD.body + ' numbers, plus each one as a difference from the same patient’s previous 28 days. Example: average heart rate 88 today, usually 80, gives +8.',
@@ -668,8 +836,8 @@ const NEW = RUNGS.length * 2 + 1;
   const glyph = r => {
     if (r === 4) { let d = 'M0 20'; for (let i = 1; i <= 60; i++) d += ' L' + i * 3.3 + ' ' + (20 + 10 * Math.sin(i / 2.2) * Math.cos(i / 7)).toFixed(1); return '<svg viewBox="0 0 200 40"><path d="' + d + '" fill="none" stroke-width="2" class="s-body"/></svg>'; }
     if (r === 3) { let s = ''; for (let i = 0; i < 24; i++) { const h = 8 + 22 * Math.abs(Math.sin(i / 4)); s += '<rect x="' + i * 8 + '" y="' + (36 - h) + '" width="6" height="' + h + '" class="f-body"/>'; } return '<svg viewBox="0 0 200 40">' + s + '</svg>'; }
-    const n = r === 0 ? 45 : r === 1 ? 26 : 52; let s = '';
-    for (let i = 0; i < n; i++) s += '<rect x="' + (i % 26) * 7.6 + '" y="' + Math.floor(i / 26) * 14 + '" width="6" height="12" rx="1" class="' + (r === 0 ? 'f-wear' : r === 2 && i >= 26 ? 'f-soft' : 'f-body') + '"/>';
+    const n = r === 0 ? LAD.wear : r === 1 ? LAD.body : LAD.baseline; let s = '';
+    for (let i = 0; i < n; i++) s += '<rect x="' + (i % 27) * 7.4 + '" y="' + Math.floor(i / 27) * 14 + '" width="6" height="12" rx="1" class="' + (r === 0 ? 'f-wear' : r === 2 && i >= LAD.body ? 'f-soft' : 'f-body') + '"/>';
     return '<svg viewBox="0 0 200 40">' + s + '</svg>';
   };
   lad.innerHTML = RUNGS.map(g => '<button class="rung" aria-pressed="' + (g.r === 1) + '" data-r="' + g.r + '"><span class="r">experiment ' + (g.r + 1) + '</span><b>' + g.name + '</b>' + glyph(g.r) +

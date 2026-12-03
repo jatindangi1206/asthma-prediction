@@ -220,9 +220,11 @@ PATH_SIGNALS = ("hrv", "hr")
 # EVERY MODEL GETS EVERY VARIABLE. The question is never "can HRV alone predict this" —
 # it is "can these measurements predict this". So join reads all of them by default and
 # a path only decides what happens to the SMOOTHABLE ones; the rest always ride along
-# raw. spo2 is left out because it has 21 readings in the whole cohort.
+# raw. spo2 is left out because it has 21 readings in the whole cohort. steps_active is
+# left out because the steps file already marks every walking minute: join turns steps
+# into one walking block (minutes, walks, total steps, steps per minute).
 DEFAULT_JOIN_CHANNELS = ("hrv", "hr", "temp", "steps", "sleep_active",
-                         "steps_active", "deep_sleep", "light_sleep", "almost_awake")
+                         "deep_sleep", "light_sleep", "almost_awake")
 
 # How a channel becomes a day feature.
 #   level     mean / SD / min / max — a reading is a measurement of a level

@@ -154,6 +154,18 @@ def _check_nested_split() -> None:
           "holdout masks 20 %; lookahead 0 h for locf, beyond 30 days for a whole-record median")
 
 
+def _check_walking() -> None:
+    """Steps become one walking block: minutes, separate walks, total steps."""
+    from wearable.steps.join import _day_features
+    times = [*pd.date_range("2026-01-01 08:00", periods=8, freq="min"), pd.Timestamp("2026-01-02 08:00")]
+    t = pd.DataFrame({"p_id": "a", "createdTime": times, "minute_diff": 1.0,
+                      "steps": [10, 12, np.nan, 20, 20, 20, np.nan, np.nan, np.nan]})
+    d = _day_features(t, "raw_steps").set_index("date")
+    assert d["raw_steps_walking_minutes"].tolist() == [5, 0], d["raw_steps_walking_minutes"]
+    assert d["raw_steps_walks"].tolist() == [2, 0] and d["raw_steps_steps_total"].iloc[0] == 82
+    print("  ok  walking: minutes, walks and total steps; a day without walking counts 0")
+
+
 def _check_series() -> None:
     """Own-baseline deviations are causal; the gap counter of the series models is right."""
     from wearable.models._series import since_last
@@ -931,6 +943,7 @@ def run() -> None:
     _check_gap_fill()
     _check_split()
     _check_nested_split()
+    _check_walking()
     _check_series()
     _check_cleaning()
     _check_store()

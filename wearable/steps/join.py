@@ -128,6 +128,17 @@ def _day_features(table: pd.DataFrame, prefix: str,
         agg = t.groupby(_ID)[plain].agg(["mean", "std", "min", "max"])
         agg.columns = [f"{prefix}_{c}_{s}" for c, s in agg.columns]
         out.append(agg)
+    if "steps" in plain:
+        # Walking: a steps row has a value only in a walking minute, so the steps file is
+        # also the walking record. A walk is a run of consecutive walking minutes.
+        w = t.sort_values(["p_id", "createdTime"]).reset_index(drop=True)
+        on = w["steps"].notna()
+        same = (w["createdTime"].diff() == pd.Timedelta(minutes=1)) & w["date"].eq(w["date"].shift()) \
+            & w["p_id"].eq(w["p_id"].shift())
+        g = w.assign(start=on & ~(on.shift(fill_value=False) & same)).groupby(_ID)
+        out.append(pd.DataFrame({f"{prefix}_steps_total": g["steps"].sum(),
+                                 f"{prefix}_walking_minutes": g["steps"].count(),
+                                 f"{prefix}_walks": g["start"].sum()}))
     if durations:
         g = t.groupby(_ID)[durations]
         tot = g.sum(min_count=1)
@@ -481,7 +492,7 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
     if baseline:
         params = {**params, "baseline": int(baseline)}
     inputs = [a.ref for a in artifacts]
-    code_hash = "join4" + ("-cpd_candidate_1" if any(a.manifest.get("cpd_schema") for a in artifacts) else "")
+    code_hash = "join5" + ("-cpd_candidate_1" if any(a.manifest.get("cpd_schema") for a in artifacts) else "")
 
     if not force:
         hit = store.find(STEP, name, params, inputs, code_hash)
