@@ -459,7 +459,8 @@ function Scene(id, caps, hook) {
   E('rect', { x: 32, y: 258, width: 936, height: 40, rx: 6, class: 'f-tint' }, Z);
   const segs = E('g', { 'data-on': '3-' }, svg);
   [[0, 210], [480, 660], [780, 906]].forEach(([a, b]) => E('rect', { x: X(a), y: 258, width: X(b) - X(a), height: 40, class: 'f-body' }, segs));
-  [0, 6, 12, 18, 24].forEach(h => T(Z, X(h * 60), 318, String(h).padStart(2, '0') + ':00', 'tm', { 'text-anchor': 'middle' }));
+  for (let h = 0; h <= 24; h++) E('line', { x1: X(h * 60), x2: X(h * 60), y1: 298, y2: h % 6 ? 303 : 308, class: 's-faint' }, Z);
+  for (let h = 0; h < 24; h++) T(Z, X(h * 60 + 30), 320, String(h).padStart(2, '0'), 'tn', { 'text-anchor': 'middle', style: 'font-size:10px;fill:var(--muted)' });
   T(segs, 500, 248, worn + ' of 1,440 minutes with valid heart rate', 'tn', { 'text-anchor': 'middle' });
   const tot = E('g', { 'data-on': '4' }, svg);
   for (let i = 0; i < 100; i++) E('rect', { x: 32 + (i % 50) * 18.72, y: 344 + Math.floor(i / 50) * 20, width: 16, height: 16, rx: 2, class: i < Math.round(V.wear_pct) ? 'f-body' : 'f-tint' }, tot);
@@ -483,7 +484,7 @@ function Scene(id, caps, hook) {
   for (let m = 0; m < N; m++) {
     const g = E('g', { class: 'mv' }, svg); cols.push(g); const x = x0 + m * cw;
     E('rect', { x: x + 1, y: 44, width: cw - 2, height: 236, rx: 3, class: 'f-tint', 'data-on': '1-' }, g);
-    T(g, x + cw / 2, 30, m % 5 === 0 ? String(m) : '', 'tm', { 'text-anchor': 'middle' });
+    T(g, x + cw / 2, 30, String(m), 'tn', { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' });
     if (hr[m] != null) { const t = T(g, x + cw / 2, 75, hr[m], 'tn', { 'text-anchor': 'middle' }); if (m === 8) t.dataset.bad = 1; }
     if (m < 20) E('rect', { x: x + 2, y: 238, width: cw - 4, height: 22, class: (m < 10 ? 'f-faint' : 'f-series'), 'data-on': '1-', 'data-bad': m < 10 ? 1 : '' }, g);
     if (m === 3 || m === 17) { E('circle', { cx: x + cw / 2, cy: 130, r: 9, class: 'f-body' }, g); T(g, x + cw / 2, 158, m === 3 ? '88' : '73', 'tn', { 'text-anchor': 'middle' }); }
@@ -620,19 +621,28 @@ const N_PERSON = COLS.filter(c => !c.wear).length, N_WATCH = COLS.filter(c => c.
     const g = E('g', { 'data-on': on }, svg), y = v => y0 + 100 - (v - 60) / 45 * 100;
     T(g, 70, y0 - 8, name, 't', { style: 'font-weight:700' }); T(g, 640, y0 - 8, when, 'tm', { 'text-anchor': 'end', style: 'fill:var(--attack)' });
     E('path', { d: 'M' + vals.map((v, i) => X(i) + ' ' + y(v)).join(' L'), fill: 'none', 'stroke-width': 2, class: 's-body' }, g);
-    [0, 6, 12, 18, 24].forEach(h => T(g, X(h * 6), y0 + 120, String(h).padStart(2, '0'), 'tm', { 'text-anchor': 'middle' }));
-    const c = E('g', {}, g); E('rect', { x: 700, y: y0, width: 285, height: 104, rx: 10, class: 'f-tint' }, c);
+    for (let h = 0; h <= 24; h++) E('line', { x1: X(h * 6), x2: X(h * 6), y1: y0 + 101, y2: y0 + (h % 6 ? 105 : 109), class: 's-faint' }, g);
+    for (let h = 0; h < 24; h++) T(g, X(h * 6 + 3), y0 + 122, String(h).padStart(2, '0'), 'tn', { 'text-anchor': 'middle', style: 'font-size:10px;fill:var(--muted)' });
+    const c = E('g', { 'data-on': '0-2' }, g); E('rect', { x: 700, y: y0, width: 285, height: 104, rx: 10, class: 'f-tint' }, c);
     [['mean', S.mean.toFixed(1)], ['SD', S.sd.toFixed(1)], ['min', S.min], ['max', S.max]].forEach(([k, v], j) => { T(c, 718 + j * 68, y0 + 40, k, 'tm'); T(c, 718 + j * 68, y0 + 72, v, 'tb'); });
-    const hb = E('g', { 'data-on': '2' }, g);
-    for (let h = 0; h < 24; h++) { const m = vals.slice(h * 6, h * 6 + 6).reduce((a, b) => a + b, 0) / 6, hh = (m - 65) / 35 * 40;
-      E('rect', { x: X(h * 6) + 1, y: y0 + 100 - hh, width: 560 / 24 - 3, height: hh, class: 'f-soft' }, hb); }
+    const hb = E('g', { 'data-on': '2-' }, g), hv = E('g', { 'data-on': '3' }, g);
+    E('rect', { x: 700, y: y0, width: 285, height: 104, rx: 10, class: 'f-tint' }, hv);
+    T(hv, 712, y0 + 20, '24 hourly averages', 'tm', { style: 'font-size:12px' });
+    for (let h = 0; h < 24; h++) { const m = vals.slice(h * 6, h * 6 + 6).reduce((a, b) => a + b, 0) / 6, hh = (m - 65) / 35 * 60;
+      if (h) E('line', { x1: X(h * 6), x2: X(h * 6), y1: y0, y2: y0 + 100, class: 's-line' }, hb);
+      E('rect', { x: X(h * 6) + 2, y: y0 + 100 - hh, width: 560 / 24 - 4, height: hh, rx: 2, class: 'f-soft' }, hb);
+      const cx = 712 + (h % 12) * 22.5, cy = y0 + 30 + Math.floor(h / 12) * 34;
+      tip(E('rect', { x: cx, y: cy, width: 20, height: 28, rx: 3, class: 'f-body', opacity: Math.max(.12, Math.min(1, (m - 68) / 24)).toFixed(2) }, hv), String(h).padStart(2, '0') + ':00 · ' + m.toFixed(0));
+      T(hv, cx + 10, cy + 18, Math.round(m), 'tn', { 'text-anchor': 'middle', style: 'font-size:9px' }); }
   };
   panel(A, 40, 'Day A', 'rise in the afternoon', '0-'); panel(B, 220, 'Day B', 'rise at night', '1-');
-  T(E('g', { 'data-on': '1-' }, svg), 842, 186, '=', 'big', { 'text-anchor': 'middle' });
+  T(E('g', { 'data-on': '1-2' }, svg), 842, 186, '=', 'big', { 'text-anchor': 'middle' });
+  T(E('g', { 'data-on': '3' }, svg), 842, 186, '≠', 'big', { 'text-anchor': 'middle', style: 'fill:var(--attack)' });
   Scene('sc-same', [
     'Day A: heart rate rises in the afternoon. Its summary is 4 numbers.',
     'Day B: the same rise, at night. <b>The 4 numbers are identical.</b> A day summary cannot tell these days apart.',
-    'An hour-by-hour pattern keeps the timing (experiment 4). Every 5-minute reading keeps all of it (experiment 5).'
+    'Now cut each day into its <b>24 hours</b> (the grey lines) and take each hour’s average: one bar per hour.',
+    'That gives <b>24 numbers a day instead of 4</b>, and now the two days differ: the rise sits at 14–17 h in one and 02–05 h in the other. This is the hour-by-hour pattern of experiment 4. Every 5-minute reading (experiment 5) keeps even more.'
   ]);
 })();
 
