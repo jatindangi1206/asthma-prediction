@@ -15,8 +15,8 @@ set -eu
 cd "$(dirname "$0")/.."
 export WEARABLE_DATA=data/aiims PYTHONNOUSERSITE=1 OMP_NUM_THREADS=3
 PY=.venv/bin/python
-# the protocol page, refilled from the numbers (needs the original page as its template)
-fill() { [ ! -f "$WEARABLE_DATA/reports/report_template.html" ] || $PY scripts/fill_report.py; }
+# the report page, rebuilt from the numbers
+fill() { $PY scripts/build_report.py; }
 stage=${1:-}; [ $# -gt 0 ] && shift
 case "$stage" in
   prepare)

@@ -1,0 +1,816 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Asthma Prediction Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; every idea is a "scene" — one big drawing, one caption, step controls.
+   Colour has three jobs only: body (teal), wearing (amber), exacerbation (red). */
+:root {
+  --bg: #F7F8FA; --surface: #FFFFFF; --ink: #12161B; --muted: #5D6672; --faint: #9AA3AD;
+  --line: #E2E6EB; --tint: #EDF0F4;
+  --body: #0086A8; --body-soft: #A9D8E6; --wear: #B97300; --attack: #D12F55;
+  --series: #3A4350; --change: #8C96A1;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --text: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101317; --surface: #171B20; --ink: #EDF0F3; --muted: #A0A9B3; --faint: #6B747E;
+  --line: #2A3038; --tint: #1E242B;
+  --body: #22A2BA; --body-soft: #1F5A69; --wear: #C98419; --attack: #E8566F;
+  --series: #C9D1DA; --change: #76808B; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #101317; --surface: #171B20; --ink: #EDF0F3; --muted: #A0A9B3; --faint: #6B747E;
+  --line: #2A3038; --tint: #1E242B;
+  --body: #22A2BA; --body-soft: #1F5A69; --wear: #C98419; --attack: #E8566F;
+  --series: #C9D1DA; --change: #76808B; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--text); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1060px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.2rem, 6vw, 4rem); font-weight: 800; line-height: 1.02; }
+h2 { font-size: clamp(1.6rem, 3.6vw, 2.4rem); font-weight: 800; line-height: 1.1; }
+h3 { font-size: 1.2rem; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+.muted { color: var(--muted); }
+.mono, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font: 500 .78rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+b.c-body, .c-body { color: var(--body); } .c-wear { color: var(--wear); } .c-attack { color: var(--attack); }
+
+header.top { padding-block: 56px 28px; display: grid; gap: 22px; }
+.status { display: inline-flex; gap: 8px; align-items: center; font: 500 .8rem var(--mono); color: var(--muted); }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--wear); display: inline-block; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.kpi { border-top: 3px solid var(--ink); padding-top: 10px; }
+.kpi b { display: block; font: 800 clamp(1.7rem, 4vw, 2.6rem)/1 var(--display); }
+.kpi span { font-size: .85rem; color: var(--muted); }
+.kpi.attack { border-color: var(--attack); }
+@media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+nav.toc { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+nav.toc .wrap { display: flex; gap: 4px; overflow-x: auto; padding-block: 8px; }
+nav.toc a { flex: none; color: var(--muted); text-decoration: none; font: 500 .85rem var(--text); padding: 6px 10px; border-radius: 6px; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--ink); background: var(--tint); }
+nav.toc a span { font-family: var(--mono); color: var(--faint); margin-right: 6px; }
+
+section { padding-block: 64px 24px; display: grid; gap: 28px; scroll-margin-top: 50px; }
+section > header { display: grid; gap: 10px; }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.proposal { display: inline-block; font: 600 .75rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--wear); border: 1.5px solid var(--wear); border-radius: 4px; padding: 2px 8px; }
+
+figure { margin: 0; display: grid; gap: 12px; min-width: 0; }
+figure > h3 { font-size: 1.05rem; }
+.fig-note { font-size: .88rem; color: var(--muted); }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+.scroll { overflow-x: auto; }
+.scroll > svg { min-width: 620px; }
+
+.scene { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+.scene figcaption { display: grid; gap: 12px; }
+.cap { font: 600 clamp(1.05rem, 2.2vw, 1.3rem)/1.35 var(--display); min-height: 2.7em; max-width: none; }
+.ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ctl button, .seg button { font: 500 .85rem var(--text); color: var(--ink); background: var(--tint); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.ctl button:hover, .seg button:hover { border-color: var(--faint); }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--body); outline-offset: 2px; }
+.ctl .dots { display: flex; gap: 6px; }
+.ctl .dot { width: 12px; height: 12px; padding: 0; border-radius: 50%; background: var(--line); border: 0; }
+.ctl .dot.cur { background: var(--ink); }
+.ctl .n { font: .8rem var(--mono); color: var(--muted); margin-left: auto; }
+.seg { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* svg text and marks — every colour from a token */
+.t { fill: var(--ink); font: 500 15px var(--text); }
+.tm { fill: var(--muted); font: 400 13px var(--text); }
+.tb { fill: var(--ink); font: 800 22px var(--display); }
+.tn { fill: var(--ink); font: 500 13px var(--mono); }
+.big { fill: var(--ink); font: 800 40px var(--display); }
+.f-body { fill: var(--body); } .f-soft { fill: var(--body-soft); } .f-wear { fill: var(--wear); } .f-attack { fill: var(--attack); }
+.f-ink { fill: var(--ink); } .f-muted { fill: var(--muted); } .f-faint { fill: var(--faint); } .f-line { fill: var(--line); } .f-tint { fill: var(--tint); }
+.f-series { fill: var(--series); } .f-change { fill: var(--change); } .f-surface { fill: var(--surface); }
+.s-ink { stroke: var(--ink); } .s-muted { stroke: var(--muted); } .s-line { stroke: var(--line); } .s-body { stroke: var(--body); }
+.s-wear { stroke: var(--wear); } .s-attack { stroke: var(--attack); } .s-faint { stroke: var(--faint); }
+[data-on] { transition: opacity .6s ease; }
+.off { opacity: 0 !important; pointer-events: none; }
+.mv { transition: transform .9s cubic-bezier(.65, 0, .25, 1), opacity .6s ease, fill .5s ease; }
+.dim { opacity: .18; transition: opacity .6s ease; }
+@media (prefers-reduced-motion: reduce) { [data-on], .mv, .dim { transition: none !important; } }
+
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 10px; min-width: 0; align-content: start; }
+
+/* the ladder */
+.ladder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.rung { text-align: left; cursor: pointer; font: inherit; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 6px; align-content: start; }
+.rung[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.rung .r { font: 500 .75rem var(--mono); color: var(--muted); }
+.rung b { font: 700 1.02rem/1.2 var(--display); }
+.rung .count { font: 800 1.5rem/1 var(--display); }
+.rung .count small { font: 400 .75rem var(--text); color: var(--muted); }
+.rung svg { height: 34px; width: 100%; }
+.ladder .rung:nth-child(1) { min-height: 170px; } .ladder .rung:nth-child(2) { min-height: 190px; } .ladder .rung:nth-child(3) { min-height: 210px; } .ladder .rung:nth-child(4) { min-height: 230px; } .ladder .rung:nth-child(5) { min-height: 250px; }
+@media (max-width: 760px) { .ladder { grid-template-columns: minmax(0, 1fr); } .ladder .rung:nth-child(n) { min-height: 0; } }
+.detail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.detail div { display: grid; gap: 4px; align-content: start; }
+@media (max-width: 760px) { .detail { grid-template-columns: minmax(0, 1fr); } }
+.chip { display: inline-block; font: 500 .75rem var(--mono); padding: 2px 8px; border-radius: 99px; background: var(--tint); color: var(--muted); }
+.chip.ok { color: var(--body); } .chip.todo { color: var(--wear); }
+
+.swap { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 1.5rem minmax(0, 1fr); gap: 10px 14px; align-items: baseline; }
+.swap > .k { font-weight: 600; }
+.swap > .old { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
+.swap > .arrow { color: var(--faint); }
+.swap > .new { font-weight: 500; }
+.swap hr { grid-column: 1 / -1; border: 0; border-top: 1px solid var(--line); margin: 0; }
+@media (max-width: 640px) { .swap { grid-template-columns: minmax(0, 1fr); gap: 2px; } .swap > .arrow { display: none; } .swap > .k { margin-top: 10px; } }
+
+.cm { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px; max-width: 520px; }
+.cm div { padding: 14px; border-radius: 10px; background: var(--tint); display: grid; gap: 2px; }
+.cm .h { background: none; padding: 4px; font: 500 .8rem var(--mono); color: var(--muted); align-content: end; }
+.cm b { font: 800 1.4rem var(--display); }
+.cm .tp { background: var(--attack); color: var(--surface); } .cm .tp span { color: var(--surface); }
+.cm span { font-size: .82rem; color: var(--muted); }
+
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 .75rem var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+td.num, th.num { text-align: right; }
+.tbl { overflow-x: auto; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+details summary { cursor: pointer; font: 700 1.05rem var(--display); }
+details[open] summary { margin-bottom: 12px; }
+.kind { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .85rem; color: var(--muted); }
+.paths { display: grid; gap: 8px; }
+.prow { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; align-items: center; }
+.prow .lbl { font-size: .9rem; } .prow .lbl small { color: var(--muted); }
+.track { position: relative; height: 22px; }
+.track .bar { position: absolute; inset: 0 auto 0 0; background: var(--series); border-radius: 3px; transition: width .8s cubic-bezier(.65, 0, .25, 1); }
+.track .val { position: absolute; top: 1px; font: 500 .8rem var(--mono); color: var(--ink); white-space: nowrap; transition: left .8s cubic-bezier(.65, 0, .25, 1); }
+.mix { display: flex; height: 22px; gap: 2px; border-radius: 3px; overflow: hidden; }
+.mix i { display: block; min-width: 2px; transition: flex-grow .8s ease; }
+@media (max-width: 760px) { .prow { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.empty { border: 2px dashed var(--line); border-radius: 14px; padding: 28px; display: grid; gap: 14px; }
+footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
+</style>
+
+<header class="top wrap">
+  <div class="status"><i></i>Plan stage · nothing trained yet · watch data to <span id="thru"></span></div>
+  <h1>Asthma Prediction Report</h1>
+  <p class="lede">Smartwatch heart rate, HRV, temperature, steps and sleep, turned into an early warning of asthma exacerbations. AIIMS adults and children, one combined model.</p>
+  <div class="kpis">
+    <div class="kpi"><b data-n="cohort.all.patients"></b><span>patients</span></div>
+    <div class="kpi"><b data-n="cohort.all.valid_hr"></b><span>with valid heart rate</span></div>
+    <div class="kpi attack"><b data-n="cohort.all.episodes"></b><span>exacerbation episodes</span></div>
+    <div class="kpi attack"><b data-n="cohort.all.episode_days"></b><span>exacerbation days</span></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections"><div class="wrap">
+  <a href="#objective"><span>1</span>Objective</a><a href="#data"><span>2</span>Data</a><a href="#pipeline"><span>3</span>Pipeline</a>
+  <a href="#design"><span>4</span>Design</a><a href="#evaluation"><span>5</span>Evaluation</a><a href="#results"><span>6</span>Results</a><a href="#appendix"><span>7</span>Appendix</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- 1 ─────────────────────────────────────────────────────────── -->
+<section id="objective">
+  <header><span class="eyebrow">1 · Objective</span><h2>Two questions about each patient-day</h2></header>
+  <figure class="scene" id="fig-q">
+    <div class="ctl">
+      <div class="seg" id="q-task"><button aria-pressed="true" data-v="detection">Detection</button><button aria-pressed="false" data-v="onset">Onset</button></div>
+      <label class="mono" for="q-days" style="font-size:.85rem">input days <b id="q-dv">7</b></label>
+      <input id="q-days" type="range" min="1" max="7" value="7" style="width:140px">
+      <div class="seg" id="q-h" hidden><button aria-pressed="false" data-v="1">tomorrow</button><button aria-pressed="false" data-v="2">2 days</button><button aria-pressed="true" data-v="3">3 days</button></div>
+    </div>
+    <div class="scroll"><svg id="q-svg" viewBox="0 0 1000 250" role="img" aria-label="Day tiles: the input days and the day the model is asked about"></svg></div>
+    <figcaption><p class="cap" id="q-cap"></p><p class="fig-note" id="q-note"></p></figcaption>
+  </figure>
+</section>
+
+<!-- 2 ─────────────────────────────────────────────────────────── -->
+<section id="data">
+  <header><span class="eyebrow">2 · Data</span><h2>209 patients. The watch is off most of the time.</h2></header>
+  <div class="grid2">
+    <figure class="panel" id="fig-cohort"><h3>Who is in the study</h3><svg viewBox="0 0 500 250" role="img" aria-label="One square per patient, adults and children; red squares had an exacerbation"></svg>
+      <p class="fig-note">One square = one patient. <b class="c-attack">Red</b> = at least one exacerbation episode in the sheet.</p></figure>
+    <figure class="panel" id="fig-rec"><h3>What the watch sent</h3><svg viewBox="0 0 500 250" role="img" aria-label="Records per channel, log scale"></svg>
+      <p class="fig-note">Records per channel, log scale. SpO2 is too sparse to use: <span id="spo2-note"></span></p></figure>
+  </div>
+  <div class="grid2">
+    <figure class="panel" id="fig-wear"><h3>How much of the time it was worn</h3><svg viewBox="0 0 500 230" role="img" aria-label="Share of follow-up time with valid heart rate"></svg></figure>
+    <figure class="panel" id="fig-trap"><h3>The wearing trap</h3><svg viewBox="0 0 500 230" role="img" aria-label="Patients with exacerbations wore the watch longer"></svg>
+      <p class="fig-note" id="trap-note"></p></figure>
+  </div>
+</section>
+
+<!-- 3 ─────────────────────────────────────────────────────────── -->
+<section id="pipeline">
+  <header><span class="eyebrow">3 · Processing pipeline</span><h2>From minutes of readings to one row of numbers</h2>
+    <p class="lede">A model cannot read a watch file. It reads a table: one row per patient-day, one number per column. These three scenes show how that row is made.</p></header>
+
+  <figure class="scene" id="sc-clean">
+    <div class="scroll"><svg viewBox="0 0 1000 330" role="img" aria-label="Cleaning: one row per minute, limits, and no heart rate means no minute"></svg></div>
+    <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
+  </figure>
+
+  <figure class="scene" id="sc-day">
+    <div class="scroll"><svg viewBox="0 0 1000 500" role="img" aria-label="One day of readings becomes 71 numbers, and 7 days become 497"></svg></div>
+    <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div>
+    <p class="fig-note">The day is an illustration, made to look like a typical recorded day. The counts (71, 497) come from the code: <span class="mono">wearable/steps/join.py</span>, measured on real join tables. Hover a square to see its column. The full list is in the Appendix.</p></figcaption>
+  </figure>
+
+  <figure class="scene" id="sc-same">
+    <div class="scroll"><svg viewBox="0 0 1000 400" role="img" aria-label="Two different days give the same four summary numbers"></svg></div>
+    <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
+  </figure>
+
+  <figure class="panel" id="fig-paths">
+    <h3>What each of the current 10 paths gives the model</h3>
+    <div class="ctl"><div class="seg" id="paths-days"><button aria-pressed="true" data-v="7">7-day window</button><button aria-pressed="false" data-v="1">1 day</button></div></div>
+    <div class="legend" id="paths-legend"></div>
+    <div class="paths" id="paths-rows"></div>
+    <p class="fig-note">Numbers per row, log scale, counted on real join tables. The coloured bar shows what the numbers describe. The wearing block is in every path.</p>
+  </figure>
+
+  <figure class="panel" id="fig-hold">
+    <h3>The smoother test (training patients only)</h3>
+    <div class="grid3" id="hold-panels"></div>
+    <p class="fig-note" id="hold-note"></p>
+  </figure>
+</section>
+
+<!-- 4 ─────────────────────────────────────────────────────────── -->
+<section id="design">
+  <header><span class="eyebrow">4 · Experimental design</span><h2>A simpler plan: climb one rung at a time</h2>
+    <p><span class="proposal">Proposal · waiting for your decision</span></p></header>
+
+  <figure class="panel" id="fig-count">
+    <h3>Why simplify: too many settings for too few patients</h3>
+    <div class="scroll"><svg viewBox="0 0 1000 270" role="img" aria-label="744 settings compared now, 11 in the proposal"></svg></div>
+    <p class="fig-note">Settings compared per question, one square each. If we pick the best of hundreds on a small validation set, the winner is mostly chance.</p>
+  </figure>
+
+  <figure class="panel">
+    <h3>The ladder: each rung adds one thing</h3>
+    <div class="ladder" id="ladder"></div>
+    <div class="detail" id="rung-detail"></div>
+    <p class="fig-note">Rule: move up a rung only if it beats the rung below on the same validation patients, by more than the bootstrap interval. Then test the winner once on the external set. Smoothers, change points and foundation models (current paths 2–8) wait until the ladder is done. Then each one is tested on top of the best rung.</p>
+  </figure>
+
+  <figure class="panel">
+    <h3>What changes</h3>
+    <div class="swap" id="swap"></div>
+  </figure>
+
+  <figure class="scene" id="sc-split">
+    <div class="scroll"><svg viewBox="0 0 1000 380" role="img" aria-label="Patients split into training, validation and external sets"></svg></div>
+    <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
+  </figure>
+
+  <figure class="panel" id="fig-access">
+    <h3>What sees which data</h3>
+    <div class="grid2" id="access"></div>
+  </figure>
+</section>
+
+<!-- 5 ─────────────────────────────────────────────────────────── -->
+<section id="evaluation">
+  <header><span class="eyebrow">5 · Evaluation protocol</span><h2>Scored on whole patients the model never saw</h2></header>
+  <div class="grid2">
+    <figure class="panel"><h3>Four counts</h3>
+      <div class="cm">
+        <div class="h"></div><div class="h">exacerbation day</div><div class="h">normal day</div>
+        <div class="h">flagged</div><div class="tp"><b>TP</b><span>caught</span></div><div><b>FP</b><span>false alarm</span></div>
+        <div class="h">not flagged</div><div><b>FN</b><span>missed</span></div><div><b>TN</b><span>left alone</span></div>
+      </div>
+      <p class="fig-note">A day is flagged at probability ≥ 0.5. TP can never be more than P, the positive days in that set.</p></figure>
+    <figure class="panel"><h3>Five day metrics</h3><div class="tbl"><table id="metrics"></table></div></figure>
+  </div>
+  <figure class="panel" id="fig-pos"><h3>Positive days in each set, per seed</h3>
+    <div class="scroll"><svg viewBox="0 0 1000 250" role="img" aria-label="Positive days per set and seed"></svg></div>
+    <p class="fig-note" id="pos-note"></p></figure>
+  <div class="grid2">
+    <figure class="panel" id="fig-lead"><h3>Per episode: warning time</h3><svg viewBox="0 0 500 150" role="img" aria-label="Lead time before onset and delay after onset"></svg>
+      <p class="fig-note">Median over caught episodes. Onset comes from the episode id.</p></figure>
+    <figure class="panel" id="fig-boot"><h3>Intervals: resample patients, not days</h3><svg viewBox="0 0 500 150" role="img" aria-label="Bootstrap draws whole patients"></svg>
+      <p class="fig-note">Days of one patient are alike. Resampling days gives intervals that are too narrow.</p></figure>
+  </div>
+</section>
+
+<!-- 6 ─────────────────────────────────────────────────────────── -->
+<section id="results">
+  <header><span class="eyebrow">6 · Results</span><h2 id="res-h">Not run yet</h2></header>
+  <div id="res"></div>
+</section>
+
+<!-- 7 ─────────────────────────────────────────────────────────── -->
+<section id="appendix">
+  <header><span class="eyebrow">7 · Appendix</span><h2>Reference</h2></header>
+  <details open><summary>A · The 71 numbers of one patient-day</summary><div class="tbl"><table id="dict"></table></div></details>
+  <details><summary>B · The current 10 paths</summary><div class="tbl"><table id="ptable"></table></div></details>
+  <details><summary>C · Models</summary><div class="tbl"><table id="models"></table></div></details>
+  <details><summary>D · The 10 smoothers</summary><div class="tbl"><table id="smoothers"></table></div></details>
+  <details><summary>E · Settings</summary><div class="tbl"><table id="settings"></table></div></details>
+</section>
+</main>
+<footer class="wrap">Built by <span class="mono">scripts/build_report.py</span> from <span class="mono">data/aiims/reports/eda/</span>. No patient id appears on this page.</footer>
+
+<script>
+const D = /*__DATA__*/null;
+const R = D.R, NS = 'http://www.w3.org/2000/svg';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const kM = n => n >= 1e6 ? (n / 1e6).toFixed(2) + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : fmt(n);
+function E(tag, a, p) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+function T(p, x, y, s, cls, a) { const e = E('text', Object.assign({ x: x, y: y, class: cls || 't' }, a || {}), p); e.textContent = s; return e; }
+function tip(e, s) { E('title', {}, e).textContent = s; return e; }
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function mv(e, x, y, sx, sy) { e.style.transform = 'translate(' + x + 'px,' + y + 'px)' + (sx == null ? '' : ' scale(' + sx + ',' + sy + ')'); }
+const svgOf = id => document.querySelector('#' + id + ' svg');
+const stats = v => { const n = v.length, m = v.reduce((a, b) => a + b, 0) / n; const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / (n - 1)); return { mean: m, sd: sd, min: Math.min.apply(null, v), max: Math.max.apply(null, v) }; };
+const T_ = R.tasks, CA = R.cohort.all;
+
+document.querySelectorAll('[data-n]').forEach(e => { e.textContent = fmt(e.dataset.n.split('.').reduce((o, k) => o[k], R)); });
+document.getElementById('thru').textContent = new Date(R.data_through).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/* scene: steps of captions; elements carry data-on="a", "a-b" or "a-" */
+function Scene(id, caps, hook) {
+  const fig = document.getElementById(id), svg = fig.querySelector('svg'), cap = fig.querySelector('.cap'), dots = fig.querySelector('.dots');
+  const play = fig.querySelector('.play'); let i = 0, timer = null;
+  caps.forEach((c, k) => { const b = document.createElement('button'); b.className = 'dot'; b.setAttribute('aria-label', 'Step ' + (k + 1)); b.onclick = () => { stop(); go(k); }; dots.appendChild(b); });
+  function go(k) {
+    i = k;
+    svg.querySelectorAll('[data-on]').forEach(e => { const p = e.dataset.on.split('-'), lo = +p[0], hi = p.length === 1 ? lo : p[1] === '' ? 99 : +p[1]; e.classList.toggle('off', k < lo || k > hi); });
+    cap.innerHTML = caps[k]; [...dots.children].forEach((d, j) => d.classList.toggle('cur', j === k));
+    fig.querySelector('.n').textContent = (k + 1) + ' / ' + caps.length; if (hook) hook(k);
+  }
+  function stop() { clearInterval(timer); timer = null; play.textContent = 'Play'; }
+  play.onclick = () => { if (timer) return stop(); if (i === caps.length - 1) go(0); play.textContent = 'Pause'; timer = setInterval(() => i >= caps.length - 1 ? stop() : go(i + 1), 3600); };
+  fig.querySelector('.prev').onclick = () => { stop(); go(Math.max(0, i - 1)); };
+  fig.querySelector('.next').onclick = () => { stop(); go(Math.min(caps.length - 1, i + 1)); };
+  go(0);
+  if (!reduce && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); if (!timer && i === 0) play.click(); } }, { threshold: .55 });
+    io.observe(fig);
+  }
+}
+
+/* ── 1 · Objective ─────────────────────────────────────────── */
+(function () {
+  const svg = document.getElementById('q-svg'), st = { task: 'detection', days: 7, h: 3 };
+  const seg = (id, key, num) => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); st[key] = num ? +b.dataset.v : b.dataset.v; draw(); });
+  seg('q-task', 'task'); seg('q-h', 'h', true);
+  document.getElementById('q-days').oninput = e => { st.days = +e.target.value; draw(); };
+  function draw() {
+    svg.innerHTML = ''; document.getElementById('q-h').hidden = st.task !== 'onset'; document.getElementById('q-dv').textContent = st.days;
+    const x0 = 40, w = 78, g = 10;
+    for (let k = -6; k <= 3; k++) {
+      const x = x0 + (k + 6) * (w + g), inp = k <= 0 && k > -st.days, tgt = st.task === 'detection' ? k === 0 : k >= 1 && k <= st.h;
+      E('rect', { x: x, y: 60, width: w, height: 70, rx: 8, class: inp ? 'f-body' : 'f-tint' }, svg);
+      if (tgt) E('rect', { x: x + 3, y: 63, width: w - 6, height: 64, rx: 6, fill: 'none', 'stroke-width': 3, 'stroke-dasharray': st.task === 'onset' ? '6 4' : '', class: 's-attack' }, svg);
+      T(svg, x + w / 2, 102, k === 0 ? 'D' : 'D' + (k > 0 ? '+' : '−') + Math.abs(k), inp ? 'tb' : 'tm', { 'text-anchor': 'middle', style: inp ? 'fill:var(--surface)' : '' });
+      if (tgt) T(svg, x + w / 2, 48, '?', 'tb', { 'text-anchor': 'middle', style: 'fill:var(--attack)' });
+    }
+    const a = x0 + (7 - st.days) * (w + g), b = x0 + 6 * (w + g) + w;
+    E('path', { d: 'M' + a + ' 145 v10 H' + b + ' v-10', fill: 'none', 'stroke-width': 2, class: 's-body' }, svg);
+    T(svg, (a + b) / 2, 178, 'input: ' + st.days + (st.days === 1 ? ' day' : ' days') + ' of readings', 't', { 'text-anchor': 'middle' });
+    const q = st.task === 'detection' ? 'P(day D is an exacerbation day)' : 'P(a new episode starts ' + (st.h === 1 ? 'on day D+1)' : 'within ' + st.h + ' days after D)');
+    T(svg, 500, 228, '→ model → ' + q, 'tn', { 'text-anchor': 'middle', style: 'font-size:16px' });
+    const s0 = D.seeds.filter(r => r.set === 'External validation')[0];
+    document.getElementById('q-cap').innerHTML = st.task === 'detection'
+      ? 'Detection: <span class="c-attack">is day D an exacerbation day?</span>'
+      : 'Onset: <span class="c-attack">will a new episode start ' + (st.h === 1 ? 'tomorrow' : 'in the next ' + st.h + ' days') + '?</span>';
+    document.getElementById('q-note').innerHTML = st.task === 'detection'
+      ? 'Asked on every day with valid heart rate: <b>' + fmt(T_['scoreable days (valid HR)']) + '</b> days, <b class="c-attack">' + fmt(T_['exacerbation days']) + '</b> of them exacerbation days, in ' + T_.episodes + ' episodes.'
+      : 'Asked on <b>' + fmt(T_['onset-eligible days']) + '</b> days (not inside an episode). Positive days: <b class="c-attack">' + (st.h === 1 ? T_['next-day onset positives'] + '</b> for tomorrow (' + s0['next-day onset positives'] + ' in the external set)' : T_['onset positives (1-3 days)'] + '</b> within 3 days (' + s0['onset positives (1-3 days)'] + ' in the external set)') + '.';
+  }
+  draw();
+})();
+
+/* ── 2 · Data ──────────────────────────────────────────────── */
+(function cohort() {
+  const svg = svgOf('fig-cohort'), A = R.cohort.adults, P = R.cohort.children, s = 15, g = 3;
+  [[A, 'Adults', 0], [P, 'Children', 300]].forEach(([c, name, x0]) => {
+    const cols = name === 'Adults' ? 14 : 9;
+    T(svg, x0, 26, name + ' · ' + c.patients, 't'); T(svg, x0, 46, c.exac_patients + ' with an exacerbation', 'tm', { style: 'fill:var(--attack)' });
+    for (let i = 0; i < c.patients; i++) E('rect', { x: x0 + (i % cols) * (s + g), y: 62 + Math.floor(i / cols) * (s + g), width: s, height: s, rx: 3, class: i < c.exac_patients ? 'f-attack' : 'f-line' }, svg);
+  });
+})();
+(function records() {
+  const svg = svgOf('fig-rec'), X = R.exported, rows = [['Heart rate', 'hr'], ['Temperature', 'temp'], ['Steps', 'steps'], ['HRV', 'hrv'], ['Sleep', 'sleep'], ['SpO2', 'spo2']];
+  const x = n => 110 + (Math.log10(n) - 3) / 4 * 360;
+  [1e3, 1e4, 1e5, 1e6, 1e7].forEach(v => { E('line', { x1: x(v), x2: x(v), y1: 10, y2: 222, class: 's-line' }, svg); T(svg, x(v), 240, v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'k', 'tm', { 'text-anchor': 'middle' }); });
+  rows.forEach(([name, k], i) => {
+    const y = 16 + i * 35, r = X[k], off = k === 'spo2';
+    T(svg, 0, y + 15, name, off ? 'tm' : 't');
+    E('rect', { x: 110, y: y, width: x(r.records) - 110, height: 20, rx: 3, class: off ? 'f-faint' : 'f-series', opacity: off ? .5 : 1 }, svg);
+    T(svg, x(r.records) + 6, y + 15, kM(r.records) + (off ? ' · not used' : ''), 'tn');
+  });
+  const S = R.spo2; document.getElementById('spo2-note').textContent = S.readings_after_cleaning + ' readings remain after cleaning, in ' + S.patients_after_cleaning + ' patients, on ' + S.days_share.toFixed(1) + ' % of days.';
+})();
+(function wear() {
+  const svg = svgOf('fig-wear'), V = R.coverage.all, pd = R.per_day;
+  const bar = (y, pct, label, cls, note) => {
+    T(svg, 0, y - 10, label, 't');
+    E('rect', { x: 0, y: y, width: 500, height: 30, rx: 4, class: 'f-tint' }, svg);
+    E('rect', { x: 0, y: y, width: 5 * pct, height: 30, rx: 4, class: cls }, svg);
+    T(svg, 5 * pct + 8, y + 21, note, 'tn');
+  };
+  bar(30, V.wear_pct, 'Time between first and last reading with valid heart rate', 'f-body', V.wear_pct.toFixed(0) + ' %');
+  bar(105, V.days_none_pct, 'Days in that span with no valid heart rate at all', 'f-faint', V.days_none_pct.toFixed(0) + ' %');
+  bar(180, pd.hr.median / 14.4, 'A typical recorded day: minutes worn, of 1,440', 'f-body', fmt(pd.hr.median) + ' min');
+})();
+(function trap() {
+  const svg = svgOf('fig-trap'), get = (g, m) => D.cmp.filter(r => r.cohort === g && r.measure === m)[0];
+  const panel = (x0, m, title, max, unit) => {
+    T(svg, x0, 18, title, 't');
+    [['Adults', 60], ['Children', 130]].forEach(([g, y]) => {
+      const r = get(g, m), a = parseFloat(r['non-exacerbation']), b = parseFloat(r.exacerbation), sx = v => x0 + 10 + v / max * 200;
+      T(svg, x0, y - 14, g, 'tm');
+      E('line', { x1: sx(a), x2: sx(b), y1: y, y2: y, 'stroke-width': 3, class: 's-line' }, svg);
+      E('circle', { cx: sx(a), cy: y, r: 8, class: 'f-faint' }, svg); E('circle', { cx: sx(b), cy: y, r: 8, class: 'f-attack' }, svg);
+      T(svg, sx(a), y + 28, a + unit, 'tn', { 'text-anchor': 'middle' }); T(svg, sx(b), y + 28, b + unit, 'tn', { 'text-anchor': 'middle', style: 'fill:var(--attack)' });
+    });
+  };
+  panel(0, 'Worn hours per day', 'Hours worn per day', 13, ' h'); panel(260, 'Labelled days recorded', 'Days recorded', 210, ' d');
+  E('circle', { cx: 6, cy: 210, r: 6, class: 'f-attack' }, svg); T(svg, 18, 215, 'had an exacerbation', 'tm');
+  E('circle', { cx: 170, cy: 210, r: 6, class: 'f-faint' }, svg); T(svg, 182, 215, 'did not', 'tm');
+  const w = D.within.filter(r => r.cohort === 'Adults' && r.measure === 'Worn minutes per day')[0];
+  document.getElementById('trap-note').innerHTML = 'Patients who have exacerbations wear the watch <b>about twice as long</b>. A model can learn “who wears it a lot” instead of the disease. Inside the same adults, exacerbation days and other days differ less (' + Math.round(w['exacerbation days, median']) + ' vs ' + Math.round(w['other days, median']) + ' min, p = ' + w['p (Wilcoxon)'] + ').';
+})();
+
+/* ── 3 · Cleaning scene ────────────────────────────────────── */
+(function () {
+  const svg = svgOf('sc-clean'), x0 = 150, cw = 34, N = 24, off = new Set([8, 15, 16, 17, 18, 19]);
+  const hr = [76, 77, 79, 78, 80, 82, 81, 79, 44, 80, 84, 88, 91, 93, 90, null, null, null, null, null, 86, 84, 83, 81];
+  const rows = [['Heart rate', 70], ['HRV', 130], ['Temperature', 190], ['Steps', 250]];
+  rows.forEach(([n, y]) => T(svg, x0 - 12, y + 5, n, 't', { 'text-anchor': 'end' }));
+  T(svg, x0 - 12, 30, 'minute', 'tm', { 'text-anchor': 'end' }); const cols = [];
+  for (let m = 0; m < N; m++) {
+    const g = E('g', { class: 'mv' }, svg); cols.push(g); const x = x0 + m * cw;
+    E('rect', { x: x + 1, y: 44, width: cw - 2, height: 236, rx: 3, class: 'f-tint', 'data-on': '1-' }, g);
+    T(g, x + cw / 2, 30, m % 5 === 0 ? String(m) : '', 'tm', { 'text-anchor': 'middle' });
+    if (hr[m] != null) { const t = T(g, x + cw / 2, 75, hr[m], 'tn', { 'text-anchor': 'middle' }); if (m === 8) t.dataset.bad = 1; }
+    if (m < 20) E('rect', { x: x + 2, y: 238, width: cw - 4, height: 22, class: (m < 10 ? 'f-faint' : 'f-series'), 'data-on': '1-', 'data-bad': m < 10 ? 1 : '' }, g);
+    if (m === 3 || m === 17) { E('circle', { cx: x + cw / 2, cy: 130, r: 9, class: 'f-body' }, g); T(g, x + cw / 2, 158, m === 3 ? '88' : '73', 'tn', { 'text-anchor': 'middle' }); }
+    if (m === 5 || m === 20) { const bad = m === 5 ? 1 : ''; E('circle', { cx: x + cw / 2, cy: 190, r: 9, class: 'f-body', 'data-bad': bad }, g); T(g, x + cw / 2, 218, m === 5 ? '93.1' : '96.8', 'tn', { 'text-anchor': 'middle', 'data-bad': bad }); }
+  }
+  // raw step records: one mark each, before they are spread over their minutes
+  [[0, '60 steps / 10 min'], [10, '340 steps / 10 min']].forEach(([m, s]) => { const x = x0 + m * cw; E('rect', { x: x + 2, y: 238, width: 10, height: 22, class: 'f-series', 'data-on': '0' }, svg); T(svg, x + 16, 254, s, 'tm', { 'data-on': '0' }); });
+  // step 2 strikes
+  const strike = (m, y, label) => { const x = x0 + m * cw + cw / 2, g = E('g', { 'data-on': '2' }, svg);
+    E('path', { d: 'M' + (x - 13) + ' ' + (y - 13) + ' l26 26 M' + (x + 13) + ' ' + (y - 13) + ' l-26 26', 'stroke-width': 3, class: 's-attack' }, g);
+    T(g, x, y + 42, label, 'tm', { 'text-anchor': 'middle', style: 'fill:var(--attack)' }); };
+  strike(8, 70, 'HR < 48'); strike(5, 190, '< 95 °F');
+  const gg = E('g', { 'data-on': '2' }, svg); E('path', { d: 'M' + (x0 + 2) + ' 249 H' + (x0 + 10 * cw - 2), 'stroke-width': 3, class: 's-attack' }, gg); T(gg, x0 + 5 * cw, 300, 'ghost: < 100 steps in 10 min', 'tm', { 'text-anchor': 'middle', style: 'fill:var(--attack)' });
+  const A = R.after.All, L = R.limits;
+  Scene('sc-clean', [
+    'The export: each channel has its own clock. Heart rate every minute, HRV every ~10, temperature every ~15, steps in 10-minute records.',
+    '<b>Step 1.</b> Everything goes onto one row per minute. A step record covers its 10 minutes.',
+    '<b>Step 2.</b> A value outside its limit becomes missing: HR 48–210 bpm, temperature 95–104 °F. Step records under 100 are ghosts (' + L.ghost_chunks_pct.toFixed(0) + ' % of records).',
+    '<b>Step 3.</b> No valid heart rate, no minute. Everything in it goes, HRV included. Left: <span class="c-body">' + (A.hr / 1e6).toFixed(2) + ' M minutes · ' + kM(A.hrv) + ' HRV · ' + kM(A.temp) + ' temperature</span>.'
+  ], k => {
+    let shift = 0;
+    cols.forEach((g, m) => { const gone = k >= 3 && off.has(m); if (gone) shift++; g.style.opacity = gone ? 0 : 1; mv(g, -shift * cw, 0); });
+    svg.querySelectorAll('[data-bad="1"]').forEach(e => { e.style.opacity = k >= 3 ? 0 : 1; });
+  });
+})();
+
+/* ── 3 · One day → 71 → 497 ───────────────────────────────── */
+const CH = [['hrv', 'HRV'], ['hr', 'Heart rate'], ['temp', 'Temperature'], ['steps', 'Steps'], ['sleep_active', 'Asleep'], ['steps_active', 'Walking'], ['deep_sleep', 'Deep sleep'], ['light_sleep', 'Light sleep'], ['almost_awake', 'Almost awake']];
+const WEAR = new RegExp(D.wear_re);
+function parseCol(c) {
+  let ch = 'hrv'; for (const [k] of CH.slice(1).sort((a, b) => b[0].length - a[0].length)) if (c.startsWith('raw_' + k + '_')) { ch = k; break; }
+  const st = (c.match(/_(mean|std|min|max)$/) || [])[1], gap = c.includes('minute_diff');
+  const col = c.endsWith('_n_rows') ? 10 : c.endsWith('_minutes') ? 4 : c.endsWith('_bouts') ? 5 : ['mean', 'std', 'min', 'max'].indexOf(st) + (gap ? 6 : 0);
+  const name = CH.filter(x => x[0] === ch)[0][1], stat = { mean: 'mean', std: 'SD', min: 'minimum', max: 'maximum' }[st];
+  const stage = ['deep_sleep', 'light_sleep', 'almost_awake'].includes(ch);
+  const mean = col === 10 ? 'number of ' + name + ' readings that day' + (ch === 'hr' ? ' (= minutes worn)' : '')
+    : gap ? stat + ' minutes between one ' + name + ' reading and the one before'
+    : col === 4 ? 'minutes ' + (ch === 'sleep_active' ? 'asleep' : ch === 'steps_active' ? 'walking' : 'in ' + name.toLowerCase()) + ' that day'
+    : col === 5 ? (stage ? 'minutes with any sleep record (the same number for all three stages)' : 'separate ' + (ch === 'sleep_active' ? 'sleep' : 'walking') + ' bouts that day')
+    : stat + ' of the ' + name + ' readings that day';
+  return { c: c, ch: ch, row: CH.findIndex(x => x[0] === ch), col: col, wear: WEAR.test(c), mean: mean, name: name };
+}
+const COLS = D.base.map(parseCol);
+(function () {
+  const svg = svgOf('sc-day'), r = rng(7), X = m => 110 + m * 530 / 1440;
+  const worn = [[0, 210], [480, 660], [780, 906]], walk = [[540, 562], [612, 628], [820, 838]];
+  const inS = (m, S) => S.some(p => m >= p[0] && m < p[1]);
+  const hr = [], hrv = [], temp = [], steps = [];
+  worn.forEach(([a, b]) => { for (let m = a; m < b; m++) {
+    let v = m < 240 ? 57 + 4 * Math.sin(m / 35) + r() * 4 : 76 + 6 * Math.sin(m / 50) + r() * 6; if (inS(m, walk)) v += 22 + r() * 8;
+    hr.push([m, Math.round(v)]);
+    if (m % 10 === 3 && r() > .27) hrv.push([m, Math.round(m < 240 ? 92 + r() * 25 : 70 + r() * 22 - (inS(m, walk) ? 25 : 0))]);
+    if (m % 15 === 7 && r() > .1) temp.push([m, +(m < 240 ? 96.9 + r() * .4 : 96.3 + r() * .6).toFixed(1)]);
+  } });
+  walk.forEach(([a, b]) => { for (let m = a - a % 10; m < b; m += 10) steps.push([m, 400 + Math.round(r() * 700)]); });
+  const S = stats(hr.map(p => p[1])), gaps = hr.slice(1).map((p, i) => p[0] - hr[i][0]), G = stats(gaps);
+  const yH = v => 170 - (v - 45) / 75 * 120;
+
+  // day drawing (steps 0–3)
+  const day = E('g', { 'data-on': '0-3' }, svg);
+  worn.forEach(([a, b]) => E('rect', { x: X(a), y: 36, width: X(b) - X(a), height: 380, class: 'f-tint' }, day));
+  const others = E('g', {}, day);
+  [['Heart rate', 110], ['HRV', 235], ['Temp', 305], ['Steps', 365], ['Sleep · walk', 410]].forEach(([n, y]) => T(n === 'Heart rate' ? day : others, 100, y, n, 'tm', { 'text-anchor': 'end' }));
+  [0, 6, 12, 18, 24].forEach(h => T(day, X(h * 60), 440, String(h).padStart(2, '0') + ':00', 'tm', { 'text-anchor': 'middle' }));
+  const hrG = E('g', {}, day); hr.forEach(([m, v]) => E('rect', { x: X(m), y: yH(v) - 1.5, width: 1.6, height: 3, class: 'f-body' }, hrG));
+  hrv.forEach(([m, v]) => E('circle', { cx: X(m), cy: 270 - (v - 40) / 90 * 60, r: 3.2, class: 'f-series' }, others));
+  temp.forEach(([m, v]) => E('circle', { cx: X(m), cy: 330 - (v - 95.8) / 1.8 * 40, r: 3, class: 'f-series' }, others));
+  steps.forEach(([m, v]) => E('rect', { x: X(m), y: 385 - v / 1100 * 35, width: 4, height: v / 1100 * 35, class: 'f-series' }, others));
+  E('rect', { x: X(0), y: 400, width: X(210) - X(0), height: 14, rx: 3, class: 'f-soft' }, others);
+  walk.forEach(([a, b]) => E('rect', { x: X(a), y: 400, width: Math.max(3, X(b) - X(a)), height: 14, class: 'f-series' }, others));
+  T(others, X(0) + 4, 430, 'asleep', 'tm'); T(others, X(540), 430, 'walking', 'tm');
+  // HR summary overlays
+  const ov = E('g', { 'data-on': '1' }, day);
+  E('rect', { x: X(0), y: yH(S.mean + S.sd), width: X(1440) - X(0), height: yH(S.mean - S.sd) - yH(S.mean + S.sd), class: 'f-soft', opacity: .55 }, ov);
+  E('line', { x1: X(0), x2: X(1440), y1: yH(S.mean), y2: yH(S.mean), 'stroke-width': 2, 'stroke-dasharray': '6 4', class: 's-ink' }, ov);
+  T(ov, X(1440) + 6, yH(S.mean) + 4, 'mean', 'tm');
+  const pMin = hr.filter(p => p[1] === S.min)[0], pMax = hr.filter(p => p[1] === S.max)[0];
+  E('circle', { cx: X(pMin[0]), cy: yH(S.min), r: 6, fill: 'none', 'stroke-width': 2, class: 's-ink' }, ov); T(ov, X(pMin[0]) + 10, yH(S.min) + 16, 'min ' + S.min, 'tn');
+  E('circle', { cx: X(pMax[0]), cy: yH(S.max), r: 6, fill: 'none', 'stroke-width': 2, class: 's-ink' }, ov); T(ov, X(pMax[0]) + 10, yH(S.max) - 8, 'max ' + S.max, 'tn');
+  const gp = E('g', { 'data-on': '2' }, day);
+  [[210, 480], [660, 780]].forEach(([a, b]) => { E('path', { d: 'M' + X(a) + ' 52 H' + X(b), 'stroke-width': 2.5, class: 's-wear', fill: 'none' }, gp);
+    E('path', { d: 'M' + X(a) + ' 46 v12 M' + X(b) + ' 46 v12', 'stroke-width': 2.5, class: 's-wear' }, gp);
+    T(gp, (X(a) + X(b)) / 2, 44, (b - a >= 120 ? (b - a) / 60 + ' h' : (b - a) + ' min') + ' gap', 'tm', { 'text-anchor': 'middle', style: 'fill:var(--wear)' }); });
+  T(gp, X(60), 196, 'other gaps: 1 min', 'tm', { style: 'fill:var(--wear)' });
+  const ct = E('g', { 'data-on': '3' }, day); T(ct, X(560), 196, hr.length + ' readings', 'tb', { style: 'fill:var(--wear)' });
+
+  // the card (steps 1–3)
+  const card = E('g', { 'data-on': '1-3' }, svg);
+  E('rect', { x: 700, y: 36, width: 285, height: 380, rx: 12, class: 'f-tint' }, card);
+  T(card, 718, 66, 'Heart rate · this day', 't', { style: 'font-weight:700' });
+  const crow = (i, lab, val, cls, on) => { const g = E('g', { 'data-on': on }, card), y = 102 + i * 31;
+    E('rect', { x: 718, y: y - 14, width: 14, height: 14, rx: 2, class: cls }, g); T(g, 742, y - 2, lab, 'tm'); T(g, 965, y - 2, val, 'tn', { 'text-anchor': 'end' }); };
+  crow(0, 'mean', S.mean.toFixed(1), 'f-body', '1-3'); crow(1, 'SD', S.sd.toFixed(1), 'f-body', '1-3'); crow(2, 'min', S.min, 'f-body', '1-3'); crow(3, 'max', S.max, 'f-body', '1-3');
+  crow(4, 'gap mean (min)', G.mean.toFixed(2), 'f-wear', '2-3'); crow(5, 'gap SD', G.sd.toFixed(1), 'f-wear', '2-3'); crow(6, 'gap min', G.min, 'f-wear', '2-3'); crow(7, 'gap max', G.max, 'f-wear', '2-3');
+  crow(8, 'count', hr.length, 'f-wear', '3');
+  T(E('g', { 'data-on': '3' }, card), 718, 400, '= 9 numbers', 'tb');
+
+  // the 71 squares: matrix (4) → strip (5) → one long row (6)
+  const MX = c => 220 + c * 64 + (c >= 6 ? 24 : 0), MY = rr => 120 + rr * 34;
+  const mat = E('g', { 'data-on': '4' }, svg);
+  T(mat, 409, 52, 'the body · ' + COLS.filter(c => !c.wear).length, 't', { 'text-anchor': 'middle', style: 'fill:var(--body);font-weight:700' });
+  T(mat, 785, 52, 'the wearing · ' + COLS.filter(c => c.wear).length, 't', { 'text-anchor': 'middle', style: 'fill:var(--wear);font-weight:700' });
+  [['value', 0, 3], ['time in state', 4, 5], ['gap between readings', 6, 9], ['count', 10, 10]].forEach(([s, a, b]) => T(mat, (MX(a) + MX(b) + 58) / 2, 78, s, 'tm', { 'text-anchor': 'middle' }));
+  ['mean', 'SD', 'min', 'max', 'min.', 'bouts', 'mean', 'SD', 'min', 'max', 'n'].forEach((s, c) => T(mat, MX(c) + 29, 100, s, 'tn', { 'text-anchor': 'middle', style: 'font-size:11px;fill:var(--muted)' }));
+  CH.forEach(([, n], rr) => { T(mat, 208, MY(rr) + 19, n, 'tm', { 'text-anchor': 'end' });
+    for (let c = 0; c < 11; c++) if (!COLS.some(x => x.row === rr && x.col === c)) E('rect', { x: MX(c) + .5, y: MY(rr) + .5, width: 57, height: 27, rx: 3, fill: 'none', 'stroke-dasharray': '3 3', class: 's-line' }, mat); });
+  T(mat, 580, 450, '4 channels × 9  +  5 sleep and walking channels × 7  =  ' + COLS.length, 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' });
+  const SW = 800 / 71, RW = 920 / 7;
+  const cells = [];
+  for (let d = 0; d < 7; d++) COLS.forEach((c, j) => { const e = E('rect', { x: 0, y: 0, width: 1, height: 1, class: 'mv ' + (c.wear ? 'f-wear' : 'f-body'), 'data-on': d === 0 ? '4-' : '5-' }, svg); tip(e, c.c + (d ? '_d' + d : '') + ' — ' + c.mean); cells.push([e, d, j, c]); });
+  const lab = E('g', { 'data-on': '5' }, svg);
+  for (let d = 0; d < 7; d++) T(lab, 170, 102 + d * 46 + 17, d === 0 ? 'day D' : 'day D − ' + d, 'tm', { 'text-anchor': 'end' });
+  T(lab, 580, 450, '71 numbers × 7 days = ' + fmt(71 * 7), 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' });
+  const tab = E('g', { 'data-on': '6' }, svg);
+  for (let d = 0; d < 7; d++) T(tab, 60 + d * RW + RW / 2, 92, d === 0 ? 'D' : 'D−' + d, 'tm', { 'text-anchor': 'middle' });
+  for (let i = 0; i < 12; i++) E('rect', { x: 60, y: 140 + i * 20, width: 920, height: 12, rx: 2, class: 'f-line' }, tab);
+  T(tab, 520, 412, '⋮', 'tb', { 'text-anchor': 'middle' });
+  T(tab, 60, 450, 'one row = one patient-day = ' + fmt(71 * 7) + ' numbers', 't');
+  T(tab, 980, 450, fmt(T_['scoreable days (valid HR)']) + ' rows', 'tb', { 'text-anchor': 'end' });
+  Scene('sc-day', [
+    'One patient. One day. The watch sends readings only while it is worn (grey).',
+    'Heart rate: ' + hr.length + ' readings become <span class="c-body">4 numbers: mean, SD, min, max</span>. The order of the readings is lost here.',
+    'The time between readings becomes <span class="c-wear">4 more numbers</span>. They tell how the watch was worn, not how the body was.',
+    'Plus <span class="c-wear">one count</span>: how many readings. For heart rate that is minutes worn. One channel = 9 numbers.',
+    'Every channel does the same. 9 channels → <b>71 numbers</b>. Only <span class="c-body">26 describe the body</span>. <span class="c-wear">45 describe the wearing</span>.',
+    'The model also gets the 6 days before, side by side: 71 × 7 = <b>497 numbers</b>. A missing day stays blank.',
+    'That is one row of the table. Each of the ' + fmt(T_['scoreable days (valid HR)']) + ' scoreable patient-days becomes a row like it.'
+  ], k => { others.classList.toggle('dim', k >= 1 && k <= 3); cells.forEach(([e, d, j, c]) => {
+    if (k <= 4) mv(e, MX(c.col), MY(c.row), 58, 28);
+    else if (k === 5) mv(e, 180 + j * SW, 102 + d * 46, SW - 1.4, 26);
+    else mv(e, 60 + d * RW + j * RW / 71, 104, RW / 71 - .25, 22);
+  }); });
+})();
+
+/* ── 3 · Same numbers, different days ─────────────────────── */
+(function () {
+  const svg = svgOf('sc-same'), r = rng(3), A = [];
+  for (let i = 0; i < 144; i++) A.push(Math.round(72 + 3 * Math.sin(i / 9) + r() * 4 + (i >= 84 && i < 102 ? 26 * Math.sin((i - 84) / 18 * Math.PI) : 0)));
+  const B = A.map((_, i) => A[(i + 72) % 144]), S = stats(A), X = i => 70 + i * 560 / 144;
+  const panel = (vals, y0, name, when, on) => {
+    const g = E('g', { 'data-on': on }, svg), y = v => y0 + 100 - (v - 60) / 45 * 100;
+    T(g, 70, y0 - 8, name, 't', { style: 'font-weight:700' }); T(g, 640, y0 - 8, when, 'tm', { 'text-anchor': 'end', style: 'fill:var(--attack)' });
+    E('path', { d: 'M' + vals.map((v, i) => X(i) + ' ' + y(v)).join(' L'), fill: 'none', 'stroke-width': 2, class: 's-body' }, g);
+    [0, 6, 12, 18, 24].forEach(h => T(g, X(h * 6), y0 + 120, String(h).padStart(2, '0'), 'tm', { 'text-anchor': 'middle' }));
+    const c = E('g', {}, g); E('rect', { x: 700, y: y0, width: 285, height: 104, rx: 10, class: 'f-tint' }, c);
+    [['mean', S.mean.toFixed(1)], ['SD', S.sd.toFixed(1)], ['min', S.min], ['max', S.max]].forEach(([k, v], j) => { T(c, 718 + j * 68, y0 + 40, k, 'tm'); T(c, 718 + j * 68, y0 + 72, v, 'tb'); });
+    const hb = E('g', { 'data-on': '2' }, g);
+    for (let h = 0; h < 24; h++) { const m = vals.slice(h * 6, h * 6 + 6).reduce((a, b) => a + b, 0) / 6, hh = (m - 65) / 35 * 40;
+      E('rect', { x: X(h * 6) + 1, y: y0 + 100 - hh, width: 560 / 24 - 3, height: hh, class: 'f-soft' }, hb); }
+  };
+  panel(A, 40, 'Day A', 'rise in the afternoon', '0-'); panel(B, 220, 'Day B', 'rise at night', '1-');
+  T(E('g', { 'data-on': '1-' }, svg), 842, 186, '=', 'big', { 'text-anchor': 'middle' });
+  Scene('sc-same', [
+    'Day A: heart rate rises in the afternoon. Its summary is 4 numbers.',
+    'Day B: the same rise, at night. <b>The 4 numbers are identical.</b> A day summary cannot tell these days apart.',
+    'An hourly profile keeps the timing (rung 3). The full 5-minute series keeps all of it (rung 4).'
+  ]);
+})();
+
+/* ── 3 · What each path hands over ─────────────────────────── */
+(function () {
+  const GROUP = { body: 'body', smoothed: 'body', surprise: 'body', shape: 'body', baseline: 'baseline', change: 'change', series: 'series', embedding: 'series', wear: 'wear' };
+  const GL = [['body', 'day summaries of the body', '--body'], ['baseline', 'own-baseline deviations', '--body-soft'], ['change', 'change points', '--change'], ['series', 'time series or embedding', '--series'], ['wear', 'the wearing', '--wear']];
+  document.getElementById('paths-legend').innerHTML = GL.map(g => '<span><i class="kind" style="background:var(' + g[2] + ')"></i>' + g[1] + '</span>').join('');
+  const NAME = { 1: 'raw day summary', 2: 'smoothed (1 of 10)', 3: 'raw + change points', 4: 'smoothed + change points', 5: 'residual + change points', 6: 'forecast surprise + change points', 7: 'embedding', 8: 'Mantis series input', 9: 'day shape + own baseline', 10: 'full 5-minute series' };
+  const x = n => Math.max(0, (Math.log10(n) - 1) / 4 * 100);
+  function draw(days) {
+    const rows = D.paths.filter(p => p.days === days || (days === 1 && p.path === 10)).sort((a, b) => a.path - b.path);
+    document.getElementById('paths-rows').innerHTML = rows.map(p => {
+      const na = p.days !== days, g = {}; for (const k in p.blocks) g[GROUP[k]] = (g[GROUP[k]] || 0) + p.blocks[k];
+      const label = NAME[p.path] + (p.path === 7 ? ' · ' + p.variant.split('@')[1] : '');
+      return '<div class="prow"><div class="lbl"><b class="mono">' + p.path + '</b> ' + label + '</div>' +
+        '<div class="track"><div class="bar" style="width:' + (na ? 0 : x(p.n)) + '%"></div><span class="val" style="left:calc(' + (na ? 0 : x(p.n)) + '% + 6px)">' + (na ? '7 days only' : fmt(p.n)) + '</span></div>' +
+        '<div class="mix" title="' + GL.filter(q => g[q[0]]).map(q => q[1] + ': ' + fmt(g[q[0]])).join(' · ') + '">' + (na ? '' : GL.filter(q => g[q[0]]).map(q => '<i style="flex-grow:' + g[q[0]] + ';background:var(' + q[2] + ')"></i>').join('')) + '</div></div>';
+    }).join('');
+  }
+  document.querySelectorAll('#paths-days button').forEach(b => b.onclick = () => { document.querySelectorAll('#paths-days button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(+b.dataset.v); });
+  draw(7);
+})();
+
+/* ── 3 · Smoother test ─────────────────────────────────────── */
+(function () {
+  const r = rng(11), mask = new Set(); while (mask.size < 6) mask.add(Math.floor(r() * 30));
+  const P = [['Temporal', 'Hide the last 20 %. Estimate it from the past.', i => i >= 24],
+             ['Masking', 'Hide a random 20 %. Estimate it from the rest.', i => mask.has(i)],
+             ['Lookahead', 'Cut the record. Add 0 h … 30 days of later data. How much does the estimate at the cut still move?', null]];
+  document.getElementById('hold-panels').innerHTML = P.map(([n, d, hid]) => {
+    let s = '<svg viewBox="0 0 300 70">';
+    for (let i = 0; i < 30; i++) { const y = 35 + 12 * Math.sin(i / 4); const h = hid ? hid(i) : i > 15;
+      s += '<circle cx="' + (8 + i * 9.6) + '" cy="' + y + '" r="3.6" class="' + (h ? (hid ? '' : 'f-faint') : 'f-body') + '" ' + (h && hid ? 'fill="none" stroke-width="1.6" style="stroke:var(--attack)"' : '') + ' opacity="' + (!hid && i > 15 ? (1 - (i - 15) / 18).toFixed(2) : 1) + '"/>'; }
+    if (!hid) s += '<line x1="157" x2="157" y1="4" y2="66" stroke-width="2" class="s-ink"/><text x="161" y="12" class="tm">cut</text>';
+    return s + '</svg><div><b>' + n + '</b><p class="fig-note">' + d + '</p></div>';
+  }).map(h => '<div style="display:grid;gap:6px">' + h + '</div>').join('');
+  const h = {}; D.hold.forEach(x => h[x.signal] = x);
+  document.getElementById('hold-note').textContent = 'Seed 0, one score per patient: heart rate ' + h.HR['patients usable (≥20 readings)'] + ' patients (' + kM(h.HR['held-out portion (20%)']) + ' hidden readings), HRV ' + h.HRV['patients usable (≥20 readings)'] + ' (' + kM(h.HRV['held-out portion (20%)']) + '), temperature ' + h.Temperature['patients usable (≥20 readings)'] + ' (' + kM(h.Temperature['held-out portion (20%)']) + '). Every smoother is compared with “last value” and the patient’s median.';
+})();
+
+/* ── 4 · Count of settings ─────────────────────────────────── */
+const NOW = { variants: 1 + 10 + 1 + 1 + 1 + 3 + 2 + 1, windows: 7, models: 5 };
+NOW.cells = NOW.variants * NOW.windows * NOW.models + 3 + 7 * 5 + 6;
+const LAD = D.ladder;
+const RUNGS = [
+  { r: 0, name: 'Wearing only', n: LAD.wear, unit: 'per day', models: 'logreg · xgboost', q: 'How far does wearing alone get? Every rung above must beat this.', adds: 'Only the 45 wearing numbers: counts and gaps. No body value.', code: ['todo', 'needs one switch: wear only'] },
+  { r: 1, name: 'Body summary', n: LAD.body, unit: 'per day', models: 'logreg · xgboost', q: 'Does a summary of the body carry any signal?', adds: 'The 26 body numbers. The wearing block is removed.', code: ['ok', 'exists: path 1 --wear False'] },
+  { r: 2, name: '+ own baseline', n: LAD.baseline, unit: 'per day', models: 'logreg · xgboost', q: 'Is “different from my own normal” better than the raw level?', adds: 'Each body number also as its change from the patient’s previous 28 days (earlier days only).', code: ['ok', 'exists: --baseline 28 --wear False'] },
+  { r: 3, name: '+ day shape', n: LAD.shape, unit: 'per day', models: 'logreg · xgboost', q: 'Does the timing inside the day matter?', adds: 'Hourly profiles of every channel; heart rate and HRV asleep, at rest and walking; night minus day.', code: ['ok', 'exists: path 9 --wear False'] },
+  { r: 4, name: 'Full series', n: LAD.series, unit: 'values, 7 days', models: 'minirocket · gru_series', q: 'Does the series itself beat every summary?', adds: '5 channels × 288 five-minute slots × 7 days, plus the same as change from own baseline. Series models read it directly.', code: ['ok', 'exists: path 10'] }];
+const NEW = RUNGS.length * 2 + 1;
+(function () {
+  const svg = svgOf('fig-count');
+  T(svg, 0, 20, 'Now', 'tm'); T(svg, 0, 66, fmt(NOW.cells), 'big');
+  T(svg, 0, 92, 'settings per question', 'tm'); T(svg, 0, 116, '× 5 seeds × 2 tasks = ' + fmt(NOW.cells * 10) + ' fits', 'tm');
+  for (let i = 0; i < NOW.cells; i++) E('rect', { x: 200 + (i % 62) * 6.4, y: 8 + Math.floor(i / 62) * 6.4, width: 5, height: 5, class: 'f-faint', opacity: .75 }, svg);
+  T(svg, 640, 20, 'Proposed', 'tm'); T(svg, 640, 66, NEW, 'big', { style: 'fill:var(--body)' });
+  T(svg, 640, 92, 'settings per question', 'tm'); T(svg, 640, 116, '× 5 seeds × 2 tasks = ' + NEW * 10 + ' fits', 'tm');
+  for (let i = 0; i < NEW; i++) E('rect', { x: 820 + (i % 4) * 34, y: 8 + Math.floor(i / 4) * 34, width: 28, height: 28, rx: 4, class: 'f-body' }, svg);
+  const v = D.seeds.filter(r => r.seed === 0 && r.set === 'Internal validation')[0];
+  E('line', { x1: 0, x2: 1000, y1: 170, y2: 170, class: 's-line' }, svg);
+  T(svg, 0, 205, 'The judge: the validation set has ' + v.patients + ' patients, ' + v['exacerbation patients'] + ' of them with an exacerbation (' + v['exacerbation days'] + ' positive days, seed 0).', 't');
+  for (let i = 0; i < v.patients; i++) E('circle', { cx: 10 + i * 22, cy: 240, r: 8, class: i < v['exacerbation patients'] ? 'f-attack' : 'f-line' }, svg);
+})();
+(function () {
+  const lad = document.getElementById('ladder'), det = document.getElementById('rung-detail');
+  const glyph = r => {
+    if (r === 4) { let d = 'M0 20'; for (let i = 1; i <= 60; i++) d += ' L' + i * 3.3 + ' ' + (20 + 10 * Math.sin(i / 2.2) * Math.cos(i / 7)).toFixed(1); return '<svg viewBox="0 0 200 40"><path d="' + d + '" fill="none" stroke-width="2" class="s-body"/></svg>'; }
+    if (r === 3) { let s = ''; for (let i = 0; i < 24; i++) { const h = 8 + 22 * Math.abs(Math.sin(i / 4)); s += '<rect x="' + i * 8 + '" y="' + (36 - h) + '" width="6" height="' + h + '" class="f-body"/>'; } return '<svg viewBox="0 0 200 40">' + s + '</svg>'; }
+    const n = r === 0 ? 45 : r === 1 ? 26 : 52; let s = '';
+    for (let i = 0; i < n; i++) s += '<rect x="' + (i % 26) * 7.6 + '" y="' + Math.floor(i / 26) * 14 + '" width="6" height="12" rx="1" class="' + (r === 0 ? 'f-wear' : r === 2 && i >= 26 ? 'f-soft' : 'f-body') + '"/>';
+    return '<svg viewBox="0 0 200 40">' + s + '</svg>';
+  };
+  lad.innerHTML = RUNGS.map(g => '<button class="rung" aria-pressed="' + (g.r === 1) + '" data-r="' + g.r + '"><span class="r">rung ' + g.r + '</span><b>' + g.name + '</b>' + glyph(g.r) +
+    '<span class="count">' + fmt(g.r === 4 ? g.n : g.n * 7) + ' <small>' + (g.r === 4 ? 'numbers a row' : '= ' + g.n + ' × 7 days') + '</small></span></button>').join('');
+  const show = r => { const g = RUNGS[r]; lad.querySelectorAll('.rung').forEach(b => b.setAttribute('aria-pressed', +b.dataset.r === r));
+    det.innerHTML = '<div><span class="eyebrow">adds</span><p>' + g.adds + '</p></div><div><span class="eyebrow">asks</span><p>' + g.q + '</p></div><div><span class="eyebrow">models · code</span><p>' + g.models + '</p><p><span class="chip ' + g.code[0] + '">' + g.code[1] + '</span></p></div>'; };
+  lad.querySelectorAll('.rung').forEach(b => b.onclick = () => show(+b.dataset.r)); show(1);
+  const ext = D.seeds.filter(r => r.seed === 0 && r.set === 'External validation')[0];
+  const rows = [
+    ['Inputs', '10 paths, 20 input variants', '5 rungs, each adds one thing'],
+    ['Window', '7, 6, 5 … 1 days on every path', '7 days; the window test only for the final model'],
+    ['Onset question', 'next day: ' + T_['next-day onset positives'] + ' positives, ' + ext['next-day onset positives'] + ' in the external set', 'within 3 days: ' + T_['onset positives (1-3 days)'] + ' positives, ' + ext['onset positives (1-3 days)'] + ' in the external set'],
+    ['Models', 'always_no, xgboost, catboost, rnn, lstm', 'always_no, logreg, xgboost; series models on rung 4 only'],
+    ['Wearing', 'path 1 with and without the 45 wearing numbers', 'rung 0 measures wearing alone; rungs 1–4 have none of it'],
+    ['Smoothers, change points, foundation models', 'core paths 2–8', 'after the ladder, on the best rung, one at a time'],
+    ['Settings per question', fmt(NOW.cells), String(NEW)]];
+  document.getElementById('swap').innerHTML = rows.map((r, i) => (i ? '<hr>' : '') + '<span class="k">' + r[0] + '</span><span class="old">' + r[1] + '</span><span class="arrow">→</span><span class="new">' + r[2] + '</span>').join('');
+})();
+
+/* ── 4 · Split scene ───────────────────────────────────────── */
+(function () {
+  const svg = svgOf('sc-split'), SP = {}; R.split.table.forEach(r => SP[r.cohort.split(' (')[0]] = r);
+  const ext = SP['External validation'], trn = SP['Training'], val = SP['Internal validation'], noHR = CA.patients - CA.valid_hr;
+  const roles = []; const add = (n, role, ex) => { for (let i = 0; i < n; i++) roles.push({ role: role, ex: i < ex }); };
+  add(noHR, 'none', 0); add(ext.total, 'ext', ext.exacerbation); add(trn.total, 'train', trn.exacerbation); add(val.total, 'val', val.exacerbation);
+  const r = rng(5), order = roles.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+  const dots = roles.map(o => { const e = E('circle', { cx: 0, cy: 0, r: 6.5, class: 'mv f-faint' }, svg); return Object.assign(o, { e: e }); });
+  const pile = (list, x0, y0, cols) => { list.sort((a, b) => b.ex - a.ex).forEach((o, i) => o.at = [x0 + (i % cols) * 17, y0 + Math.floor(i / cols) * 17]); };
+  const L = (on, x, y, s, cls) => T(E('g', { 'data-on': on }, svg), x, y, s, cls || 't');
+  L('0-1', 330, 40, CA.patients + ' patients · ' + R.cohort.adults.patients + ' adults · ' + R.cohort.children.patients + ' children');
+  L('2', 40, 60, 'Internal · ' + (trn.total + val.total)); L('2-', 700, 60, 'External · ' + ext.total + ' · ' + ext.exacerbation + ' with exacerbation');
+  L('3', 40, 60, 'Training · ' + trn.total + ' · ' + trn.exacerbation + ' with exacerbation'); L('3', 400, 220, 'Validation · ' + val.total + ' · ' + val.exacerbation, 't');
+  L('2-', 700, 350, 'fixed, seed 42 · opened once, at the end', 'tm'); L('3', 40, 350, 'redrawn for seeds 0–4 · same sizes', 'tm');
+  Scene('sc-split', [
+    CA.patients + ' patients are in the sheet.',
+    CA.valid_hr + ' have valid heart rate. <span class="c-attack">' + T_['exacerbation patients'] + ' of them have an exacerbation day we can score.</span>',
+    ext.total + ' patients go to the <b>external set</b>. Nobody looks at it until one model is chosen.',
+    'The rest: <b>' + trn.total + '</b> train the models, <b>' + val.total + '</b> validate them. Each set keeps adults, children and exacerbators in proportion.'
+  ], k => {
+    const grid = {}; order.forEach((idx, p) => grid[idx] = [330 + (p % 19) * 18, 70 + Math.floor(p / 19) * 18]);
+    if (k >= 2) { pile(dots.filter(o => o.role === 'ext'), 700, 80, 15); if (k === 2) pile(dots.filter(o => o.role === 'train' || o.role === 'val'), 40, 80, 20);
+      else { pile(dots.filter(o => o.role === 'train'), 40, 80, 20); pile(dots.filter(o => o.role === 'val'), 400, 240, 16); } }
+    dots.forEach((o, i) => { const p = k < 2 ? grid[i] : (o.at || grid[i]); mv(o.e, p[0], p[1]);
+      o.e.setAttribute('class', 'mv ' + (k >= 1 && o.ex ? 'f-attack' : 'f-faint')); o.e.style.opacity = o.role === 'none' ? (k === 0 ? 1 : k === 1 ? .15 : 0) : 1; });
+  });
+})();
+
+/* ── 4 · What sees which data ──────────────────────────────── */
+document.getElementById('access').innerHTML = [
+  ['--change', 'Before the split, one patient at a time, no labels', 'Smoothers, change-point detectors, forecasters, encoders. 9 of 10 smoothers set their parameters from the whole record, so they see later data. The lookahead test measures how much.'],
+  ['--body', 'Training rows only', 'Every model fit, every scaling, the class weights.'],
+  ['--body-soft', 'Earlier days only', 'Every “own baseline” deviation: the patient’s previous 28 days.'],
+  ['--attack', 'Never', 'No value is filled in. No column is chosen on test data. Validation and external rows fit nothing.']
+].map(a => '<div style="display:grid;grid-template-columns:14px 1fr;gap:10px"><i class="kind" style="background:var(' + a[0] + ');margin-top:6px;width:14px;height:14px"></i><div><b>' + a[1] + '</b><p class="fig-note">' + a[2] + '</p></div></div>').join('');
+
+/* ── 5 · Evaluation ────────────────────────────────────────── */
+document.getElementById('metrics').innerHTML = '<tr><th>metric</th><th>asks</th><th>better</th></tr>' + [
+  ['AUROC', 'Are exacerbation days ranked above normal days?', 'higher'], ['Sensitivity', 'TP / (TP + FN): share of exacerbation days flagged', 'higher'],
+  ['Specificity', 'TN / (TN + FP): share of normal days left alone', 'higher'], ['PPV', 'TP / (TP + FP): share of flags that were right', 'higher'],
+  ['Brier', 'mean (p − y)²: are the probabilities honest?', 'lower']].map(m => '<tr><td><b>' + m[0] + '</b></td><td>' + m[1] + '</td><td class="mono">' + (m[2] === 'higher' ? '↑' : '↓') + '</td></tr>').join('');
+(function () {
+  const svg = svgOf('fig-pos'), sets = [['Training', '--body'], ['Internal validation', '--series'], ['External validation', '--attack']];
+  const panel = (x0, key, title, max) => {
+    T(svg, x0, 18, title, 't', { style: 'font-weight:700' }); const sx = v => x0 + 150 + v / max * 300;
+    [0, max / 2, max].forEach(v => { E('line', { x1: sx(v), x2: sx(v), y1: 34, y2: 200, class: 's-line' }, svg); T(svg, sx(v), 220, fmt(v), 'tm', { 'text-anchor': 'middle' }); });
+    sets.forEach(([s, c], i) => { const y = 60 + i * 55; T(svg, x0, y + 5, s.replace(' validation', ' val.'), 'tm');
+      D.seeds.filter(r => r.set === s).forEach(r => { const e = E('circle', { cx: sx(r[key]), cy: y, r: 7, style: 'fill:var(' + c + ')', opacity: .8 }, svg); tip(e, 'seed ' + r.seed + ': ' + r[key]); }); });
+  };
+  panel(0, 'exacerbation days', 'Detection · exacerbation days', 300); panel(510, 'onset positives (1-3 days)', 'Onset · within 3 days', 120);
+  const e = D.seeds.filter(r => r.set === 'External validation')[0];
+  document.getElementById('pos-note').textContent = 'One dot per seed (0–4). The external set is fixed: ' + e['exacerbation days'] + ' exacerbation days (' + e['exacerbation days %'].toFixed(2) + ' %), in ' + e.episodes + ' episodes. Validation moves a lot between seeds, so results are read as the mean over 5 seeds.';
+})();
+(function () {
+  const svg = svgOf('fig-lead'), x = d => 40 + (d + 6) * 36;
+  E('rect', { x: x(0), y: 50, width: x(5) - x(0), height: 26, rx: 4, class: 'f-attack' }, svg); T(svg, x(0) + 8, 68, 'episode', 't', { style: 'fill:var(--surface)' });
+  E('line', { x1: x(0), x2: x(0), y1: 30, y2: 96, 'stroke-width': 2, class: 's-ink' }, svg); T(svg, x(0), 24, 'onset', 'tm', { 'text-anchor': 'middle' });
+  E('circle', { cx: x(-3), cy: 63, r: 8, class: 'f-body' }, svg); T(svg, x(-3), 24, 'first warning', 'tm', { 'text-anchor': 'middle' });
+  E('path', { d: 'M' + x(-3) + ' 112 H' + x(0), 'stroke-width': 2, class: 's-body' }, svg); T(svg, (x(-3) + x(0)) / 2, 134, 'lead time ↑', 'tn', { 'text-anchor': 'middle' });
+  E('path', { d: 'M' + x(0) + ' 104 H' + x(2), 'stroke-width': 2, class: 's-wear' }, svg); E('circle', { cx: x(2), cy: 104, r: 8, class: 'f-wear' }, svg); T(svg, x(2) + 14, 134, 'detection delay ↓', 'tn');
+})();
+(function () {
+  const svg = svgOf('fig-boot'), r = rng(9);
+  T(svg, 0, 20, 'test patients', 'tm'); T(svg, 280, 20, 'one bootstrap draw', 'tm');
+  for (let i = 0; i < 8; i++) { E('rect', { x: i * 30, y: 34, width: 24, height: 60, rx: 4, class: i < 2 ? 'f-attack' : 'f-faint' }, svg); }
+  for (let i = 0; i < 8; i++) { const p = Math.floor(r() * 8); E('rect', { x: 280 + i * 26, y: 34, width: 22, height: 60, rx: 4, class: p < 2 ? 'f-attack' : 'f-faint' }, svg); }
+  T(svg, 0, 122, 'Whole patients are drawn with replacement;', 'tm'); T(svg, 0, 140, 'all their days come along. 200 draws per run.', 'tm');
+})();
+
+/* ── 6 · Results ───────────────────────────────────────────── */
+(function () {
+  const res = document.getElementById('res'), tasks = Object.keys(D.results);
+  if (!tasks.length) { res.innerHTML = '<div class="empty"><h3>No model has been trained yet</h3><p class="muted">The runs start after the plan above is approved. This section will show AUROC per rung with its 95 % interval, for detection and onset, read on validation; then the one external result.</p>' +
+    '<svg viewBox="0 0 600 140" aria-hidden="true">' + RUNGS.map((g, i) => '<rect x="' + (20 + i * 115) + '" y="20" width="70" height="80" rx="4" fill="none" stroke-dasharray="4 4" stroke-width="1.5" class="s-faint"/><text x="' + (55 + i * 115) + '" y="68" text-anchor="middle" class="tb" style="fill:var(--faint)">?</text><text x="' + (55 + i * 115) + '" y="125" text-anchor="middle" class="tm">rung ' + g.r + '</text>').join('') + '</svg></div>'; return; }
+  document.getElementById('res-h').textContent = 'Validation results';
+  res.innerHTML = tasks.map(t => { const rows = D.results[t], cols = Object.keys(rows[0]).slice(0, 10);
+    return '<div class="panel"><h3>' + t + '</h3><div class="tbl"><table><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr>' +
+      rows.map(r => '<tr>' + cols.map(c => '<td>' + (typeof r[c] === 'number' ? (+r[c]).toFixed(3) : r[c]) + '</td>').join('') + '</tr>').join('') + '</table></div></div>'; }).join('');
+})();
+
+/* ── 7 · Appendix ──────────────────────────────────────────── */
+document.getElementById('dict').innerHTML = '<tr><th>column</th><th>channel</th><th>describes</th><th>meaning</th></tr>' + COLS.map(c =>
+  '<tr><td class="mono">' + c.c + '</td><td>' + c.name + '</td><td><i class="kind" style="background:var(' + (c.wear ? '--wear' : '--body') + ')"></i>' + (c.wear ? 'wearing' : 'body') + '</td><td>' + c.mean + '</td></tr>').join('') +
+  '<tr><td colspan="4" class="muted">With a 7-day window every column appears 7 times: <span class="mono">_d0</span> is day D, <span class="mono">_d1</span> the day before, … <span class="mono">_d6</span>. A day with no reading stays blank.</td></tr>';
+document.getElementById('ptable').innerHTML = '<tr><th>path</th><th>input</th><th class="num">1 day</th><th class="num">7 days</th></tr>' +
+  [...new Set(D.paths.map(p => p.path + '|' + p.variant))].map(k => { const [p, v] = k.split('|'), f = d => { const x = D.paths.filter(q => q.path === +p && q.variant === v && q.days === d)[0]; return x ? fmt(x.n) : '—'; };
+    return '<tr><td class="mono">' + p + '</td><td>' + v + '</td><td class="num mono">' + f(1) + '</td><td class="num mono">' + f(7) + '</td></tr>'; }).join('');
+document.getElementById('models').innerHTML = '<tr><th>model</th><th>what it is</th><th>used in</th></tr>' + [
+  ['always_no', 'never flags a day: the floor every model must beat', 'every rung'], ['logreg', 'logistic regression, balanced class weights', 'rungs 0–3'],
+  ['xgboost', 'boosted trees, 400 × depth 4, lr 0.05; a blank goes down a learned branch', 'rungs 0–3, current paths'],
+  ['minirocket', '~10,000 fixed random convolutions of the series + logistic head (Dempster et al., 2021)', 'rung 4, path 10'],
+  ['gru_series', 'GRU over 2,016 five-minute steps: value, present flag, time since last reading (Che et al., 2018)', 'rung 4, path 10'],
+  ['*_mask', 'the same models on the present flags only: what wearing alone gives', 'path 10'],
+  ['catboost · rnn · lstm', 'current plan only; rnn and lstm read the 7 days as 7 steps', 'current paths'],
+  ['mantis_clf', 'MantisV2, 8.1 M parameters, trained end to end on the series', 'current path 8'],
+  ['chronos · timesfm · timestral', 'frozen forecasters → surprise', 'current path 6'], ['moment · mantis', 'frozen encoders → embedding (768 / 512 numbers)', 'current path 7']]
+  .map(m => '<tr><td class="mono">' + m[0] + '</td><td>' + m[1] + '</td><td>' + m[2] + '</td></tr>').join('');
+document.getElementById('smoothers').innerHTML = '<tr><th>smoother</th><th>causal end to end</th></tr>' + ['anrewma', 'ctimm', 'gammadglm', 'gpssm', 'hrkf', 'kim', 'krlst', 'logmhw', 'ossa', 'rspf']
+  .map(s => '<tr><td class="mono">' + s + '</td><td>' + (s === 'anrewma' ? 'yes' : 'no: parameters from the whole record (lookahead measured by the holdout)') + '</td></tr>').join('');
+document.getElementById('settings').innerHTML = [
+  ['flag threshold', 'probability ≥ 0.5'], ['model', 'one combined model, adults and children'],
+  ['split', 'whole patients · strata adult/child × exacerbation · external fixed (seed 42) · train/validation redrawn for seeds 0–4'],
+  ['bootstrap', 'test patients · 200 draws per run, 1,000 in the final external run'], ['gap rule', 'a break of 180 min or more starts a new segment'],
+  ['limits', 'HR 48–210 bpm · temperature 95–104 °F · step records < 100 = ghost'], ['validity', 'a minute counts only with valid HR in that minute · a day is scored with 1 or more such minutes'],
+  ['labels', 'AIIMS sheet to ' + R.labels_through + ' · every day from the first to the last date of an episode'], ['source', 'the watch export only'],
+  ['own baseline', 'median of the previous 28 days · earlier days only · blank with fewer than 3'], ['series', '288 five-minute slots a day × 7 days']]
+  .map(s => '<tr><td><b>' + s[0] + '</b></td><td>' + s[1] + '</td></tr>').join('');
+</script>
