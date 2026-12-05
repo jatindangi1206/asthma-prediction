@@ -6,6 +6,8 @@
 #   scripts/run_aiims.sh holdout            temporal, masking, lookahead on the training patients
 #   scripts/run_aiims.sh paths [1 2 ...]    every path, 5 seeds, scored on internal validation
 #                                           (+ path 1 without the wear columns)
+#   scripts/run_aiims.sh train              holdout + every path at once, on every core but
+#                                           the first 2 (left for the desktop)
 #   scripts/run_aiims.sh final <task> <input> <model> <days> [sweep args]
 #                                           ONE chosen model on the external set
 #
@@ -42,11 +44,27 @@ case "$stage" in
             --evaluate_on val
       done ;;
     esac ;;
+  train)
+    # Streams that share no artifact, so none computes what another is computing: paths 4
+    # and 5 reuse path 2's smoother, so they follow it. Each sweep rewrites the results
+    # CSVs, so parallel streams can drop each other's rows; the last pass records every
+    # cell again (all cache hits) and keeps the stream logs.
+    if [ -z "${PINNED:-}" ]; then
+      exec env PINNED=1 taskset -c 2-$(( $(nproc --all) - 1 )) nice -n 5 "$0" train "$@"
+    fi
+    L=$WEARABLE_DATA/logs; mkdir -p "$L"
+    "$0" holdout > "$L/holdout.log" 2>&1 &
+    for s in "1 9 10" "2 4 5" "3" "6" "7 8"; do
+      LOG=$L/paths "$0" paths $s > "$L/stream_${s// /_}.log" 2>&1 &
+    done
+    wait
+    LOG=$L/paths_record "$0" paths
+    fill ;;
   final)
-    [ $# -ge 4 ] || { sed -n 4,11p "$0"; exit 2; }
+    [ $# -ge 4 ] || { sed -n 4,13p "$0"; exit 2; }
     task=$1 input=$2 model=$3 days=$4; shift 4
     h=""; [ "$task" = onset ] && h="--horizon 1"
     $PY -m wearable sweep inputs --task "$task" $h --variants "$input" --model_names "$model" \
         --days "$days" --boot 1000 --evaluate_on external --drop_joins True "$@" ;;
-  *) sed -n 2,12p "$0"; exit 2 ;;
+  *) sed -n 2,14p "$0"; exit 2 ;;
 esac

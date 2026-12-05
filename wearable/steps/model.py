@@ -3,7 +3,8 @@
     input   a join artifact
     output  table `predictions`: p_id, date, y, y_prob, event, group
             `model.joblib`: the fitted model and its feature columns, so a chosen model
-            can be used again without retraining (under data/, so never committed)
+            can be used again without retraining (under data/, so never committed);
+            a model with its own `save(fitted, dir)` writes its weights instead
 
 The identifier columns travel with the probabilities because the scoring needs them: an
 event metric groups flagged days by `event`, and a per-group slice needs `group`.
@@ -68,7 +69,10 @@ def run(join_artifact, model: str = models.DEFAULT_MODEL, seed: int = SEED,
     preds["y"] = yte
     preds["y_prob"] = prob
     art.write_table("predictions", preds)
-    joblib.dump({"model": fitted, "features": feature_cols}, art.dir / "model.joblib")
+    if hasattr(mod, "save"):      # a model that cannot be pickled saves its own weights
+        mod.save(fitted, art.dir)
+    else:
+        joblib.dump({"model": fitted, "features": feature_cols}, art.dir / "model.joblib")
 
     art.complete(n_train=len(Xtr), n_test=len(Xte), n_features=len(feature_cols),
                  train_positives=int(ytr.sum()), test_positives=int(yte.sum()),

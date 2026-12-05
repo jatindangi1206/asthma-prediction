@@ -13,7 +13,7 @@ set -u
 cd "$(dirname "$0")/.."
 export PYTHONNOUSERSITE=1
 PY=.venv/bin/python
-LOG=${WEARABLE_DATA:-data}/logs/paths
+LOG=${LOG:-${WEARABLE_DATA:-data}/logs/paths}
 EXTRA=${RUN_ARGS:-}   # e.g. "--evaluate_on val", set by scripts/run_aiims.sh
 mkdir -p "$LOG"
 MODELS=always_no,xgboost,catboost,rnn,lstm

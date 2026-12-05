@@ -144,6 +144,16 @@ def fit(X, y, seed: int = 42, **params):
     return {"model": model, "params": p, "cols": list(pd.DataFrame(X).columns)}
 
 
+def save(fitted, out):
+    """MantisV2 holds a lambda, so it cannot be pickled: keep the trained weights
+    (body, head and channel combiner) with what is needed to rebuild it."""
+    import torch
+    m = fitted["model"]
+    torch.save({"fine_tuned": m.fine_tuned_model.state_dict(),
+                "network": m.network.state_dict(), "fine_tuning_type": m.fine_tuning_type,
+                "params": fitted["params"], "cols": fitted["cols"]}, out / "model.pt")
+
+
 def predict_proba(fitted, X):
     p = fitted["params"]
     x = _tensor(pd.DataFrame(X).reindex(columns=fitted["cols"]), p)
