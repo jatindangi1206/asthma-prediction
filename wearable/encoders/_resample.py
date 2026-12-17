@@ -45,9 +45,11 @@ def fit_length(series: np.ndarray, length: int, mode: str = "pad"):
     n, T = x.shape
     length = int(length)
 
-    if T == length:
+    if T == length and mode != "interpolate":
         out = x.copy()
     elif mode == "interpolate":
+        # also at T == length: the point is to fill the holes, not only to resize. Skipping
+        # it there left every hole in, and MOMENT blanks a window without a full patch.
         src = np.linspace(0.0, 1.0, T)
         dst = np.linspace(0.0, 1.0, length)
         out = np.empty((n, length), dtype=np.float32)
@@ -115,6 +117,10 @@ if __name__ == "__main__":
         print("pad: an over-budget window is refused with the fix named -> PASS")
     else:
         raise AssertionError("pad must refuse an over-budget window")
+
+    x, m = fit_length(np.array([[1.0, np.nan, 3.0]]), 3, "interpolate")
+    assert m.all() and x[0, 1] == 2.0, (x, m)
+    print("interpolate: a hole is filled even when the length already fits -> PASS")
 
     x, m = fit_length(s, 8, "interpolate")
     assert m.all() and np.isfinite(x).all(), (x, m)

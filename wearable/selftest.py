@@ -127,11 +127,12 @@ def _check_nested_split() -> None:
                         "exac_day": 0.0, "label": [int(i < 32) for i in range(185)]})
     t = counts(nested_split(lab, 0)).set_index("cohort")
     got = [tuple(r) for r in t[["exacerbation", "non_exacerbation", "total"]].to_numpy()]
-    assert got == [(32, 153, 185), (6, 31, 37), (26, 122, 148), (21, 98, 119), (5, 24, 29)], got
+    assert got == [(32, 153, 185), (6, 31, 37), (26, 122, 148), (21, 97, 118), (5, 25, 30)], got
     roles = [nested_split(lab, s).set_index("p_id")["split"] for s in config.SEEDS]
     ext = roles[0] == "external"
     assert all(((r == "external") == ext).all() for r in roles), "external set moved with the seed"
-    assert not all((r == roles[0]).all() for r in roles[1:]), "seed does not redraw train/val"
+    val = sum((r == "val").astype(int) for r in roles)
+    assert (val[~ext] == 1).all() and (val[ext] == 0).all(), "folds do not validate each internal patient once"
     two = lab.assign(group=["aiims_paed" if i % 3 == 0 else "aiims_adult" for i in range(185)])
     share = nested_split(two, 0).groupby("split")["group"].apply(lambda g: (g == "aiims_paed").mean())
     assert share.between(0.30, 0.37).all(), f"a set lost its group balance: {share.to_dict()}"
@@ -150,7 +151,7 @@ def _check_nested_split() -> None:
                          "v": np.cumsum(np.random.default_rng(0).normal(size=60 * 24 * 60)) + 100})
     assert lookahead("locf", walk, "v")[1] == 0, "the last reading looks at no future"
     assert np.isinf(lookahead("median", walk, "v")[1]), "a whole-record median looks past 30 days"
-    print("  nested split 185 -> 37 / 119 / 29 reproduced; external fixed across seeds; "
+    print("  nested split 185 -> 37 external, 148 in 5 folds (fold 0: 118 / 30) reproduced; external fixed; each internal patient validated once; "
           "holdout masks 20 %; lookahead 0 h for locf, beyond 30 days for a whole-record median")
 
 
@@ -166,6 +167,18 @@ def _check_walking() -> None:
     print("  ok  walking: minutes, walks and total steps; a day without walking counts 0")
 
 
+def _check_wear() -> None:
+    """Wear counts real readings: a 4-hour watch-off is one 240-min gap, not 23 fillers."""
+    from wearable.steps.join import _day_features
+    from wearable.steps.ingest import fill_gaps
+    times = pd.to_datetime(["2026-01-01 " + h for h in ("10:00", "10:10", "10:20", "10:30", "14:30", "14:40")])
+    t = fill_gaps(pd.DataFrame({"createdTime": times, "hrvValue": 50.0})).assign(p_id="a")
+    assert len(t) == 29, len(t)                          # 23 fillers written by ingest
+    d = _day_features(t, "raw").iloc[0]
+    assert d["raw_n_rows"] == 6 and d["raw_minute_diff_max"] == 240 and d["raw_minute_diff_min"] == 10, d
+    print("  ok  wear: 6 real readings, longest gap 240 min (the 23 filler rows are not readings)")
+
+
 def _check_series() -> None:
     """Own-baseline deviations are causal; the gap counter of the series models is right."""
     from wearable.models._series import since_last
@@ -178,14 +191,49 @@ def _check_series() -> None:
     later.loc[later.index > 6, ["raw_hr_hr_mean", "raw_hr_p003"]] = 99.0
     b = _baseline(later, 4).set_index("date")
     day = pd.Timestamp("2026-01-07")
-    assert a.at[day, "raw_hr_hr_mean_rel"] == b.at[day, "raw_hr_hr_mean_rel"] == 6 - 3.5, \
-        "a day's deviation must use only the days before it"
+    assert np.isfinite(a.at[day, "raw_hr_hr_mean_rel"]) and \
+        a.at[day, "raw_hr_hr_mean_rel"] == b.at[day, "raw_hr_hr_mean_rel"], \
+        "a day's own-normal z must use only the days before it"
     assert np.isnan(a.iloc[2]["raw_hr_hr_mean_rel"]) and "raw_hr_rel_p003" in a, "needs 3 earlier days"
     assert "raw_n_rows_rel" not in a, "wear columns get no baseline"
     m = np.array([[[1, 0, 0, 1, 0]]], dtype=np.float32)
     g = since_last(m) * np.log1p(5)
     assert np.allclose(np.expm1(g), [[[0, 1, 2, 0, 1]]]), np.expm1(g)
     print("  series       own-baseline deviations use earlier days only; gap counter right")
+
+
+def _check_own_normal() -> None:
+    """join8: own normal is a causal pooled z; the static block is blank before a value is
+    known; the daily forms read day D and earlier only."""
+    from wearable import baseline, clinical
+    from wearable.steps import daily
+    baseline.selfcheck()
+    real = clinical.table
+    t = pd.concat({"value": pd.DataFrame({"st_age": [30.0], "st_fev1_pct": [80.0]}, index=["a"]),
+                   "known": pd.DataFrame({"st_age": [pd.NaT], "st_fev1_pct": [pd.Timestamp("2026-01-05")]},
+                                         index=["a"])}, axis=1)
+    clinical.table = lambda: t
+    try:
+        rows = pd.DataFrame({"p_id": ["a", "a", "b"],
+                             "date": pd.to_datetime(["2026-01-04", "2026-01-05", "2026-01-05"])})
+        b = clinical.block(rows, "core")
+    finally:
+        clinical.table = real
+    assert b["st_age"].tolist()[:2] == [30.0, 30.0] and np.isnan(b.at[0, "st_fev1_pct"]) \
+        and b.at[1, "st_fev1_pct"] == 80.0 and b.loc[2, ["st_age", "st_fev1_pct"]].isna().all(), b
+    rng = np.random.default_rng(1)
+    m = pd.DataFrame({"p_id": "a", "date": pd.date_range("2026-01-01", periods=60),
+                      **{v: 60 + rng.normal(0, 3, 60) for v in daily.markers.VARIABLES}})
+    full = daily.forms(m, {}).set_index("date").drop(columns="p_id")
+    later = m.copy()
+    later.loc[later.index >= 40, daily.markers.VARIABLES] += 50
+    early = daily.forms(later, {}).set_index("date").drop(columns="p_id")
+    cut = pd.Timestamp("2026-02-09")                                 # day 40
+    before = full.index < cut
+    assert np.allclose(full[before].to_numpy(float), early[before].to_numpy(float), equal_nan=True), \
+        "a daily form read a later day"
+    assert len(daily.columns("all")) == 65 and len(daily.columns("compact")) == 26
+    print("  own normal   causal pooled z; static blank before known; daily forms causal")
 
 
 def _check_cleaning() -> None:
@@ -889,8 +937,10 @@ def _check_experiment() -> None:
     from wearable.steps.join import TARGETS, _SKIP
 
     for name, spec in experiment.INPUTS.items():
-        assert set(spec) == {"smooth", "detect_on", "forecast", "encode"}, \
+        # four switches, plus the encoder's own settings when there is an encoder
+        assert set(spec) - {"encode_params"} == {"smooth", "detect_on", "forecast", "encode"}, \
             f"{name}: {sorted(spec)}"
+        assert "encode_params" not in spec or spec["encode"], f"{name}: settings without an encoder"
         assert spec["detect_on"] in (None, *SIGNALS), f"{name}: {spec['detect_on']!r}"
         if spec["detect_on"] in ("smoothed", "residual"):
             assert spec["smooth"], \
@@ -944,7 +994,9 @@ def run() -> None:
     _check_split()
     _check_nested_split()
     _check_walking()
+    _check_wear()
     _check_series()
+    _check_own_normal()
     _check_cleaning()
     _check_store()
     _check_vote()

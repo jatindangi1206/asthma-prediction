@@ -21,7 +21,14 @@ from xgboost import XGBClassifier
 
 LABEL = "XGBoost on day features"
 DEFAULTS = {"n_estimators": 400, "max_depth": 4, "learning_rate": 0.05,
-            "subsample": 0.8, "colsample_bytree": 0.8, "tree_method": "hist"}
+            "subsample": 0.8, "colsample_bytree": 0.8, "tree_method": "hist",
+            "min_child_weight": 1, "reg_lambda": 1.0}
+# `model ... tune=n` draws from this. min_child_weight matters most: with ~250 weighted
+# positives a leaf can otherwise fit a handful of one patient's days.
+SEARCH = {"max_depth": [2, 3, 4, 6], "min_child_weight": [1, 5, 10, 20],
+          "learning_rate": [0.02, 0.05, 0.1], "n_estimators": [200, 400, 800],
+          "subsample": [0.6, 0.8, 1.0], "colsample_bytree": [0.2, 0.4, 0.8],
+          "reg_lambda": [1.0, 5.0, 20.0]}
 
 
 def fit(X, y, seed: int = 42, **params):

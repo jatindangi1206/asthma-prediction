@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline Trace</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--ink2:#55534d;--mute:#8a877f;--line:#e3e0d8;--acc:#2f5d8a;--acc2:#e8eff6;
+--ok:#2e7d4f;--okbg:#e6f3ea;--bad:#a8352b;--badbg:#f8e6e3;--warn:#8a6100;--warnbg:#fbf1d9;--code:#f1efe9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16171a;--card:#1f2024;--ink:#ecebe7;--ink2:#b5b2aa;--mute:#85827a;--line:#33343a;--acc:#8db7e3;--acc2:#24303d;
+--ok:#7fcf9c;--okbg:#1d2e24;--bad:#f0a198;--badbg:#3a2220;--warn:#e6c071;--warnbg:#352c17;--code:#2a2b30}}
+:root[data-theme="dark"]{--bg:#16171a;--card:#1f2024;--ink:#ecebe7;--ink2:#b5b2aa;--mute:#85827a;--line:#33343a;--acc:#8db7e3;--acc2:#24303d;
+--ok:#7fcf9c;--okbg:#1d2e24;--bad:#f0a198;--badbg:#3a2220;--warn:#e6c071;--warnbg:#352c17;--code:#2a2b30}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:20px;margin:44px 0 6px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+nav.toc a{font-size:13.5px;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:3px 10px;background:var(--card)}
+.sub{color:var(--ink2);margin:0 0 14px}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.how div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13.5px;color:var(--ink2)}
+.how b{color:var(--ink)}
+.pathbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pathbar code{flex:1;min-width:200px;overflow:auto;white-space:nowrap;background:var(--code);padding:6px 10px;border-radius:6px;font-size:12.5px}
+button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:3px 10px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0;scroll-margin-top:60px}
+.card.checked{border-left:4px solid var(--ok)}.card.problem{border-left:4px solid var(--bad)}
+.card.flash{outline:2px solid var(--acc)}
+.head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.num{font-weight:700;color:var(--acc);min-width:28px}
+.head h3{margin:0;font-size:16.5px;flex:1}
+.verdict button[aria-pressed="true"].ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.verdict button[aria-pressed="true"].no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:14px 0 4px}
+ul.rule{margin:0;padding-left:20px}ul.rule li{margin:2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+a.chip,span.chip{display:inline-block;font-size:12.5px;padding:2px 8px;border-radius:5px;background:var(--code);color:var(--ink);text-decoration:none;font-family:ui-monospace,Menlo,monospace}
+a.chip:hover{outline:1px solid var(--acc)}
+a.chip small{color:var(--mute)}
+.counts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 16px;font-size:13.5px}
+.counts div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted var(--line)}
+.counts span:last-child{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{text-align:left;font-weight:600;font-size:12.5px;color:var(--ink2);padding:4px 6px;border-bottom:1px solid var(--line)}
+table.t td{padding:5px 6px;border-top:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink2)}
+a.file{color:var(--acc);text-decoration:none;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all}
+a.file.sel{background:var(--acc2);outline:1px solid var(--acc);border-radius:3px}
+.cohort,.doc{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.doc{color:var(--ink2)}
+.badge{font-size:11.5px;padding:1px 6px;border-radius:4px;white-space:nowrap}
+.badge.y{background:var(--okbg);color:var(--ok)}.badge.n{background:var(--badbg);color:var(--bad)}
+.box{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin:4px 0 8px}
+.box table{border-collapse:collapse;width:100%;font-size:12.5px}
+.box th{position:sticky;top:0;background:var(--code);text-align:left;padding:4px 8px;z-index:1}
+.box td{padding:3px 8px;border-top:1px solid var(--line);vertical-align:top}
+.box td.c{font-family:ui-monospace,Menlo,monospace;white-space:nowrap}
+.box td.v{color:var(--ink2);font-family:ui-monospace,Menlo,monospace}
+.box td.m{color:var(--ink2);min-width:280px}
+.box tr.add td.c{color:var(--ok);font-weight:600}
+.chg{background:var(--code);border-radius:8px;padding:10px 12px;font-size:13.5px}
+.chg .row{display:flex;flex-wrap:wrap;gap:6px 18px;margin:2px 0}
+.chg .a{color:var(--ok)}.chg .r{color:var(--bad)}.chg .m{color:var(--warn)}
+.chg table{border-collapse:collapse;font-size:12.5px;margin-top:6px}
+.chg td,.chg th{padding:2px 10px 2px 0;text-align:left}
+.chg td.n{text-align:right}
+.kv{font-size:12.5px;color:var(--ink2);font-family:ui-monospace,Menlo,monospace;word-break:break-all}
+details summary{cursor:pointer;font-size:13px;color:var(--acc)}
+textarea{width:100%;min-height:38px;font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--bg);color:var(--ink);margin-top:10px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+select{font:inherit;font-size:14px;padding:4px 8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.arrow{text-align:center;color:var(--mute);margin:-4px 0}
+.trail{font-size:13px;line-height:1.9}
+.trail .step{display:inline-block;background:var(--code);border-radius:5px;padding:0 7px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.goto{color:var(--acc);cursor:pointer;text-decoration:underline;font-size:12.5px}
+.fm{border-left:3px solid var(--acc);padding-left:10px;margin-top:10px}
+.progress{font-size:13.5px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<main>
+<h1>From aiims-exports to every model’s input</h1>
+<p class="sub" id="sub"></p>
+<div class="warn"><b>Local only.</b> This page and the folder beside it hold one patient’s real readings and id. They live under <code>data/</code>, which is never committed. Don’t publish or share them.</div>
+<nav class="toc"><a href="#part1">1 · Cleaning</a><a href="#part2">2 · One path, from its input file back to the raw files</a><a href="#part3">3 · The ten smoothing methods</a></nav>
+
+<div class="how">
+<div><b>Click</b> a file name to show its full path in the bar. Copy it there, or right-click the name and choose <i>Copy link</i>. <b>Double-click</b> opens it. To use LibreOffice or Excel, paste the path into File → Open.</div>
+<div><b>What this step changed</b> is measured on this patient’s rows. It compares the file before the step with the file after it: rows, columns, and every value of every column that was kept.</div>
+<div><b>columns ▾</b> lists every column: what it means, its first value for this patient, and how many rows have one. Green = added by this step. <b>rows ▾</b> shows a small file in full.</div>
+<div><b>✓ correct / ✗ problem</b> and the note box are for your own check. They are saved in this browser only. <b>Copy my notes</b> collects them as text.</div>
+</div>
+
+<div class="pathbar"><code id="path">Click any file name: its full path appears here.</code><button id="copy">Copy path</button><button id="notes">Copy my notes</button><span class="progress" id="prog"></span></div>
+
+<h2 id="part1">Part 1 · Cleaning: the same for every model</h2>
+<p class="sub">From the export folder to the per-channel files and the day labels. The step numbers match the report.</p>
+<div id="trunk"></div>
+
+<h2 id="part2">Part 2 · One path: start from the input file and trace it back</h2>
+<p class="sub">Choose a path and a table. The first card is the file the models read, with every group of its columns traced back to where it came from. The cards after it go forward from the cleaned files to the models.</p>
+<div class="ctl"><label>Path <select id="p"></select></label><span class="seg" id="cellseg"></span></div>
+<div id="chain"></div>
+
+<h2 id="part3">Part 3 · The ten smoothing methods</h2>
+<p class="sub">All ten get the same ingest file. Each splits it into unbroken pieces at gaps of 180 min or more, restarts in every piece, and adds the same two columns: <code>smoothed_&lt;signal&gt;</code> and <code>residual_&lt;signal&gt;</code>. Only how the level is estimated differs. The numbers are this patient’s.</p>
+<div id="smooth"></div>
+</main>
+<script>
+const D=/*__DATA__*/null, G=D.glossary;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>typeof n==='number'?(Number.isInteger(n)?n.toLocaleString('en-US'):(+n.toPrecision(4)).toLocaleString('en-US')):esc(n);
+const size=b=>b>1e9?(b/1e9).toFixed(1)+' GB':b>1e6?(b/1e6).toFixed(1)+' MB':b>1e3?(b/1e3).toFixed(0)+' kB':(b||0)+' B';
+const local=location.protocol==='file:';
+const full=h=>local?decodeURIComponent(new URL(h,location.href).pathname):h;
+const href=p=>encodeURI(p);
+const sid=s=>'c-'+String(s).replace(/[^A-Za-z0-9]+/g,'-');
+let store={};try{store=JSON.parse(localStorage.getItem('trace-'+D.pid)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('trace-'+D.pid,JSON.stringify(store))}catch(e){}prog()};
+
+// ---- what a column means
+const PATS=G.patterns.map(([r,t])=>[new RegExp(r),t]);
+const PREFIXES=Object.values(D.nodes).filter(n=>n.prefix).map(n=>[n.prefix,n]).sort((a,b)=>b[0].length-a[0].length);
+const CH=['steps_active','sleep_active','deep_sleep','light_sleep','almost_awake','steps','temp','spo2','hr'];
+function base(c){
+  if(G.exact[c])return G.exact[c];
+  for(const [r,t] of PATS){const m=c.match(r);if(m)return t.replace(/\$(\d)/g,(_,i)=>m[i]).replace(/`(\w+)`/g,(_,d)=>G.detectors[d]?d+' ('+G.detectors[d]+')':d)}
+  return null;
+}
+function explain(c){
+  const b=base(c);if(b)return b;
+  let s=c,tail=[];
+  let m=s.match(/_d(\d+)$/);if(m){s=s.slice(0,-m[0].length);tail.push(+m[1]===0?'on the day being classified':`${m[1]} day${m[1]>1?'s':''} before the day being classified`)}
+  m=s.match(/_p(\d+)$/);let slot=null;if(m){s=s.slice(0,-m[0].length);slot=+m[1]}
+  let rel=false;if(/_rel$/.test(s)){s=s.slice(0,-4);rel=true}
+  let block='',rest=s;
+  if(/^raw_/.test(s)){const ch=CH.find(x=>s.startsWith('raw_'+x+'_')||s==='raw_'+x);block=ch?`raw ${ch} file`:'raw HRV file';rest=ch?s.slice(4+ch.length+1):s.slice(4)}
+  else{const hit=PREFIXES.find(([p])=>s.startsWith(p+'_')||s===p);if(hit){block=hit[1].title+' result';rest=s.slice(hit[0].length+1)}}
+  let what;
+  if(slot!==null&&!rest){what=`average reading in time-of-day slot ${slot} (slot 0 starts at midnight)`}
+  else if(/^e\d+$/.test(rest)){what=base(rest)}
+  else{
+    const st=rest.match(/_(mean|std|min|max|minutes|bouts|count)$/);
+    const src=st?rest.slice(0,-st[0].length):rest;
+    const sm=G.exact[src]||base(src);
+    what=st?`${G.stats[st[1]]} over the day of ${src}${sm?' ('+sm.replace(/\.$/,'')+')':''}`:(G.exact[rest]||base(rest)||rest);
+    if(slot!==null)what+=`, time-of-day slot ${slot}`;
+  }
+  return [what,block&&`from the ${block}`,rel&&'as a z-score against the patient’s own previous days (own normal)',...tail].filter(Boolean).join('; ')+'.';
+}
+
+// ---- rendering helpers
+const FILES=[];
+function fileRow(f,added){
+  if(!f)return'';
+  const i=FILES.push({f,added})-1;
+  const dims=f.rows!=null?`${fmt(f.rows)} rows × ${fmt(f.cols)} cols`:(f.cols?`${fmt(f.cols)} cols`:'');
+  const xl=f.excel===undefined?'':f.excel?'<span class="badge y">opens in Excel</span>':'<span class="badge n">too big for Excel</span>';
+  const co=f.cohort?`<span class="cohort">cut from <a class="file" href="${href(f.cohort.path)}">${esc(f.cohort.path)}</a>${f.cohort.size?' · '+size(f.cohort.size):''}</span>`:'';
+  const tr=f.transposed?`<span class="cohort">wider than ${fmt(D.limits.cols)} columns, so also written sideways (one row per column): <a class="file" href="${href(f.transposed.path)}">${esc(f.transposed.name)}</a></span>`:'';
+  const btn=(f.colinfo?`<button class="colbtn" data-i="${i}">columns ▾</button> `:'')+(f.preview?`<button class="rowbtn" data-i="${i}">rows ▾</button>`:'');
+  return `<tr><td><a class="file" href="${href(f.path)}">${esc(f.name)}</a>${f.missing?' <span class="badge n">missing</span>':''}${f.doc?`<span class="doc">${esc(f.doc)}</span>`:''}${co}${tr}</td><td class="n">${dims}<br>${size(f.size)}</td><td>${xl}</td><td style="white-space:nowrap">${btn}</td></tr>${f.change?`<tr><td colspan="4">${change(f.change,'What the model wrote, compared with its input rows')}</td></tr>`:''}`;
+}
+function colsHTML(o){
+  const {f,added}=o,a=new Set(added||[]);
+  return `<tr class="xrow"><td colspan="4"><div class="box"><table><tr><th>#</th><th>column</th><th>what it means</th><th>first value (this patient)</th><th>rows with a value</th></tr>${
+    f.colinfo.map((c,k)=>`<tr class="${a.has(c[0])?'add':''}"><td>${k+1}</td><td class="c">${esc(c[0])}</td><td class="m">${esc(explain(c[0]))}</td><td class="v">${c[1]==null?'<i>blank</i>':esc(c[1])}</td><td class="v">${c[2]==null?'':fmt(c[2])}</td></tr>`).join('')
+  }</table></div>${f.colinfo_cut?`<div class="kv">first ${f.colinfo.length.toLocaleString()} of ${fmt(f.colinfo_cut)} columns; columns.txt has all of them</div>`:''}</td></tr>`;
+}
+function rowsHTML(o){const f=o.f,h=f.colinfo.map(c=>c[0]);
+  return `<tr class="xrow"><td colspan="4"><div class="box"><table><tr>${h.map(c=>`<th title="${esc(explain(c))}">${esc(c)}</th>`).join('')}</tr>${f.preview.map(r=>`<tr>${r.map(v=>`<td class="v">${esc(typeof v==='string'&&/^-?\d+\.\d{5,}/.test(v)?(+(+v).toPrecision(4)):v)}</td>`).join('')}</tr>`).join('')}</table></div></td></tr>`}
+const chips=cs=>(cs||[]).filter(Boolean).map(c=>`<a class="chip" href="${href(c.href)}" title="${esc(c.where)}">${esc(c.label)} <small>${esc(c.where.split(':').pop()!==c.where?'line '+c.where.split(':').pop():'')}</small></a>`).join(' ');
+function counts(o,title){const e=Object.entries(o||{}).filter(([k,v])=>v!=null&&v!==''&&typeof v!=='object');return e.length?`<div class="lbl">${title||'This patient'}</div><div class="counts">${e.map(([k,v])=>`<div><span>${esc(k)}</span><span>${fmt(v)}</span></div>`).join('')}</div>`:''}
+function list(l,cls,word){return l&&l.length?`<details><summary><span class="${cls}">${word}: ${l.length} column${l.length>1?'s':''}</span></summary><div class="kv">${l.map(x=>esc(Array.isArray(x)?x.join(' → '):x)).join(', ')}</div></details>`:''}
+function change(c,title){
+  if(!c)return'';
+  const r=[];
+  r.push(`<div class="row"><span>rows: <b>${fmt(c.rows_before)}</b> → <b>${fmt(c.rows_after)}</b></span>${c.rows_removed!=null?`<span class="r">removed ${fmt(c.rows_removed)}</span><span class="a">added ${fmt(c.rows_added)}</span>${c.rows_matched!=null?`<span>matched ${fmt(c.rows_matched)}</span>`:''}`:''}</div>`);
+  if(c.note)r.push(`<div>${esc(c.note)}</div>`);
+  const cols=[list(c.added,'a','+ added'),list(c.removed,'r','− removed'),list(c.renamed,'m','renamed')].filter(Boolean).join('');
+  r.push(cols||'<div>Columns: none added, removed or renamed.</div>');
+  if(c.changed&&c.changed.length)r.push(`<table><tr><th>kept column</th><th>values changed</th><th>→ blank</th><th>blank → value</th><th>value → other value</th></tr>${c.changed.map(x=>`<tr><td class="kv">${esc(x[0])}</td><td class="n m">${fmt(x[1])}</td><td class="n">${fmt(x[2])}</td><td class="n">${fmt(x[3])}</td><td class="n">${fmt(x[4])}</td></tr>`).join('')}</table>`);
+  if(c.unchanged&&c.unchanged.length)r.push(`<details><summary>checked identical in every matched row: ${c.unchanged.length} column${c.unchanged.length>1?'s':''}</summary><div class="kv">${c.unchanged.map(x=>`${esc(x[0])} (${fmt(x[1])} values)`).join(', ')}</div></details>`);
+  return `<div class="lbl">${title||'What this step changed (measured on this patient’s rows)'}</div><div class="chg">${r.join('')}</div>`;
+}
+function perChannel(l){return `<div class="lbl">What this step changed, channel by channel (measured)</div><div class="chg"><table><tr><th>channel</th><th>minutes with a value after step 3</th><th>readings in the file</th><th>missing</th><th>extra</th><th>values changed</th><th>filler rows added</th><th>columns</th></tr>${
+  l.map(c=>`<tr><td class="kv">${esc(c.channel)}</td><td class="n">${fmt(c.rows_before)}</td><td class="n">${fmt(c.rows_matched+c.rows_added)}</td><td class="n r">${fmt(c.rows_removed)}</td><td class="n a">${fmt(c.rows_added)}</td><td class="n m">${fmt((c.changed||[]).reduce((s,x)=>s+x[1],0))}</td><td class="n">${fmt(c.fillers)}</td><td class="kv">${[...(c.renamed||[]).map(x=>x.join('→')),...(c.added||[]).map(x=>'+'+x)].join(' ')}</td></tr>`).join('')
+  }</table><div style="margin-top:6px">0 missing, 0 extra and 0 changed means each channel file holds exactly the step-3 values of that channel. The only additions are the blank filler rows and <code>minute_diff</code>, and <code>time</code> is renamed <code>createdTime</code>.</div></div>`}
+function card(id,n,title,body){
+  const s=store[id]||{};
+  return `<div class="card ${s.v==='ok'?'checked':s.v==='no'?'problem':''}" id="${sid(id)}" data-id="${esc(id)}"><div class="head"><span class="num">${esc(n)}</span><h3>${esc(title)}</h3>
+  <span class="verdict"><button class="ok" data-v="ok" aria-pressed="${s.v==='ok'}">✓ correct</button> <button class="no" data-v="no" aria-pressed="${s.v==='no'}">✗ problem</button></span></div>
+  ${body}<textarea placeholder="Your note on this step…" data-note>${esc(s.note||'')}</textarea></div>`;
+}
+function filesTable(fs,added){return fs&&fs.length?`<table class="t">${fs.map(f=>fileRow(f,added)).join('')}</table>`:''}
+function nodeBody(x){
+  const add=x.change?x.change.added:null;
+  return `${(x.code||[]).length?`<div class="lbl">Code it runs</div><div class="chips">${chips(x.code)}</div>`:''}
+  ${(x.rule||[]).length?`<div class="lbl">What it does</div><ul class="rule">${x.rule.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:''}
+  ${x.mapping?`<div class="lbl">Which raw column becomes which</div><table class="t"><tr><th>raw file: columns</th><th>step 1 columns</th><th>how</th></tr>${x.mapping.map(r=>`<tr><td class="kv">${esc(r[0])}</td><td class="kv">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>`:''}
+  ${x.settings&&Object.keys(x.settings).length?`<div class="lbl">Settings it ran with (from its manifest)</div><div class="kv">${esc(JSON.stringify(x.settings))}</div>`:''}
+  ${counts(x.counts)}
+  ${x.per_channel?perChannel(x.per_channel):change(x.change)}
+  ${(x.fm||[]).length?`<div class="fm"><div class="lbl">What the foundation model is given — this patient’s exact input</div>${filesTable(x.fm)}</div>`:''}
+  ${(x.files||[]).length?`<div class="lbl">Files</div>${filesTable(x.files,add)}`:''}
+  ${x.open_cols?`<div class="lbl">Every column explained</div><table class="t">${colsHTML({f:x.files[0],added:[]})}</table>`:''}
+  ${x.store?`<div class="lbl">Stored result (whole cohort, with manifest.json)</div><a class="file" href="${href(x.store)}">${esc(x.store)}/</a>`:''}`;
+}
+
+// ---- Part 1
+$('#sub').innerHTML=`Example patient <b>${esc(D.pid)}</b> (${esc(D.group)}). At seed 0 this patient is in the <b>${esc(D.role)}</b> set, so its days are in each table’s <code>${D.role==='val'?'test.csv':D.role==='train'?'train.csv':'(neither file)'}</code>. Built ${esc(D.built)}. Files: <a class="file" href="${href(D.out)}">${esc(D.out)}/</a>`;
+$('#trunk').innerHTML=D.trunk.map(s=>card('trunk:'+s.id,s.n,s.title,nodeBody(s))).join('<div class="arrow">↓</div>');
+
+// ---- Part 2
+const RAW={hrv:'hrv',hr:'heartrate',temp:'temperature',spo2:'spo2',steps:'steps',steps_active:'steps',sleep_active:'sleep',deep_sleep:'sleep',light_sleep:'sleep',almost_awake:'sleep'};
+function trail(src){
+  if(!src)return'';
+  const fl=p=>`<a class="file" href="${href(p)}">${esc(p.split('/').pop())}</a>`;
+  const chain=[];let id=src,guard=0;
+  while(id&&guard++<8){
+    if(id==='clinical'){chain.push(D.clinical.map(c=>`<span class="step">${esc(c.name)}</span>`).join(' '));break}
+    if(id.startsWith('ingest:')){const ch=id.split(':')[1];
+      chain.push(`<span class="step">ingest</span> ${D.trunk_files[id]?fl(D.trunk_files[id]):''} <span class="goto" data-goto="trunk:ingest">card</span>`);
+      chain.push(`<span class="step">steps 1–3</span> 03_step3_hr_filter.csv <span class="goto" data-goto="trunk:step3">card</span>`);
+      chain.push(`<span class="step">raw</span> 00_raw_${RAW[ch]||ch}.csv <span class="goto" data-goto="trunk:raw">card</span>`);break}
+    const n=D.nodes[id];if(!n)break;
+    chain.push(`<span class="step">${esc(n.step)}</span> ${esc(n.method)} <span class="goto" data-goto="${esc(id)}">card</span>`);
+    id=(n.inputs||[])[0];
+  }
+  return chain.join(' ← ');
+}
+const byPath={};D.paths.forEach((p,i)=>(byPath[p.path]=byPath[p.path]||[]).push(i));
+$('#p').innerHTML=Object.keys(byPath).map(p=>`<option>${esc(p)}</option>`).join('');
+let cur=byPath[$('#p').value][0];
+function order(ids){const seen=[],walk=id=>{const n=D.nodes[id];if(!n||seen.includes(id))return;(n.inputs||[]).forEach(walk);seen.push(id)};ids.forEach(walk);return seen}
+function drawCells(){$('#cellseg').innerHTML=byPath[$('#p').value].map(i=>`<button data-c="${i}" aria-pressed="${i===cur}">${esc(D.paths[i].cell)}</button>`).join(' ')}
+function drawChain(){
+  const P=D.paths[cur],J=P.join;
+  let a=`<div class="kv">${esc(P.task)} · ${P.days}-day window${P.slots?` · ${P.slots} slots a day`:''} · ${fmt(J.n_features)} model columns · this patient’s rows are in <b>${esc(J.role||'neither')}.csv</b></div>
+   <div class="lbl">The input file</div>${filesTable(J.files)}
+   <div class="lbl">Where every column came from</div><table class="t"><tr><th>column group</th><th>kind</th><th>columns</th><th>example</th><th>traced back to the raw file</th></tr>${
+    [{family:'p_id, date, y, event, group',kind:'identifiers + answer',n:5,examples:['y'],source:'labels'},...P.families].map(f=>`<tr><td class="kv">${esc(f.family)}</td><td>${esc(f.kind)}</td><td class="n">${fmt(f.n)}</td><td class="kv">${esc(f.examples[0])}<span class="doc">${esc(explain(f.examples[0]))}</span></td><td class="trail">${f.source==='labels'?`<span class="step">labels</span> 05_labels.csv <span class="goto" data-goto="trunk:labels">card</span> ← <span class="step">steps 1–3</span> + ${esc(D.clinical[0].name)}`:trail(f.source)}</td></tr>`).join('')
+   }</table>
+   <div class="lbl">All tables of this path</div><a class="file" href="${href(J.folder)}">${esc(J.folder)}/</a> <span class="kv">(train.csv, test.csv, split.csv, columns.txt, models.txt, manifest.json)</span>`;
+  let h=card('input:'+J.key,'A','The input file for this path, traced back',a);
+  const ups=order(J.inputs);
+  const ing=[...new Set([...ups.filter(id=>id.startsWith('ingest:')).map(i=>i.split(':')[1]),...(P.stats.channels||['hrv'])])];
+  h+=`<div class="arrow">↓ forward, from the cleaned files to the models</div><div class="card"><div class="head"><span class="num">→</span><h3>Starts from Part 1’s cleaned files</h3></div><div class="chips">${ing.map(c=>D.trunk_files['ingest:'+c]?`<a class="chip" href="${href(D.trunk_files['ingest:'+c])}">04_processed_${esc(c)}.csv</a>`:`<span class="chip">${esc(c)}</span>`).join(' ')}</div><div class="kv" style="margin-top:6px">Channels in this run: ${esc((P.stats.channels||['hrv']).join(', '))}. Any of them not covered by a result below goes into the table raw.</div></div>`;
+  let k=1;
+  ups.filter(id=>!id.startsWith('ingest:')).forEach(id=>{const x=D.nodes[id];h+='<div class="arrow">↓</div>'+card(id,'B'+k++,x.title,`<div class="kv">built from: ${esc((x.inputs||[]).join(' + '))}</div>`+nodeBody(x))});
+  const jb=`<div class="kv">built from: ${esc(J.inputs.join(' + ')||'only the cleaned files')} + the raw channel files + labels + the clinical sheets</div>
+   ${nodeBody({code:J.code,rule:J.rule,settings:P.settings,counts:{'model columns':J.n_features,'this patient is in':J.role?J.role+'.csv':'neither file','train days / patients / positives':`${fmt(P.stats.n_train)} / ${fmt(P.stats.n_train_patients)} / ${fmt(P.stats.train_positives)}`,'test days / patients / positives':`${fmt(P.stats.n_test)} / ${fmt(P.stats.n_test_patients)} / ${fmt(P.stats.test_positives)}`},change:J.change,files:J.files})}
+   <div class="lbl">Columns added by this step</div><div>Every feature column is new here. Card A lists the column groups with their sources, and “columns ▾” on the rows file explains each column.</div>`;
+  h+='<div class="arrow">↓</div>'+card('join:'+J.key,'B'+k++,'join · builds the table a model is given',jb);
+  if(P.fm)h+='<div class="arrow">↓</div>'+card('fm:'+J.key,'B'+k++,'What MantisV2 (mantis_clf) is given',`<div class="fm">${filesTable([P.fm])}</div>`);
+  P.models.forEach(m=>{
+    const b=`<div class="kv">${esc(m.label)}</div><div class="lbl">Code it runs</div><div class="chips">${chips(m.code)}</div>
+     <div class="lbl">How it picks its columns</div><ul class="rule">${D.model_rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
+     ${counts({'columns it reads (X)':m.n_features},' ')}
+     <div class="lbl">Settings it ran with</div><div class="kv">${esc(JSON.stringify(m.settings))}</div>
+     <div class="lbl">Its output</div>${filesTable([m.pred])}
+     <div class="lbl">Its scores (evaluate step, all test patients)</div><div class="chips">${chips(D.eval_code)}</div>${filesTable(m.metrics)}
+     <div class="lbl">Stored result</div><a class="file" href="${href(m.store)}">${esc(m.store)}/</a> <span class="kv">(predictions.csv, model.joblib = the fitted model, manifest.json)</span>`;
+    h+='<div class="arrow">↓</div>'+card('model:'+m.model+':'+m.key,'B'+k++,'model · '+m.model,b);
+  });
+  $('#chain').innerHTML=h;
+}
+// ---- Part 3
+function drawSmooth(){
+  const by={};D.smoothers.forEach(s=>(by[s.method]=by[s.method]||[]).push(s));
+  $('#smooth').innerHTML=Object.keys(by).sort((a,b)=>(by[a][0].lookahead||0)-(by[b][0].lookahead||0)).map(m=>{
+    const r=by[m],s0=r[0];
+    const t=`<div class="lbl">What it does</div><div>${esc(s0.note)}</div>
+     <div class="lbl">Settings it ran with</div><div class="kv">${esc(JSON.stringify(s0.settings))}</div>
+     <div class="lbl">This patient</div><table class="t"><tr><th>signal</th><th>readings</th><th>smoothed</th><th>mean |reading − level|</th><th>correlation reading/level</th><th>in failures.csv</th><th>file</th><th></th></tr>${
+      r.map(x=>`<tr><td class="kv">${esc(x.signal)}</td><td class="n">${fmt(x.readings)}</td><td class="n">${fmt(x.smoothed)}</td><td class="n">${fmt(x.mean_abs_residual)}</td><td class="n">${fmt(x.corr)}</td><td>${x.failed?'<span class="badge n">yes</span>':'no'}</td><td>${x.file?`<a class="file" href="${href(x.file.path)}">${esc(x.file.name)}</a>`:''}</td><td><span class="goto" data-goto="${esc(x.node)}">full card</span></td></tr>`).join('')}</table>
+     <div class="lbl">Looks ahead</div><div>${s0.lookahead===0?'<b>0</b>: strictly causal. A past value never moves when later readings arrive.':`<b>${fmt(s0.lookahead)}</b>: a past value moves by about this much when later readings arrive, because its per-patient settings are fitted on the whole series.`}</div>`;
+    return card('smoother:'+m,'',`${m} · ${s0.label}`,t);
+  }).join('');
+}
+function goto(id){
+  if(D.nodes[id]&&!document.getElementById(sid(id))){
+    const i=D.paths.findIndex(p=>order(p.join.inputs).includes(id));
+    if(i>=0){$('#p').value=D.paths[i].path;cur=i;drawCells();drawChain()}
+  }
+  const el=document.getElementById(sid(id));if(el){if(el.scrollIntoView)el.scrollIntoView({behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500)}
+}
+function prog(){const n=Object.values(store).filter(s=>s.v).length;$('#prog').textContent=`${n} step${n===1?'':'s'} marked`}
+$('#p').addEventListener('change',()=>{cur=byPath[$('#p').value][0];drawCells();drawChain();prog()});
+$('#cellseg').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;cur=+b.dataset.c;drawCells();drawChain()});
+drawCells();drawChain();drawSmooth();prog();
+
+// one listener for every click (files, expanders, verdicts, jumps)
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a.file');
+  if(a){e.preventDefault();document.querySelectorAll('a.file.sel').forEach(x=>x.classList.remove('sel'));a.classList.add('sel');$('#path').textContent=full(a.getAttribute('href'));return}
+  const g=e.target.closest('[data-goto]');if(g){goto(g.dataset.goto);return}
+  const xb=e.target.closest('.colbtn,.rowbtn');
+  if(xb){const tr=xb.closest('tr'),nx=tr.nextElementSibling,kind=xb.classList.contains('colbtn')?'c':'r';
+    if(nx&&nx.classList.contains('xrow')&&nx.dataset.k===kind){nx.remove();xb.textContent=xb.textContent.replace('▴','▾');return}
+    if(nx&&nx.classList.contains('xrow'))nx.remove();
+    tr.insertAdjacentHTML('afterend',(kind==='c'?colsHTML:rowsHTML)(FILES[+xb.dataset.i]));tr.nextElementSibling.dataset.k=kind;
+    tr.querySelectorAll('.colbtn,.rowbtn').forEach(b=>b.textContent=b.textContent.replace('▴','▾'));xb.textContent=xb.textContent.replace('▾','▴');return}
+  const v=e.target.closest('.verdict button');
+  if(v){const c=v.closest('.card'),id=c.dataset.id,s=store[id]=store[id]||{};s.v=s.v===v.dataset.v?null:v.dataset.v;s.title=c.querySelector('h3').textContent;
+    c.classList.toggle('checked',s.v==='ok');c.classList.toggle('problem',s.v==='no');
+    c.querySelectorAll('.verdict button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s.v));save();return}
+  if(e.target.id==='copy'){copy($('#path').textContent);return}
+  if(e.target.id==='notes'){copy(Object.entries(store).filter(([k,s])=>s.v||s.note).map(([k,s])=>`[${s.v==='ok'?'✓':s.v==='no'?'✗':' '}] ${s.title||k}${s.note?'\n    '+s.note:''}`).join('\n')||'(no notes yet)')}
+});
+document.addEventListener('dblclick',e=>{const a=e.target.closest('a.file');if(a)window.open(a.href)});
+document.addEventListener('input',e=>{if(!e.target.matches('[data-note]'))return;const c=e.target.closest('.card'),id=c.dataset.id,s=store[id]=store[id]||{};s.note=e.target.value;s.title=c.querySelector('h3').textContent;save()});
+function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()});$('#copy').textContent='Copied';setTimeout(()=>$('#copy').textContent='Copy path',1200)}
+</script>
+</body>
+</html>

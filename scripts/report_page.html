@@ -12,6 +12,7 @@
   --line: #E2E6EB; --tint: #EDF0F4;
   --body: #0086A8; --body-soft: #A9D8E6; --wear: #B97300; --attack: #D12F55;
   --series: #3A4350; --change: #8C96A1;
+  --m1: #2a78d6; --m2: #eb6834; --m3: #1baf7a; --m4: #eda100; --m5: #e87ba4; --m6: #008300; --m7: #6250d6;
   --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --text: "Public Sans", "Segoe UI", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -20,11 +21,13 @@
   --bg: #101317; --surface: #171B20; --ink: #EDF0F3; --muted: #A0A9B3; --faint: #6B747E;
   --line: #2A3038; --tint: #1E242B;
   --body: #22A2BA; --body-soft: #1F5A69; --wear: #C98419; --attack: #E8566F;
+  --m1: #3987e5; --m2: #d95926; --m3: #199e70; --m4: #c98500; --m5: #d55181; --m6: #008300; --m7: #9085e9;
   --series: #C9D1DA; --change: #76808B; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #101317; --surface: #171B20; --ink: #EDF0F3; --muted: #A0A9B3; --faint: #6B747E;
   --line: #2A3038; --tint: #1E242B;
   --body: #22A2BA; --body-soft: #1F5A69; --wear: #C98419; --attack: #E8566F;
+  --m1: #3987e5; --m2: #d95926; --m3: #199e70; --m4: #c98500; --m5: #d55181; --m6: #008300; --m7: #9085e9;
   --series: #C9D1DA; --change: #76808B; color-scheme: dark; }
 
 * { box-sizing: border-box; }
@@ -138,6 +141,12 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .detail div { display: grid; gap: 4px; align-content: start; }
 @media (max-width: 760px) { .detail { grid-template-columns: minmax(0, 1fr); } }
 .chip { display: inline-block; font: 500 .75rem var(--mono); padding: 2px 8px; border-radius: 99px; background: var(--tint); color: var(--muted); }
+a.chip.file { text-decoration: none; cursor: pointer; user-select: none; }
+a.chip.file:hover { color: var(--ink); } a.chip.file.sel { background: var(--ink); color: var(--bg); }
+.pathbar { display: flex; gap: 8px; align-items: center; background: var(--tint); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; position: sticky; top: 52px; z-index: 2; }
+.pathbar code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: .82rem var(--mono); user-select: all; }
+#fi-t td { white-space: nowrap; } #fi-t td.fl { white-space: normal; }
+#fi-model { font: 500 .85rem var(--text); color: var(--ink); background: var(--tint); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
 .chip.ok { color: var(--body); } .chip.todo { color: var(--wear); }
 
 .swap { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 1.5rem minmax(0, 1fr); gap: 10px 14px; align-items: baseline; }
@@ -148,6 +157,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .swap hr { grid-column: 1 / -1; border: 0; border-top: 1px solid var(--line); margin: 0; }
 @media (max-width: 640px) { .swap { grid-template-columns: minmax(0, 1fr); gap: 2px; } .swap > .arrow { display: none; } .swap > .k { margin-top: 10px; } }
 
+.teq { fill: var(--ink); font: 500 19px var(--mono); } .teqb { font-weight: 800; }
 .cm { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px; max-width: 520px; }
 .cm div { padding: 14px; border-radius: 10px; background: var(--tint); display: grid; gap: 2px; }
 .cm .h { background: none; padding: 4px; font: 500 .8rem var(--mono); color: var(--muted); align-content: end; }
@@ -160,6 +170,10 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
 th { font: 500 .75rem var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 td.num, th.num { text-align: right; }
 .tbl { overflow-x: auto; }
+.pd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.pd-grid .panel { padding: 12px; gap: 4px; } .pd-grid h4 { margin: 0; font: 600 .92rem var(--text); }
+.pd-grid svg { width: 100%; height: auto; display: block; } .pd-grid .t { font: 400 10px var(--mono); fill: var(--muted); }
+tr.guess td { border-top: 2px dashed var(--attack); color: var(--attack); background: color-mix(in srgb, var(--attack) 6%, transparent); }
 details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
 details summary { cursor: pointer; font: 700 1.05rem var(--display); }
 details[open] summary { margin-bottom: 12px; }
@@ -174,32 +188,57 @@ details[open] summary { margin-bottom: 12px; }
 .mix { display: flex; height: 22px; gap: 2px; border-radius: 3px; overflow: hidden; }
 .mix i { display: block; min-width: 2px; transition: flex-grow .8s ease; }
 @media (max-width: 760px) { .prow { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.rc { display: grid; gap: 10px; }
+.rc .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.rc .lab { font: 500 .78rem var(--mono); color: var(--muted); min-width: 92px; text-transform: uppercase; letter-spacing: .05em; }
+.lg { display: flex; gap: 6px; flex-wrap: wrap; }
+.lg button { display: inline-flex; gap: 8px; align-items: center; font: 500 .85rem var(--mono); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+.lg button[aria-pressed="true"] { border-color: var(--ink); }
+.lg i { width: 18px; height: 0; border-top: 3px solid; display: inline-block; }
+.lg i.mask { border-top-style: dashed; }
+.best-row { cursor: pointer; }
+.best-row rect.hit { fill: transparent; } .best-row:hover rect.hit, .best-row.cur rect.hit { fill: var(--tint); }
+.ro td.num, .ro th.num { font-family: var(--mono); white-space: nowrap; }
+.formula { display: grid; gap: 14px; }
+.frow { display: grid; grid-template-columns: 5.5rem minmax(0, 22rem) minmax(0, 1fr); gap: 16px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.math { font: italic 1.15rem/1.4 Georgia, "Times New Roman", serif; white-space: nowrap; overflow-x: auto; }
+.frac { display: inline-flex; flex-direction: column; text-align: center; vertical-align: middle; font-size: .85em; margin: 0 .25em; }
+.frac span + span { border-top: 1.5px solid currentColor; }
+@media (max-width: 760px) { .frow { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+#gm-list { display: grid; gap: 8px; }
+.flow.tight .fstep { flex: 1 1 120px; }
 .empty { border: 2px dashed var(--line); border-radius: 14px; padding: 28px; display: grid; gap: 14px; }
+.short { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 8px; }
+.short div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; }
+.short b { font: 800 1.9rem/1 var(--display); }
+.short span { color: var(--muted); font-size: .92rem; line-height: 1.35; }
+.dgrid { display: grid; gap: 20px; }
+.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; font-size: .95rem; }
+section > .fig-note { margin: -16px 0 0; }
 footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
 </style>
 
 <header class="top wrap">
-  <div class="status"><i></i>Plan stage · nothing trained yet · watch data to <span id="thru"></span></div>
+  <div class="status"><i></i><span id="stage">Plan stage · nothing trained yet</span> · watch data to <span id="thru"></span></div>
   <h1>Asthma Prediction Report</h1>
-  <p class="lede">Smartwatch heart rate, HRV, temperature, steps and sleep, turned into an early warning of asthma exacerbations. AIIMS adults and children, one combined model.</p>
+  <p class="lede">Can a smartwatch warn of an asthma exacerbation? AIIMS adults and children, one model.</p>
   <div class="kpis">
     <div class="kpi"><b data-n="cohort.all.patients"></b><span>patients</span></div>
     <div class="kpi"><b data-n="cohort.all.valid_hr"></b><span>with valid heart rate</span></div>
     <div class="kpi attack"><b data-n="cohort.all.episodes"></b><span>exacerbation episodes</span></div>
     <div class="kpi attack"><b data-n="cohort.all.episode_days"></b><span>exacerbation days</span></div>
   </div>
+  <div class="short" id="short"></div>
 </header>
 
 <nav class="toc" aria-label="Sections"><div class="wrap">
-  <a href="#objective"><span>1</span>Objective</a><a href="#data"><span>2</span>Data</a><a href="#pipeline"><span>3</span>Pipeline</a>
-  <a href="#design"><span>4</span>Design</a><a href="#evaluation"><span>5</span>Evaluation</a><a href="#results"><span>6</span>Results</a><a href="#appendix"><span>7</span>Appendix</a>
+  <a href="#objective"><span>1</span>Question</a><a href="#data"><span>2</span>Data</a><a href="#results"><span>3</span>Results</a><a href="#inputs"><span>4</span>Inputs</a><a href="#prodrome"><span>5</span>Prodrome</a><a href="#methods"><span>6</span>Methods</a><a href="#evaluation"><span>7</span>Scoring</a><a href="#files"><span>8</span>Files</a><a href="#appendix"><span>9</span>Reference</a>
 </div></nav>
 
 <main class="wrap">
 
-<!-- 1 ─────────────────────────────────────────────────────────── -->
 <section id="objective">
-  <header><span class="eyebrow">1 · Objective</span><h2>Two questions about each patient-day</h2></header>
+  <header><span class="eyebrow">1 · Question</span><h2>Two questions about each patient-day</h2></header>
   <figure class="scene" id="fig-q">
     <div class="ctl">
       <div class="seg" id="q-task"><button aria-pressed="true" data-v="detection">Detection</button><button aria-pressed="false" data-v="onset">Onset</button></div>
@@ -212,7 +251,6 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
   </figure>
 </section>
 
-<!-- 2 ─────────────────────────────────────────────────────────── -->
 <section id="data">
   <header><span class="eyebrow">2 · Data</span><h2>209 patients. The watch is off most of the time.</h2></header>
   <div class="grid2">
@@ -227,11 +265,85 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
   </figure>
 </section>
 
-<!-- 3 ─────────────────────────────────────────────────────────── -->
-<section id="pipeline">
-  <header><span class="eyebrow">3 · Processing pipeline</span><h2>From minutes of readings to one row of numbers</h2>
-    <p class="lede">A model cannot read a watch file. It reads a table: one row per patient-day, one number per column. The scenes below show how that row is made, one step at a time. Use ‹ › to step, or Play.</p></header>
+<section id="results">
+  <header><span class="eyebrow">3 · Results</span><h2 id="res-h">Not run yet</h2></header>
+  <div id="res"></div>
+  <div id="res-live" hidden style="display:grid;gap:28px">
+    <p class="fig-note">Mean of the 5 validation folds. <b style="color:var(--attack)">Red dashed = random guess</b>: 0.50 for AUROC, the base rate (about 2.5 %) for PPV.</p>
+    <div class="panel rc">
+      <div class="row"><span class="lab">question</span><div class="seg" id="r-task"><button aria-pressed="true" data-v="detection">Detection</button><button aria-pressed="false" data-v="onset">Onset (within 3 days)</button></div></div>
+      <div class="row"><span class="lab">score</span><div class="seg" id="r-metric"><button aria-pressed="true" data-v="auc">Pooled</button><button aria-pressed="false" data-v="win">Within patient</button></div></div>
+      <div class="row"><span class="lab">patients</span><div class="seg" id="r-group"><button aria-pressed="true" data-v="all">All</button><button aria-pressed="false" data-v="aiims_adult">Adults</button><button aria-pressed="false" data-v="aiims_paed">Children</button></div></div>
+    </div>
+    <figure class="panel" id="fig-best">
+      <h3>Best score of each path. Click one to see it below.</h3>
+      <div class="scroll"><svg viewBox="0 0 1000 420" role="img" aria-label="Best validation AUROC of each path"></svg></div>
+      <p class="fig-note">Best mean over every model, window and method of the path, ± one standard deviation over the 5 folds. Overlapping lines cannot be told apart yet.</p>
+    </figure>
+    <figure class="panel rc" id="fig-res">
+      <h3 id="r-title"></h3>
+      <div class="row"><span class="lab">path</span><div class="seg" id="r-path"></div></div>
+      <div class="row" id="r-mrow"><span class="lab" id="r-mlab">method</span><div class="seg" id="r-method"></div></div>
+      <div class="row"><span class="lab">models</span><div class="lg" id="r-lg"></div></div>
+      <div class="scroll"><svg viewBox="0 0 1000 440" role="img" aria-label="AUROC by input window for each model"></svg></div>
+      <p class="fig-note" id="r-note"></p>
+      <div class="tbl ro"><table id="r-ro"></table></div>
+    </figure>
+    <figure class="panel rc" id="fig-pr" hidden>
+      <h3 id="pr-title"></h3>
+      <div class="scroll"><svg viewBox="0 0 1000 470" role="img" aria-label="Precision against recall for each model"></svg></div>
+      <p class="fig-note" id="pr-read"></p>
+      <p class="fig-note" id="pr-note"></p>
+      <div class="tbl ro"><table id="pr-ro"></table></div>
+    </figure>
+  </div>
+</section>
 
+<section id="inputs">
+  <header><span class="eyebrow">4 · Input experiments</span><h2>No new input beats path 1’s day numbers</h2></header>
+  <p class="fig-note">Path 1, same patients and folds; only the input changes. Differences under 0.05 are noise (one fold is about 32 patients).</p>
+  <div class="panel rc">
+    <div class="row"><span class="lab">question</span><div class="seg" id="ex-t"><button aria-pressed="true" data-v="detection">Detection: is today an attack day?</button><button aria-pressed="false" data-v="onset">Onset: an attack within 3 days?</button></div></div>
+    <div class="row"><span class="lab">days of input</span><div class="seg" id="ex-d"><button aria-pressed="true" data-v="1">1 day</button><button aria-pressed="false" data-v="7">7 days</button></div></div>
+    <div class="row"><span class="lab">model</span><div class="seg" id="ex-m"><button aria-pressed="true" data-v="catboost">catboost</button><button aria-pressed="false" data-v="xgboost">xgboost</button><button aria-pressed="false" data-v="rnn">rnn</button><button aria-pressed="false" data-v="lstm">lstm</button></div></div>
+  </div>
+  <div class="tbl"><table id="ex-t1"></table></div>
+  <p class="fig-note">Mean ± SD over 5 folds. “vs E0”: same model and days. E2, E3, E4, E6 run with 1 day only.</p>
+  <h3 style="margin:20px 0 4px">The daily variables lower every path a little</h3>
+  <div class="tbl"><table id="ex-t2"></table></div>
+  <p class="fig-note">Median over every run of the path, and the best one. Paths 8 and 10 cannot read the daily columns.</p>
+</section>
+
+<section id="prodrome">
+  <header><span class="eyebrow">5 · Prodrome</span><h2>Nothing drifts before an attack; night HR and sleep move during it</h2></header>
+  <p class="fig-note">No model. 14 markers around each attack, against the patient’s own normal. <b style="color:var(--attack)">Red</b> = attacks, <b style="color:var(--body)">blue band</b> = random dates with no attack.</p>
+  <div class="panel rc">
+    <div class="row"><span class="lab">window tested</span><div class="seg" id="pd-w"><button aria-pressed="true" data-v="early">Early: −10 to −4</button><button aria-pressed="false" data-v="onset">Attack zone: −3 to +3</button><button aria-pressed="false" data-v="registered">As planned: −7 to −1</button><button aria-pressed="false" data-v="week">Last week: −7 to 0</button></div></div>
+    <div class="row"><span class="lab">patients</span><div class="seg" id="pd-who"><button aria-pressed="true" data-v="int">Internal (159)</button><button aria-pressed="false" data-v="full">All, external included (198)</button></div></div>
+    <div class="row"><span class="lab">baseline</span><div class="seg" id="pd-base"><button aria-pressed="true" data-v="frozen">Own spread only (≥ 7 days)</button><button aria-pressed="false" data-v="pooled">Spread pooled with the cohort (≥ 3 days)</button></div></div>
+    <div class="row"><span class="lab">own normal from</span><div class="seg" id="pd-ref"><button aria-pressed="true" data-v="main">Before only (−42 to −15)</button><button aria-pressed="false" data-v="both">Both sides of the attack</button></div></div>
+  </div>
+  <div class="legend"><span><i class="kind" style="background:var(--attack)"></i>attacks, average</span><span><i class="kind" style="background:var(--body-soft)"></i>no-attack band (95 %)</span><span><i class="kind" style="background:var(--tint);border:1px solid var(--line)"></i>true start may be here</span><span><i class="kind" style="background:var(--ink);height:3px"></i>days tested</span><span>hover a point for its numbers</span></div>
+  <div class="pd-grid" id="pd-grid"></div>
+  <details><summary>How the shift is calculated, and the pass rule</summary>
+  <ol class="steps">
+    <li><b>z per day.</b> Normal = the patient’s median on days −42 to −15 (attack days dropped, ≥ 7 days); spread = 1.4826 × MAD. z = (value − normal) ÷ spread: 0 = a usual day, +1 = one usual spread above.</li>
+    <li><b>One number per attack:</b> mean z over the tested window (≥ 3 days with data).</li>
+    <li><b>T:</b> average within each patient, then across patients, so every patient counts once.</li>
+    <li><b>μ:</b> swap each attack’s date for a random date of the same patient with no attack from −42 to +7; recompute T; 5,000 times. μ = their mean.</li>
+    <li><b>Shift = T − μ</b>: against ordinary dates of the same patients, not against 0.</li>
+  </ol>
+  <p class="fig-note"><b>p</b>: share of the 5,000 swaps at least as far from μ as T (two-sided). <b>Holm p</b>: sort the 14 p’s, multiply by 14, 13, 12 … (running maximum). <b>Same way</b>: share of patients whose own attacks-minus-ordinary-dates points the way of the shift. <b>Interval</b>: resample whole patients 2,000 times. <b>Normal days |z| &gt; 2</b>: 5 % if z were normal; 11–22 % here, which is why the test uses random dates, not a z cut-off. A marker needs ≥ 5 attacks; a patient ≥ 5 usable ordinary dates. Pooled: the spread borrows 5 days’ weight from the cohort, so 3 reference days suffice.</p>
+  <p class="fig-note"><b>Passes only if both</b>: Holm p &lt; 0.05 and ≥ 60 % of patients the same way. Fixed before the run. Children are too few to test alone.</p>
+  <div class="tbl"><table id="pd-t"></table></div>
+  </details>
+</section>
+
+<section id="methods">
+  <header><span class="eyebrow">6 · Methods</span><h2>From minutes of readings to one row per day</h2></header>
+  <p class="fig-note">Open a step. Each one is a short animation: use ‹ › or Play.</p>
+  <details><summary>How one day becomes a row</summary>
+<div class="dgrid">
   <figure class="scene" id="sc-clean">
     <div class="scroll"><svg viewBox="0 0 1000 330" role="img" aria-label="Cleaning: one row per minute, limits, and no heart rate means no minute"></svg></div>
     <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
@@ -245,22 +357,22 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
   <figure class="scene" id="sc-row">
     <div class="scroll"><svg viewBox="0 0 1000 470" role="img" aria-label="Eight channels give one day of numbers, and 7 days are put side by side"></svg></div>
     <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div>
-    <p class="fig-note">The counts come from the code (<span class="mono">wearable/steps/join.py</span>), measured on real tables. Hover a square to see which number it is. Appendix A lists them all.</p></figcaption>
+    <p class="fig-note">Hover a square to see which number it is.</p></figcaption>
   </figure>
 
   <figure class="scene" id="sc-same">
     <div class="scroll"><svg viewBox="0 0 1000 400" role="img" aria-label="Two different days give the same four summary numbers"></svg></div>
     <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
   </figure>
-
-  <header style="display:grid;gap:10px;margin-top:24px"><span class="eyebrow">3b · Smoothing</span><h2>Smoothing: finding the level under the noise</h2>
-    <p class="lede">Paths 2, 4 and 5 clean HRV and heart rate with a smoother before the day numbers are made. This part shows what a smoother does and how we test which one is best.</p></header>
+</div></details>
+  <details><summary>Smoothing: the level under the noise</summary>
+<div class="dgrid">
   <figure class="scene" id="sc-smooth">
     <div class="scroll"><svg viewBox="0 0 1000 400" role="img" aria-label="A smoother draws the level under noisy HRV readings; the residual is what is left"></svg></div>
     <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
   </figure>
 
-  <figure class="panel"><h3>The 10 smoothers, in one line each</h3><div class="grid5" id="smoothers-grid"></div></figure>
+  <figure class="panel"><h3>The 10 smoothers: how each one draws the level</h3><div class="grid5" id="smoothers-grid"></div><p class="fig-note">Grey dots: readings. Teal line: the level the smoother draws.</p></figure>
 
   <figure class="scene" id="sc-eval">
     <div class="scroll"><svg viewBox="0 0 1000 390" role="img" aria-label="Hide readings, estimate them, measure the misses"></svg></div>
@@ -271,40 +383,91 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
     <div class="scroll"><svg viewBox="0 0 1000 330" role="img" aria-label="Does the estimate at a moment change when later data is added?"></svg></div>
     <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
   </figure>
+  <figure class="panel" id="fig-hold">
+    <h3 id="ho-h"></h3>
+    <div class="ctl"><div class="seg" id="ho-sig"><button aria-pressed="true" data-v="hr">Heart rate</button><button aria-pressed="false" data-v="hrv">HRV</button><button aria-pressed="false" data-v="temp">Temperature</button></div></div>
+    <div class="tbl"><table id="ho-t"></table></div>
+    <p class="fig-note">Median over training patients. MAE in bpm · ms · °C; <b>bold</b> = best in column. Lookahead: hours of later data that still move the estimate (0 = causal); causal share: patients with none.</p>
+  </figure>
+</div></details>
+  <details><summary>Test 4 · filling gaps</summary>
+<div class="dgrid">
+  <figure class="panel" id="fig-wait">
+    <h3>Step 1 · When does the next reading come?</h3>
+    <div class="ctl"><div class="seg" id="wt-sig"><button aria-pressed="true" data-v="hrv">HRV · every 10 min</button><button aria-pressed="false" data-v="hr">Heart rate · every 1 min</button></div>
+      <label class="mono" for="wt-cut" style="font-size:.85rem">continuous if within <b id="wt-cv"></b></label><input id="wt-cut" type="range" style="width:180px"></div>
+    <div class="scroll"><svg viewBox="0 0 1000 300" role="img" aria-label="Share of readings by minutes to the next reading"></svg></div>
+    <p class="cap" id="wt-cap"></p>
+    <p class="fig-note" id="wt-note"></p>
+  </figure>
 
-  <header style="display:grid;gap:10px;margin-top:24px"><span class="eyebrow">3c · The current paths</span><h2>The 10 paths: what goes in, what comes out</h2>
-    <p class="lede">A path decides what happens to HRV and heart rate before the table is built. Pick a path. Each box is one step: what it takes in, and what it hands to the next step.</p></header>
+  <figure class="scene" id="sc-chunk">
+    <h3>Step 2 · Walk each timeline into chunks and gaps, then hide readings</h3>
+    <div class="scroll"><svg viewBox="0 0 1000 380" role="img" aria-label="One patient's timeline walked into chunks and gaps, then readings hidden"></svg></div>
+    <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div>
+    <p class="fig-note">Simulated HRV. Heart rate: the same steps with a 2-minute limit.</p></figcaption>
+  </figure>
+
+  <figure class="panel" id="fig-score">
+    <h3>Step 3 · The score</h3>
+    <div class="flow tight">
+      <div class="fstep"><span class="eyebrow">each hidden reading</span><b>miss</b><p class="fig-note">|fill − real|</p></div><div class="arrow">→</div>
+      <div class="fstep"><span class="eyebrow">each chunk</span><b>chunk error</b><p class="fig-note">average of its misses</p></div><div class="arrow">→</div>
+      <div class="fstep"><span class="eyebrow">each patient</span><b>patient error</b><p class="fig-note">average of their chunks</p></div><div class="arrow">→</div>
+      <div class="fstep"><span class="eyebrow">cohort</span><b>S(k)</b><p class="fig-note">average of the patients</p></div><div class="arrow">→</div>
+      <div class="fstep clf"><span class="eyebrow">compare</span><b>R(k)</b><p class="fig-note">S(k) ÷ straight line</p></div>
+    </div>
+  </figure>
+
+  <figure class="panel" id="fig-meth">
+    <h3>The methods</h3>
+    <div id="gm-list"></div>
+  </figure>
+
+  <figure class="panel" id="fig-gapres">
+    <h3>Results · error for each method and gap size</h3>
+    <div class="ctl"><div class="seg" id="gr-sig"><button aria-pressed="true" data-v="hrv">HRV</button><button aria-pressed="false" data-v="hr">Heart rate</button></div>
+      <div class="seg" id="gr-mode"><button aria-pressed="true" data-v="both">Both sides</button><button aria-pressed="false" data-v="past">Past only</button></div>
+      <div class="seg" id="gr-view"><button aria-pressed="true" data-v="r">tuned vs line</button><button aria-pressed="false" data-v="alone">alone vs line</button><button aria-pressed="false" data-v="mae">error, ms · bpm</button><button aria-pressed="false" data-v="beat">patients beating the line</button></div>
+      <div class="seg" id="gr-stat"><button aria-pressed="true" data-v="mean">mean</button><button aria-pressed="false" data-v="median">median</button><button aria-pressed="false" data-v="rmse">RMSE</button></div></div>
+    <div class="tbl"><table id="gr-grid"></table></div>
+    <p class="fig-note" id="gr-note"></p>
+  </figure>
+
+  <figure class="panel" id="gd">
+    <h3>Every patient, not just the average: how each method’s error spreads</h3>
+    <div class="ctl"><div class="seg" data-k="sig"><button aria-pressed="true" data-v="hrv">HRV</button><button aria-pressed="false" data-v="hr">Heart rate</button></div><div class="seg" data-k="mode"><button aria-pressed="true" data-v="both">Both sides</button><button aria-pressed="false" data-v="past">Past only</button></div><div class="seg" data-k="stat"><button aria-pressed="true" data-v="mean">mean</button><button aria-pressed="false" data-v="median">median</button><button aria-pressed="false" data-v="rmse">RMSE</button></div><div class="seg" data-k="view"><button aria-pressed="true" data-v="r">÷ straight line</button><button aria-pressed="false" data-v="e">error</button></div><label style="display:inline-flex;gap:8px;align-items:center">gap k = <b class="gd-k">3</b> <input type="range" min="1" max="12" value="3" style="width:160px"></label></div>
+    <div class="scroll"><svg viewBox="0 0 1000 760" role="img" aria-label="Per-patient error distribution for each gap-filling method"></svg></div>
+    <p class="fig-note gd-note"></p>
+  </figure>
+    <p class="fig-note">Method designs: <a href="https://claude.ai/artifact/FMKD4JnXHXSpsSHgKxd1jf" style="color:var(--body)">Gap Filling Plan</a>.</p>
+</div></details>
+  <details><summary>Test 5 · forecasting the next 12 readings</summary>
+<div class="dgrid">
+  <figure class="panel" id="fig-fcres">
+    <h3>Results · error for each method and step ahead</h3>
+    <div class="ctl"><div class="seg" id="fc-sig"><button aria-pressed="true" data-v="hrv">HRV</button><button aria-pressed="false" data-v="hr">Heart rate</button></div>
+      <div class="seg" id="fc-view"><button aria-pressed="true" data-v="r">tuned vs last reading</button><button aria-pressed="false" data-v="alone">alone vs last reading</button><button aria-pressed="false" data-v="mae">error</button></div></div>
+    <div class="tbl"><table id="fc-grid"></table></div>
+    <p class="fig-note" id="fc-note"></p>
+  </figure>
+</div></details>
+  <details><summary>The 10 paths</summary>
+<div class="dgrid">
   <figure class="panel" id="fig-paths">
     <div class="ctl"><span class="mono" style="font-size:.85rem">path</span><div class="seg" id="px-path"></div></div>
     <p class="cap" id="px-cap"></p>
     <div class="flow" id="px-flow"></div>
     <p class="fig-note"><span class="kind" style="background:var(--series)"></span>a method that changes the signal · <span class="kind" style="background:var(--attack)"></span>the model that gives the answer. Every path ends in the same kind of answer, on the same patients and days, so the paths can be compared fairly.</p>
   </figure>
+    <p class="fig-note">Paths 6–8 explained: <a href="https://claude.ai/artifact/K8BNYvSQELCsp4NpdVFhrX" style="color:var(--body)">TDA and Foundation Models</a>.</p>
+</div></details>
 </section>
 
-<!-- 4 ─────────────────────────────────────────────────────────── -->
-<section id="design">
-  <header><span class="eyebrow">4 · Experimental design</span><h2>A simpler plan: five experiments, one change at a time</h2>
-    <p><span class="proposal">Proposal · waiting for your decision</span></p></header>
-
-  <figure class="panel" id="fig-count">
-    <h3>Why simplify: too many model setups for too few patients</h3>
-    <div class="scroll"><svg viewBox="0 0 1000 270" role="img" aria-label="744 settings compared now, 11 in the proposal"></svg></div>
-    <p class="fig-note">One square = one model setup we would compare. If we pick the best of hundreds on a small validation set, the winner is mostly luck.</p>
-  </figure>
-
-  <figure class="panel">
-    <h3>Five experiments: each adds one thing to the one before. Click one.</h3>
-    <div class="ladder" id="ladder"></div>
-    <div class="detail" id="rung-detail"></div>
-    <p class="fig-note">Rule: an experiment counts as better only if it beats the one before on the same validation patients, by more than chance can explain. The best one is then tested once on the external patients. The other methods (smoothers, sudden-change detection and AI foundation models, current paths 2–8) wait until these five are done. Then each is tried on top of the best experiment.</p>
-  </figure>
-
-  <figure class="panel">
-    <h3>What changes</h3>
-    <div class="swap" id="swap"></div>
-  </figure>
-
+<section id="evaluation">
+  <header><span class="eyebrow">7 · Scoring</span><h2>Scored on whole patients the model never saw</h2></header>
+  <details><summary>Who trains, who is tested</summary>
+<div class="dgrid">
   <figure class="scene" id="sc-split">
     <div class="scroll"><svg viewBox="0 0 1000 380" role="img" aria-label="Patients split into training, validation and external sets"></svg></div>
     <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
@@ -314,11 +477,9 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
     <h3>What sees which data</h3>
     <div class="grid2" id="access"></div>
   </figure>
-</section>
-
-<!-- 5 ─────────────────────────────────────────────────────────── -->
-<section id="evaluation">
-  <header><span class="eyebrow">5 · Evaluation protocol</span><h2>Scored on whole patients the model never saw</h2></header>
+</div></details>
+  <details><summary>Counts and metrics</summary>
+<div class="dgrid">
   <div class="grid2">
     <figure class="panel"><h3>Four counts</h3>
       <div class="cm">
@@ -329,8 +490,23 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
       <p class="fig-note">A day is flagged at probability ≥ 0.5. TP can never be more than P, the positive days in that set.</p></figure>
     <figure class="panel"><h3>Five day metrics</h3><div class="tbl"><table id="metrics"></table></div></figure>
   </div>
-  <figure class="panel" id="fig-pos"><h3>Positive days in each set, per seed</h3>
-    <div class="scroll"><svg viewBox="0 0 1000 250" role="img" aria-label="Positive days per set and seed"></svg></div>
+</div></details>
+  <details><summary>Why PPV starts at the base rate</summary>
+<div class="dgrid">
+  <figure class="scene" id="sc-bag">
+    <div class="scroll"><svg viewBox="0 0 1000 330" role="img" aria-label="Base rate: drawing balls blindly from a bag"></svg></div>
+    <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
+  </figure>
+  <figure class="scene" id="sc-ppv">
+    <div class="ctl" style="margin-bottom:8px"><div class="seg" id="sp-task"><button aria-pressed="true" data-v="detection">Detection</button><button aria-pressed="false" data-v="onset">Onset</button></div></div>
+    <div class="scroll"><svg viewBox="0 0 1000 345" role="img" aria-label="Why a random flag's PPV equals the base rate, step by step, on our validation days"></svg></div>
+    <figcaption><p class="cap" aria-live="polite"></p><div class="ctl"><button class="prev" aria-label="Previous step">‹</button><div class="dots"></div><button class="next" aria-label="Next step">›</button><button class="play">Play</button><span class="n"></span></div></figcaption>
+  </figure>
+</div></details>
+  <details><summary>Positives per fold, warning time, intervals</summary>
+<div class="dgrid">
+  <figure class="panel" id="fig-pos"><h3>Positive days in each set, per fold</h3>
+    <div class="tbl"><table id="pos-t"></table></div>
     <p class="fig-note" id="pos-note"></p></figure>
   <div class="grid2">
     <figure class="panel" id="fig-lead"><h3>Per episode: warning time</h3><svg viewBox="0 0 500 150" role="img" aria-label="Lead time before onset and delay after onset"></svg>
@@ -338,22 +514,29 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
     <figure class="panel" id="fig-boot"><h3>Intervals: resample patients, not days</h3><svg viewBox="0 0 500 150" role="img" aria-label="Bootstrap draws whole patients"></svg>
       <p class="fig-note">Days of one patient are alike. Resampling days gives intervals that are too narrow.</p></figure>
   </div>
+</div></details>
 </section>
 
-<!-- 6 ─────────────────────────────────────────────────────────── -->
-<section id="results">
-  <header><span class="eyebrow">6 · Results</span><h2 id="res-h">Not run yet</h2></header>
-  <div id="res"></div>
+<section id="files">
+  <header><span class="eyebrow">8 · Input files</span><h2 id="fi-h">Every model’s input table, by path</h2></header>
+  <p class="fig-note">Click a file to show its path · <b>columns ▾</b> lists the column names · double-click to open it (works in the local copy of this page) · right-click → Copy link address.</p>
+  <div class="ctl"><select id="fi-model" aria-label="Model"></select>
+    <div class="seg" id="fi-task"><button aria-pressed="true" data-v="">Both tasks</button><button aria-pressed="false" data-v="detection">Detection</button><button aria-pressed="false" data-v="onset">Onset</button></div>
+    <div class="seg" id="fi-days"><button aria-pressed="true" data-v="">Any window</button><button aria-pressed="false" data-v="1">1 day</button><button aria-pressed="false" data-v="7">7 days</button></div></div>
+  <div class="pathbar"><code id="fi-path">Click a file to see its path</code><button id="fi-copy" class="chip" style="cursor:pointer;border:0">Copy</button></div>
+  <div class="tbl"><table id="fi-t"></table></div>
+  <p class="fig-note" id="fi-note"></p>
 </section>
 
-<!-- 7 ─────────────────────────────────────────────────────────── -->
 <section id="appendix">
-  <header><span class="eyebrow">7 · Appendix</span><h2>Reference</h2></header>
+  <header><span class="eyebrow">9 · Reference</span><h2>Reference</h2></header>
   <details open><summary>A · Every number of one patient-day</summary><div class="tbl"><table id="dict"></table></div></details>
+  <details open><summary>A2 · What each model is given</summary>
+    <p class="fig-note" style="margin:8px 0 12px">One row per patient-day, from <span class="mono">data/aiims/runs/join/&lt;input&gt;/&lt;key&gt;/</span> (<span class="mono">train.csv</span>, <span class="mono">test.csv</span>, <span class="mono">split.csv</span>, <span class="mono">manifest.json</span>). <span class="mono">p_id, date, y, event, group</span> are never features; everything else is handed over as numbers, a blank as NaN. <span class="mono">_d0</span> = day D, <span class="mono">_d6</span> = six days before · <span class="mono">_p&lt;slot&gt;</span> = one time-of-day slot · <span class="mono">_rel</span> = change from the patient’s own 28-day normal · <span class="mono">st_</span> = age, sex, lung function.</p>
+    <div class="tbl"><table id="mi-t"></table></div></details>
   <details><summary>B · The current 10 paths</summary><div class="tbl"><table id="ptable"></table></div></details>
   <details><summary>C · Models</summary><div class="tbl"><table id="models"></table></div></details>
-  <details><summary>D · The 10 smoothers</summary><div class="tbl"><table id="smoothers"></table></div></details>
-  <details><summary>E · Settings</summary><div class="tbl"><table id="settings"></table></div></details>
+  <details><summary>D · Settings</summary><div class="tbl"><table id="settings"></table></div></details>
 </section>
 </main>
 <footer class="wrap">Built by <span class="mono">scripts/build_report.py</span> from <span class="mono">data/aiims/reports/eda/</span>. No patient id appears on this page.</footer>
@@ -480,7 +663,7 @@ function Scene(id, caps, hook) {
     'On ' + none + ' of those days (' + Math.round(V.days_none_pct) + ' %) the watch gave <b>no heart rate at all</b>. Those days are empty.',
     'Open one day that does have data. A day has 1,440 minutes.',
     'On a typical day with data, the watch has valid heart rate for <b>' + worn + ' minutes</b>, about ' + Math.round(worn / 14.4) + ' % of the day. The rest is blank.',
-    'Put together: of all the minutes from first to last reading, only <b>' + Math.round(V.wear_pct) + ' %</b> have a valid heart rate. That is all the models can learn from.'
+    'Put together: only <b>' + Math.round(V.wear_pct) + ' %</b> of the minutes from first to last reading have a valid heart rate. Heart rate is our sign that the watch is on, so HRV, temperature, steps and sleep are kept only in those same minutes. That is all the models can learn from.'
   ], k => sq.forEach((e, i) => e.setAttribute('class', 'mv ' + (k >= 1 ? (empty.has(i) ? 'f-line' : 'f-body') : 'f-tint'))));
 })();
 
@@ -538,14 +721,16 @@ function parseCol(c) {
     : walk ? word + ' steps per walking minute' : word + ' of the day’s ' + name + ' readings';
   return { c: c, ch: ch, row: CH.findIndex(x => x[0] === ch), col: col, wear: WEAR.test(c), mean: mean, name: name };
 }
-const COLS = D.base.map(parseCol);
+const COLS = D.base.filter(c => !c.endsWith('_rel')).map(parseCol);
+const REL = D.base.filter(c => c.endsWith('_rel')).map(c => Object.assign(parseCol(c.slice(0, -4)), { c: c, rel: true }));
+REL.forEach(r => r.mean = 'day D minus the patient’s own median over the 28 days before it: ' + r.mean);
 const N_PERSON = COLS.filter(c => !c.wear).length, N_WATCH = COLS.filter(c => c.wear).length;
 (function () {
   const svg = svgOf('sc-mini');
   const P8 = [[480, 72], [485, 75], [490, 74], [500, 80], [740, 92], [745, 85], [750, 76], [760, 70]];
-  const S = stats(P8.map(p => p[1])), gaps = P8.slice(1).map((p, i) => p[0] - P8[i][0]), G = stats(gaps);
+  const Y0 = [-80, 68], S = stats(P8.map(p => p[1])), gaps = P8.map((p, i) => p[0] - (i ? P8[i - 1] : Y0)[0]), G = stats(gaps);   // yesterday 22:40
   const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-  const X = m => m <= 500 ? 110 + (m - 480) * 13 : m >= 740 ? 610 + (m - 740) * 13 : 370 + (m - 500) / 240 * 240, Y = v => 240 - (v - 64) / 32 * 170;
+  const X = m => m < 0 ? 40 : m <= 500 ? 110 + (m - 480) * 13 : m >= 740 ? 610 + (m - 740) * 13 : 370 + (m - 500) / 240 * 240, Y = v => 240 - (v - 64) / 32 * 170;
   E('rect', { x: X(500) + 30, y: 40, width: 180, height: 215, rx: 8, class: 'f-tint' }, svg);
   T(svg, X(620), 150, 'watch off', 'tm', { 'text-anchor': 'middle' }); T(svg, X(620), 170, '4 hours', 'tm', { 'text-anchor': 'middle' });
   const band = E('rect', { x: 80, y: Y(S.mean + S.sd), width: 820, height: Y(S.mean - S.sd) - Y(S.mean + S.sd), class: 'f-soft', opacity: .5, 'data-on': '3-4' }, svg);
@@ -558,8 +743,11 @@ const N_PERSON = COLS.filter(c => !c.wear).length, N_WATCH = COLS.filter(c => c.
     E('circle', { cx: X(p[0]), cy: Y(v), r: 15, fill: 'none', 'stroke-width': 2.5, class: 's-ink' }, lohi); T(lohi, X(p[0]) + 20, Y(v) + (w === 'lowest' ? 20 : -14), w + ' ' + v, 'tn'); });
   T(E('g', { 'data-on': '3-4' }, svg), 905, Y(S.mean + S.sd) - 4, 'spread ±' + S.sd.toFixed(1), 'tn');
   P8.forEach(([m, v]) => { E('circle', { cx: X(m), cy: Y(v), r: 9, class: 'f-body' }, svg); T(svg, X(m), Y(v) - 16, v, 'tn', { 'text-anchor': 'middle' }); T(svg, X(m), 278, hhmm(m), 'tm', { 'text-anchor': 'middle', style: 'font-size:12px' }); });
+  const yd = E('g', { opacity: .4 }, svg); E('circle', { cx: X(Y0[0]), cy: Y(Y0[1]), r: 9, class: 'f-body' }, yd);
+  T(yd, X(Y0[0]), Y(Y0[1]) - 16, Y0[1], 'tn', { 'text-anchor': 'middle' }); T(yd, X(Y0[0]), 278, '22:40', 'tm', { 'text-anchor': 'middle', style: 'font-size:12px' }); T(yd, X(Y0[0]), 34, 'yesterday', 'tm', { 'text-anchor': 'middle', style: 'font-size:12px' });
+  E('path', { d: 'M68 60 l8 -8 M68 252 l8 -8', 'stroke-width': 2, class: 's-faint' }, svg);
   const gp = E('g', { 'data-on': '5-' }, svg);
-  P8.slice(1).forEach((p, i) => { const a = X(P8[i][0]), b = X(p[0]), y = 300;
+  P8.forEach((p, i) => { const a = X((i ? P8[i - 1] : Y0)[0]), b = X(p[0]), y = 300;
     E('path', { d: 'M' + (a + 3) + ' ' + y + ' H' + (b - 3) + ' M' + (a + 3) + ' ' + (y - 6) + ' v12 M' + (b - 3) + ' ' + (y - 6) + ' v12', 'stroke-width': 2, class: 's-wear', fill: 'none' }, gp);
     T(gp, (a + b) / 2, y + 22, gaps[i] + ' min', 'tn', { 'text-anchor': 'middle', style: 'fill:var(--wear);font-size:' + (gaps[i] > 100 ? 16 : 12) + 'px' }); });
   const card = (x, on, title, cls, items) => { const g = E('g', { 'data-on': on }, svg);
@@ -570,19 +758,20 @@ const N_PERSON = COLS.filter(c => !c.wear).length, N_WATCH = COLS.filter(c => c.
   card(520, '6-', 'About the watch · 5 numbers', 'f-wear', [['avg gap', G.mean.toFixed(0)], ['gap spread', G.sd.toFixed(0)], ['shortest', G.min], ['longest', G.max], ['readings', P8.length]]);
   T(E('g', { 'data-on': '7' }, svg), 740, 478, 'says nothing about breathing', 'tm', { 'text-anchor': 'middle', style: 'fill:var(--wear);font-weight:600' });
   Scene('sc-mini', [
-    'Say the watch recorded only <b>8 heart-rate readings</b> today. It was off for 4 hours in the middle. (The real pipeline does the same with hundreds.)',
+    'Say the watch recorded only <b>8 heart-rate readings</b> today, and was off for 4 hours in the middle. Its last reading yesterday was at 22:40 (faded: it belongs to yesterday). The real pipeline does the same with hundreds.',
     '<b>Average.</b> Add the 8 readings and divide by 8: <b>' + S.mean.toFixed(0) + ' bpm</b>.',
     '<b>Lowest and highest.</b> ' + S.min + ' and ' + S.max + ' bpm.',
     '<b>Spread</b> (standard deviation): how far a reading usually is from the average, here about ' + S.sd.toFixed(0) + ' bpm. A calm day has a small spread, a jumpy day a large one.',
     'These <span class="c-body">4 numbers describe the person</span>: how high the heart rate was today, and how much it moved.',
-    'Now look only at the <b>times</b>. From one reading to the next: ' + gaps.join(', ') + ' minutes. The 240 is the 4 hours the watch was off.',
-    'The gaps become <span class="c-wear">4 more numbers</span>: average, spread, shortest and longest gap. A fifth number counts the readings: 8.',
+    'Now look only at the <b>times</b>. From each reading back to the one before: ' + gaps.join(', ') + ' minutes. The first gap reaches back to yesterday’s 22:40, the night the watch was off; the 240 is the 4 hours off at midday.',
+    'The gaps become <span class="c-wear">4 more numbers</span>: average, spread, shortest and longest gap. A fifth counts today’s readings: 8. Only real readings count. Inside a gap of 3 hours or more the pipeline adds empty rows every 10 minutes; they are skipped here, so a 4-hour gap stays one 240-minute gap, not 24 waits of 10 minutes.',
     'These <span class="c-wear">5 numbers describe the watch</span>, not the person. Wear it all day and you get 1,440 readings 1 minute apart, sick or well. So we keep the two groups apart.'
   ]);
 })();
 
 /* ── 3 · Eight channels → one day → 7 days → one table row ── */
 (function () {
+  const ALL = [...COLS.filter(c => !c.wear), ...COLS.filter(c => c.wear), ...REL], NA = ALL.length, NP = N_PERSON;
   const svg = svgOf('sc-row'), N = COLS.length, MX = c => 196 + c * 62 + (c >= 7 ? 22 : 0), MY = rr => 120 + rr * 36;
   const onOf = rr => rr === 0 ? '0' : rr <= 2 ? '1' : rr === 3 ? '2' : '3', rc = rr => COLS.filter(c => c.row === rr).length;
   const upto = k => COLS.filter(c => c.row <= k).length;
@@ -594,18 +783,24 @@ const N_PERSON = COLS.filter(c => !c.wear).length, N_WATCH = COLS.filter(c => c.
   CH.forEach(([, n], rr) => { const g = E('g', { 'data-on': onOf(rr) + '-4' }, mat); T(g, 186, MY(rr) + 19, n, 'tm', { 'text-anchor': 'end' });
     for (let c = 0; c < 12; c++) if (!COLS.some(x => x.row === rr && x.col === c)) E('rect', { x: MX(c) + .5, y: MY(rr) + .5, width: 55, height: 27, rx: 3, fill: 'none', 'stroke-dasharray': '3 3', class: 's-faint' }, g); });
   [['0', 'Heart rate: 4 + 5 = ' + rc(0)], ['1', 'Heart rate, HRV, temperature: 3 × 9 = ' + upto(2)], ['2', upto(2) + ' + walking ' + rc(3) + ' = ' + upto(3)],
-   ['3', upto(3) + ' + 4 sleep channels × 7 = ' + N], ['4', N + ' numbers for one day: ' + N_PERSON + ' about the person, ' + N_WATCH + ' about the watch']]
+   ['3', upto(3) + ' + 4 sleep channels × 7 = ' + N], ['4', N + ' numbers for one day: ' + N_PERSON + ' about the person, ' + N_WATCH + ' about the watch'],
+   ['5', NP + ' + ' + N_WATCH + ' + ' + REL.length + ' own normal = ' + NA + ' numbers for one day']]
     .forEach(([on, s]) => T(E('g', { 'data-on': on }, svg), 580, 450, s, 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' }));
-  const SW = 800 / N, RW = 920 / 7, cells = [];
-  for (let d = 0; d < 7; d++) COLS.forEach((c, j) => { const e = E('rect', { x: 0, y: 0, width: 1, height: 1, class: 'mv ' + (c.wear ? 'f-wear' : 'f-body'), 'data-on': d === 0 ? onOf(c.row) + '-' : '5-' }, svg); tip(e, c.c + (d ? '_d' + d : '') + ': ' + c.mean); cells.push([e, d, j, c]); });
-  const lab = E('g', { 'data-on': '5' }, svg);
+  const SW = 800 / NA, RW = 920 / 7, cells = [];
+  for (let d = 0; d < 7; d++) ALL.forEach((c, j) => { const e = E('rect', { x: 0, y: 0, width: 1, height: 1, class: 'mv ' + (c.rel ? 'f-soft' : c.wear ? 'f-wear' : 'f-body'), 'data-on': d ? '6-' : c.rel ? '5-' : onOf(c.row) + '-' }, svg); tip(e, c.c + (d ? '_d' + d : '') + ': ' + c.mean); cells.push([e, d, j, c]); });
+  const own = E('g', { 'data-on': '5' }, svg);
+  [[0, NP, 'about the person', '--body'], [NP, NP + N_WATCH, 'about the watch', '--wear'], [NP + N_WATCH, NA, 'own normal', '--body']].forEach(([a, b, t, c]) => {
+    T(own, 180 + (a + b) / 2 * SW, 186, (b - a) + ' ' + t, 'tm', { 'text-anchor': 'middle', style: 'fill:var(' + c + ');font-weight:700' }); });
+  T(own, 180 + (NP + N_WATCH + NA) / 2 * SW, 272, 'day D − median of the 28 days before', 'tm', { 'text-anchor': 'middle', style: 'font-size:12px' });
+  T(own, 170, 225, 'day D', 'tm', { 'text-anchor': 'end' });
+  const lab = E('g', { 'data-on': '6' }, svg);
   for (let d = 0; d < 7; d++) T(lab, 170, 102 + d * 46 + 17, d === 0 ? 'day D' : d === 1 ? 'the day before' : d + ' days before', 'tm', { 'text-anchor': 'end' });
-  T(lab, 580, 450, N + ' numbers × 7 days = ' + fmt(N * 7), 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' });
-  const tab = E('g', { 'data-on': '6' }, svg);
+  T(lab, 580, 450, NA + ' numbers × 7 days = ' + fmt(NA * 7), 'tn', { 'text-anchor': 'middle', style: 'font-size:15px' });
+  const tab = E('g', { 'data-on': '7' }, svg);
   for (let d = 0; d < 7; d++) T(tab, 60 + d * RW + RW / 2, 92, d === 0 ? 'day D' : 'D − ' + d, 'tm', { 'text-anchor': 'middle' });
   for (let i = 0; i < 12; i++) E('rect', { x: 60, y: 140 + i * 20, width: 920, height: 12, rx: 2, class: 'f-line' }, tab);
   T(tab, 520, 412, '⋮', 'tb', { 'text-anchor': 'middle' });
-  T(tab, 60, 450, 'one row = one patient-day = ' + fmt(N * 7) + ' numbers', 't');
+  T(tab, 60, 450, 'one row = one patient-day = up to ' + fmt(NA * 7) + ' numbers', 't');
   T(tab, 980, 450, fmt(T_['scoreable days (valid HR)']) + ' rows', 'tb', { 'text-anchor': 'end' });
   Scene('sc-row', [
     'Heart rate gives the <b>' + rc(0) + ' numbers</b> you just saw: <span class="c-body">4 about the person</span>, <span class="c-wear">5 about the watch</span>. One square = one number.',
@@ -613,12 +808,14 @@ const N_PERSON = COLS.filter(c => !c.wear).length, N_WATCH = COLS.filter(c => c.
     '<b>Walking</b> comes from the step counter. A minute with steps is a walking minute. About the person: steps per walking minute (average, spread, lowest, highest), minutes walking, separate walks and total steps. Plus the 5 watch numbers: ' + rc(3) + '.',
     '<b>Sleep</b> is on or off (asleep or not, and which stage), so there is no average to take. Instead: minutes, and how many separate times. Plus the 5 watch numbers: 7 each.',
     'So one day becomes <b>' + N + ' numbers</b>: <span class="c-body">' + N_PERSON + ' about the person</span> and <span class="c-wear">' + N_WATCH + ' about the watch</span>.',
-    'The model also gets the 6 days before day D, each as its own ' + N + ' numbers: 7 × ' + N + ' = <b>' + fmt(N * 7) + '</b>. A day without the watch stays blank.',
+    '<b>Own normal.</b> Each of the ' + NP + ' person numbers comes again as its difference from the patient’s own median over the 28 days before day D (earlier days only; blank with fewer than 3 of them). A resting heart rate of 80 means one thing for someone who usually sits at 65 and another for someone at 85. The watch numbers get no copy: ' + NP + ' + ' + N_WATCH + ' + ' + REL.length + ' = <b>' + NA + ' numbers a day</b>.',
+    'The model also gets the days before day D, each as its own ' + NA + ' numbers. The run tries every window from 1 day to 7: at 7 days, 7 × ' + NA + ' = <b>' + fmt(NA * 7) + '</b>. A day without the watch stays blank. Path 1 also runs <b>without the ' + N_WATCH + ' watch numbers</b> (' + (NA - N_WATCH) + ' a day), to see whether the models were reading wear habit.',
     'That is <b>one row</b> of the table the model learns from. There are ' + fmt(T_['scoreable days (valid HR)']) + ' rows like it, one per patient-day.'
   ], k => cells.forEach(([e, d, j, c]) => {
-    if (k <= 4) mv(e, MX(c.col), MY(c.row), 56, 28);
-    else if (k === 5) mv(e, 180 + j * SW, 102 + d * 46, SW - 1.4, 26);
-    else mv(e, 60 + d * RW + j * RW / N, 104, RW / N - .25, 22);
+    if (k <= 4) { if (!c.rel) mv(e, MX(c.col), MY(c.row), 56, 28); }
+    else if (k === 5) mv(e, 180 + j * SW, 200, SW - 1.4, 44);
+    else if (k === 6) mv(e, 180 + j * SW, 102 + d * 46, SW - 1.4, 26);
+    else mv(e, 60 + d * RW + j * RW / NA, 104, RW / NA - .25, 22);
   }));
 })();
 
@@ -686,18 +883,40 @@ function line(p, xs, ys, cls, a) { return E('path', Object.assign({ d: 'M' + xs.
     'Paths 2, 4 and 5 hand the model the level, the residual, or the sudden changes found in them. Paths 4 and 5 use one smoother, gammadglm.'
   ], k => L.setAttribute('stroke-dashoffset', k >= 1 ? 0 : 1));
 })();
-document.getElementById('smoothers-grid').innerHTML = [
-  ['anrewma', 'A moving average that adapts how fast it follows, and ignores single outliers.'],
-  ['ctimm', 'Runs several small models at once (steady, drifting, jumping) and blends them. Handles uneven gaps in time.'],
-  ['gammadglm', 'A statistical model for values that cannot go below zero. Old readings fade out gradually.'],
-  ['gpssm', 'A Gaussian process: learns how smooth this patient’s signal usually is, then follows it.'],
-  ['hrkf', 'A Kalman filter (predict, then correct) that limits how far one odd reading can pull it.'],
-  ['kim', 'A Kalman filter that switches between a calm state and a disturbed state.'],
-  ['krlst', 'Fits a flexible curve to recent readings and slowly forgets older ones.'],
-  ['logmhw', 'Holt-Winters: level plus trend plus a daily rhythm, worked out on a log scale.'],
-  ['ossa', 'Finds the repeating patterns in a sliding window and keeps only the main ones.'],
-  ['rspf', 'A particle filter: tries thousands of possible levels at once and keeps the likely ones.']
-].map(([n, d]) => '<div class="panel" style="padding:12px;gap:6px"><b class="mono">' + n + '</b><span class="fig-note">' + d + '</span><span class="chip ' + (n === 'anrewma' ? 'ok">uses only the past' : 'todo">settings from the whole record') + '</span></div>').join('');
+(function () {
+  const r = rng(17), n = 22, X = i => 8 + i * 6.9, base = i => 36 - 9 * Math.sin(i / 4);
+  const ys = [...Array(n).keys()].map(i => base(i) + (r() - .5) * 12), lvl = ys.map((_, i) => base(i));
+  const P = (yy, a, b) => 'M' + yy.slice(a || 0, b || n).map((y, i) => X(i + (a || 0)).toFixed(1) + ' ' + y.toFixed(1)).join(' L');
+  const L = (yy, a, b, w) => '<path d="' + P(yy, a, b) + '" fill="none" stroke-width="' + (w || 2.5) + '" class="s-body"/>';
+  const dots = (op, y2) => (y2 || ys).map((y, i) => '<circle cx="' + X(i) + '" cy="' + y.toFixed(1) + '" r="2" class="f-series" opacity="' + (op ? op(i) : .5) + '"/>').join('');
+  const ring = (i, y) => '<circle cx="' + X(i) + '" cy="' + y + '" r="4" fill="none" stroke-width="1.6" class="s-attack"/>';
+  const spike = ys.slice(); spike[11] = 6;
+  const G = {
+    anrewma: dots(null, spike) + ring(11, 6) + L(lvl),
+    ctimm: '<path d="M8 36 H153" class="s-faint" stroke-dasharray="3 3" fill="none"/><path d="M8 28 L153 46" class="s-faint" stroke-dasharray="3 3" fill="none"/><path d="M8 30 H80 V44 H153" class="s-faint" stroke-dasharray="3 3" fill="none"/>' + dots() + L(lvl),
+    gammadglm: lvl.map((_, i) => { const h = 14 * Math.exp(-(n - 1 - i) / 5); return '<rect x="' + (X(i) - 2.5) + '" y="' + (68 - h) + '" width="5" height="' + h + '" class="f-soft"/>'; }).join('') + dots() + L(lvl),
+    gpssm: '<path d="' + P(lvl.map((y, i) => y - 5 - (i > 12 && i < 18 ? 7 : 0))) + ' L' + lvl.map((y, i) => i).reverse().map(i => X(i).toFixed(1) + ' ' + (lvl[i] + 5 + (i > 12 && i < 18 ? 7 : 0)).toFixed(1)).join(' L') + 'Z" class="f-soft" opacity=".7"/>' + dots(i => i > 12 && i < 18 ? 0 : .5) + L(lvl),
+    hrkf: dots(null, ys.map((y, i) => i === 16 ? 8 : y)) + ring(16, 8) + L(lvl) + '<path d="M' + X(16) + ' ' + lvl[16].toFixed(1) + ' V' + (lvl[16] - 7).toFixed(1) + '" stroke-width="2" class="s-attack" marker-end=""/><path d="M' + (X(16) - 3) + ' ' + (lvl[16] - 7).toFixed(1) + ' h6" stroke-width="2" class="s-attack"/>',
+    kim: '<rect x="' + X(10.5) + '" y="4" width="' + (X(16.5) - X(10.5)) + '" height="62" class="f-attack" opacity=".12"/>' + dots(null, ys.map((y, i) => i > 10 && i < 17 ? lvl[i] + (i % 2 ? 11 : -11) : y)) + L(lvl),
+    krlst: dots(i => i < 10 ? .12 : .6) + L(lvl, 0, 10, 1.5).replace('s-body', 's-faint') + L(lvl, 9),
+    logmhw: dots() + '<path d="M8 44 L153 26" class="s-faint" stroke-dasharray="4 3" fill="none"/>' + L(lvl.map((y, i) => 44 - i * .85 - 7 * Math.sin(i / 2.2))),
+    ossa: '<path d="M' + X(6) + ' 10 V5 H' + X(15) + ' V10" fill="none" stroke-width="1.5" class="s-ink"/>' + dots(i => i >= 6 && i <= 15 ? .6 : .2) + L(lvl, 6, 16),
+    rspf: lvl.map((y, i) => [-7, -4, -1, 2, 5, 8].map(d => '<circle cx="' + X(i) + '" cy="' + (y + d + (r() - .5) * 3).toFixed(1) + '" r="1.3" class="f-body" opacity=".3"/>').join('')).join('') + dots() + L(lvl)
+  };
+  const D1 = {
+    anrewma: 'A moving average that speeds up when the signal moves, and ignores one odd reading.',
+    ctimm: 'Three small models at once (steady, drifting, jumping); the level is their blend.',
+    gammadglm: 'A level for values that stay above zero; older readings count less and less.',
+    gpssm: 'Learns how smooth this patient is, and widens its doubt where readings are sparse.',
+    hrkf: 'Predict, then correct towards the reading; an odd reading can only pull so far.',
+    kim: 'Switches between a calm and a disturbed mode, whichever fits the readings.',
+    krlst: 'Fits a flexible curve to recent readings; older ones fade out.',
+    logmhw: 'Level plus trend plus a daily rhythm, on a log scale.',
+    ossa: 'Slides a window along and keeps only its main repeating patterns.',
+    rspf: 'Many guesses of the level at once; keeps the ones that fit the readings.'
+  };
+  document.getElementById('smoothers-grid').innerHTML = Object.keys(G).map(k => '<div class="panel" style="padding:12px;gap:6px"><b class="mono">' + k + '</b><svg viewBox="0 0 160 70" aria-hidden="true">' + G[k] + '</svg><span class="fig-note">' + D1[k] + '</span></div>').join('');
+})();
 
 /* ── 3 · Smoothing: tests 1 and 2 ──────────────────────────── */
 (function () {
@@ -736,7 +955,7 @@ document.getElementById('smoothers-grid').innerHTML = [
     'Every smoother must beat two simple rules: <b>repeat the last reading</b>, and the patient’s <b>median</b>. If it cannot, it adds nothing.',
     'Scoring: one MAE per patient and test, then the average over patients, so a patient with many readings does not count more. 95 % intervals come from resampling patients.'
   ]);
-  document.getElementById('eval-note').textContent = 'Heart rate, HRV and temperature are scored separately. Seed 0: heart rate ' + h.HR['patients usable (≥20 readings)'] + ' patients (' + kM(h.HR['held-out portion (20%)']) + ' hidden readings), HRV ' + h.HRV['patients usable (≥20 readings)'] + ' (' + kM(h.HRV['held-out portion (20%)']) + '), temperature ' + h.Temperature['patients usable (≥20 readings)'] + ' (' + kM(h.Temperature['held-out portion (20%)']) + '). A patient needs 20 or more readings of that channel.';
+  document.getElementById('eval-note').textContent = 'Seed 0, patients with 20 readings or more: heart rate ' + h.HR['patients usable (≥20 readings)'] + ', HRV ' + h.HRV['patients usable (≥20 readings)'] + ', temperature ' + h.Temperature['patients usable (≥20 readings)'] + '.';
 })();
 
 /* ── 3 · Smoothing: test 3, lookahead ─────────────────────── */
@@ -772,6 +991,408 @@ document.getElementById('smoothers-grid').innerHTML = [
   ]);
 })();
 
+/* ── 5 · Base rate: a bag of 100 balls ─────────────────────── */
+(function () {
+  const svg = svgOf('sc-bag'), CW = 11.4, G = on => E('g', { 'data-on': on }, svg);
+  function eqn(g, x, y, toks) {          // 'text', {b: 'bold'} or [numerator, denominator]
+    let cx = x;
+    toks.forEach(t => {
+      if (Array.isArray(t)) { const w = Math.max(t[0].length, t[1].length) * CW + 10;
+        T(g, cx + w / 2, y - 9, t[0], 'teq', { 'text-anchor': 'middle' }); E('line', { x1: cx, x2: cx + w, y1: y - 2, y2: y - 2, 'stroke-width': 1.6, class: 's-ink' }, g);
+        T(g, cx + w / 2, y + 19, t[1], 'teq', { 'text-anchor': 'middle' }); cx += w + 9; }
+      else { const b = typeof t !== 'string', u = b ? t.b : t; T(g, cx, y + 5, u, 'teq' + (b ? ' teqb' : '')); cx += u.length * CW + 9; }
+    });
+  }
+  // a bag of 100 balls; `pick` = indices outlined (grabbed)
+  function bag(g, x0, y0, red, pick, title) {
+    const R = rng(red * 7 + 3), ord = [...Array(100).keys()];
+    for (let i = 99; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+    const isRed = new Set(ord.slice(0, red));
+    E('path', { d: 'M' + (x0 + 70) + ' ' + (y0 - 4) + ' L' + (x0 + 92) + ' ' + (y0 + 14) + ' H' + (x0 + 160) + ' L' + (x0 + 182) + ' ' + (y0 - 4), fill: 'none', 'stroke-width': 2, class: 's-muted' }, g);
+    E('rect', { x: x0, y: y0 + 14, width: 252, height: 244, rx: 34, style: 'fill:none;stroke:var(--muted)', 'stroke-width': 2 }, g);
+    T(g, x0 + 126, y0 - 14, title, 't', { 'text-anchor': 'middle', style: 'font-weight:700' });
+    const pos = i => [x0 + 27 + (i % 10) * 22, y0 + 40 + Math.floor(i / 10) * 22];
+    for (let i = 0; i < 100; i++) { const [x, y] = pos(i);
+      E('circle', { cx: x, cy: y, r: 8, style: 'fill:' + (isRed.has(i) ? 'var(--attack)' : 'var(--faint)'), opacity: isRed.has(i) ? 1 : .55 }, g);
+      if (pick && pick(i, isRed.has(i))) E('circle', { cx: x, cy: y, r: 10.5, fill: 'none', 'stroke-width': 2.2, class: 's-ink' }, g); }
+    return { isRed, ord };
+  }
+  // a grab with an exact mix: nR red and nG grey balls
+  const grab = (red, nR, nG) => { const R = rng(red * 7 + 3), ord = [...Array(100).keys()];
+    for (let i = 99; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+    const s = new Set([...ord.slice(0, nR), ...ord.slice(red, red + nG)]); return i => s.has(i); };
+  const X = 330;
+  // 0 · what a base rate is
+  let g = G('0'); bag(g, 30, 50, 2, null, 'our world: 100 days');
+  T(g, X, 80, 'red = exacerbation day   grey = normal day', 'tm');
+  eqn(g, X, 150, ['base rate =', ['red balls', 'all balls'], '=', ['2', '100'], '=', { b: '2 %' }]);
+  T(g, X, 220, 'the share of positives BEFORE any model looks', 't');
+  T(g, X, 244, 'also called the prior probability', 'tm');
+  // 1 · bag 1, 50/50
+  g = G('1'); bag(g, 30, 50, 50, grab(50, 5, 5), 'bag 1: 50 red · 50 grey');
+  T(g, X, 80, 'eyes closed, grab 10 balls: every ball is equally likely', 't');
+  T(g, X, 104, 'outlined: 5 red, 5 grey', 'tm');
+  eqn(g, X, 170, ['P(red) =', ['50', '100'], '=', { b: '50 %' }]);
+  T(g, X, 240, '50 % only because THIS bag is split half and half', 'tm');
+  // 2 · bag 2, our world
+  g = G('2'); bag(g, 30, 50, 2, grab(2, 1, 49), 'bag 2: 2 red · 98 grey');
+  T(g, X, 80, 'eyes closed, grab half the bag (50 balls)', 't');
+  T(g, X, 104, 'outlined: on average 1 red, 49 grey', 'tm');
+  eqn(g, X, 170, ['P(red) =', ['2', '100'], '=', { b: '2 %' }]);
+  T(g, X, 240, 'a blind grab is right as often as the bag is red: the base rate', 'tm');
+  const r0 = ((D.results || {}).detection || []).filter(r => r.group === 'all' && r.n)[0];
+  if (r0) T(g, X, 266, 'our watch data is bag 2: ' + fmt(r0.pos * 5) + ' of ' + fmt(r0.n * 5) + ' validation days = ' + (100 * r0.pos / r0.n).toFixed(2) + ' %', 't', { style: 'fill:var(--attack)' });
+  // 3 · the smart glove
+  g = G('3'); const b3 = bag(g, 30, 50, 2, grab(2, 2, 8), 'bag 2: 2 red · 98 grey');
+  T(g, X, 80, 'a smart glove (our model) feels the balls', 't');
+  T(g, X, 104, 'and hands over the 10 it thinks are red:', 'tm');
+  [...Array(10).keys()].forEach(k => E('circle', { cx: X + 14 + k * 26, cy: 134, r: 10, style: 'fill:' + (k < 2 ? 'var(--attack)' : 'var(--faint)'), opacity: k < 2 ? 1 : .55 }, g));
+  T(g, X + 280, 139, '2 red, 8 grey', 'tn');
+  eqn(g, X, 206, ['PPV =', ['red in hand', 'balls in hand'], '=', ['2', '10'], '=', { b: '20 %' }]);
+  // 4 · the right yardstick
+  g = G('4'); const LX = 260, LW = 640, V = v => LX + v * LW;
+  [['blind grab, bag 1', .5, 'a different bag', 0], ['blind grab, bag 2', .02, '1×: the base rate', 0], ['smart glove, bag 2', .2, '10× the base rate', 1]].forEach(([lab, v, note, hi], i) => {
+    const y = 40 + i * 56; T(g, LX - 12, y + 19, lab, 't', { 'text-anchor': 'end', opacity: i ? 1 : .5 });
+    E('rect', { x: LX, y: y, width: Math.max(2, V(v) - LX), height: 28, rx: 4, class: hi ? 'f-body' : 'f-faint', opacity: i ? 1 : .4 }, g);
+    T(g, V(v) + 10, y + 20, (100 * v) + ' %  ·  ' + note, 'tn', { style: 'font-weight:700', opacity: i ? 1 : .5 }); });
+  E('line', { x1: V(.02), x2: V(.02), y1: 30, y2: 210, 'stroke-width': 2, class: 's-attack' }, g);
+  eqn(g, LX, 268, ['lift =', ['PPV', 'base rate'], '=', ['20 %', '2 %'], '=', { b: '10×' }]);
+  // 5 · Bayes: where you start, where you land
+  g = G('5'); const box = (x, top, big, sub, cls) => { E('rect', { x: x, y: 60, width: 230, height: 110, rx: 14, class: cls }, g);
+    T(g, x + 115, 92, top, 'tm', { 'text-anchor': 'middle', style: cls === 'f-body' ? 'fill:var(--surface)' : '' }); T(g, x + 115, 130, big, 'tb', { 'text-anchor': 'middle', style: cls === 'f-body' ? 'fill:var(--surface)' : '' });
+    T(g, x + 115, 156, sub, 'tm', { 'text-anchor': 'middle', style: cls === 'f-body' ? 'fill:var(--surface)' : '' }); };
+  box(40, 'where you start', 'base rate 2 %', 'prior: what is in the bag', 'f-tint');
+  box(385, 'what the watch adds', 'model signal', 'likelihood: how well it separates', 'f-tint');
+  box(730, 'where you land', 'PPV 20 %', 'posterior', 'f-body');
+  [[275, 385], [620, 730]].forEach(([a, b]) => { E('path', { d: 'M' + (a + 8) + ' 115 H' + (b - 12), 'stroke-width': 2.5, class: 's-ink', fill: 'none' }, g);
+    E('path', { d: 'M' + (b - 20) + ' 107 L' + (b - 10) + ' 115 L' + (b - 20) + ' 123', 'stroke-width': 2.5, class: 's-ink', fill: 'none' }, g); });
+  T(g, 330, 106, '×', 'tb', { 'text-anchor': 'middle' }); T(g, 675, 106, '=', 'tb', { 'text-anchor': 'middle' });
+  eqn(g, 200, 236, ['posterior (PPV)  ∝  prior (base rate)  ×  likelihood (signal)']);
+  T(g, 500, 290, 'you cannot judge where you landed without knowing where you started', 't', { 'text-anchor': 'middle' });
+  Scene('sc-bag', [
+    '<b>Base rate</b> = the share of positives in the world <b>before</b> any model looks. Here: 2 red balls in 100.',
+    '<b>Bag 1</b>, 50 red and 50 grey. A blind grab is right <b>50 %</b> of the time, only because the bag is half red.',
+    '<b>Bag 2</b>, 2 red and 98 grey: our world. A blind grab is right <b>2 %</b> of the time. A random guess is the base rate, not 50 %.',
+    'A <b>smart glove</b> (our model) hands over 10 balls: 2 red, 8 grey. PPV = <b>20 %</b>.',
+    'Judged against 50 % (bag 1) it looks like failure. In bag 2, blind luck gives 2 %: the glove is <b>10× better than luck</b>.',
+    '<b>Bayes:</b> where you land (PPV) = where you start (base rate) × what the model adds. Judge the landing against the start.'
+  ]);
+})();
+/* ── 5 · PPV, step by step: slides on our validation days ──── */
+(function () {
+  const fig = document.getElementById('sc-ppv'), svg = fig.querySelector('svg'), caps = Array(8).fill('');
+  const CW = 11.4, d1 = x => x >= 100 ? fmt(x) : x.toFixed(1).replace(/\.0$/, ''), pc = x => (100 * x).toFixed(x < .1 ? 2 : 1) + ' %';
+  // an equation, left to right: 'text', {b: 'bold'} or [numerator, denominator]; returns each fraction's box
+  function eqn(g, x, y, toks, cls) {
+    let cx = x; const fr = [];
+    toks.forEach(t => {
+      if (Array.isArray(t)) { const w = Math.max(t[0].length, t[1].length) * CW + 10;
+        T(g, cx + w / 2, y - 9, t[0], 'teq', { 'text-anchor': 'middle' }); E('line', { x1: cx, x2: cx + w, y1: y - 2, y2: y - 2, 'stroke-width': 1.6, class: 's-ink' }, g);
+        T(g, cx + w / 2, y + 19, t[1], 'teq', { 'text-anchor': 'middle' }); fr.push({ x: cx, w: w, t: t }); cx += w + 9; }
+      else { const b = typeof t !== 'string', u = b ? t.b : t; T(g, cx, y + 5, u, 'teq' + (b ? ' teqb' : ''), cls ? { style: cls } : {}); cx += u.length * CW + 9; }
+    });
+    return fr;
+  }
+  const G = on => E('g', { 'data-on': on }, svg);
+  function build(task) {
+    const cs = (D.pr || {})[task] || [], r0 = ((D.results || {})[task] || []).filter(r => r.group === 'all' && r.n)[0];
+    svg.innerHTML = '';
+    if (!cs.length || !r0) { caps.fill('Fills in once the validation results and precision–recall curves exist.'); return; }
+    const P = Math.round(r0.pos * 5), Tn = Math.round(r0.n * 5), N = Tn - P, pv = P / Tn, best = cs.slice().sort((a, b) => b.ap - a.ap)[0];
+    const day = task === 'onset' ? 'onset' : 'exacerbation', M = [.25, .5].map(rc => { const pr = best.p[D.pr.recall.indexOf(rc)], tp = rc * P; return { rc, pr, tp, fp: tp * (1 / pr - 1) }; });
+    // left: 1,000 days at our base rate
+    const P1 = Math.max(1, Math.round(pv * 1000)), R = rng(5), ord = [...Array(1000).keys()];
+    for (let i = 999; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+    const pos = ord.slice(0, P1), neg = ord.slice(P1), cell = i => [24 + (i % 40) * 8.6, 74 + Math.floor(i / 40) * 8.6];
+    const wf = G('0-6');
+    T(wf, 24, 50, '1,000 of our validation days', 't', { style: 'font-weight:700' });
+    T(wf, 24, 66, P1 + ' are ' + day + ' days (red): ' + pc(pv), 'tm');
+    ord.forEach((d, k) => { const [x, y] = cell(d); E('rect', { x: x, y: y, width: 7, height: 7, rx: 1.5, style: 'fill:' + (k < P1 ? 'var(--attack)' : 'var(--tint)') }, wf); });
+    const flags = (on, tp, fp, label) => { const g = G(on); [...pos.slice(0, Math.round(tp)), ...neg.slice(0, Math.round(fp))].forEach(d => { const [x, y] = cell(d);
+      E('rect', { x: x - 1, y: y - 1, width: 9, height: 9, rx: 2, fill: 'none', 'stroke-width': 1.8, class: 's-ink' }, g); }); T(g, 24, 318, label, 'tm'); };
+    flags('1-2', M[0].rc * P1, M[0].rc * P1 * (1 / M[0].pr - 1), 'outlined: the days a model flags');
+    flags('3', .1 * P1, .1 * (1000 - P1), 'outlined: a random 10 % of days');
+    flags('4', .5 * P1, .5 * (1000 - P1), 'outlined: a random 50 % of days');
+    flags('5', M[0].rc * P1, M[0].rc * P1 * (1 / M[0].pr - 1), 'outlined: the best model, catching 25 %');
+    flags('6', M[1].rc * P1, M[1].rc * P1 * (1 / M[1].pr - 1), 'outlined: the best model, catching 50 %');
+    const X = 410;
+    // 0 · our data
+    let g = G('0');
+    T(g, X, 70, fmt(Tn) + ' validation days', 'tb');
+    E('rect', { x: X, y: 92, width: 14, height: 14, rx: 3, style: 'fill:var(--attack)' }, g); T(g, X + 22, 105, 'P = ' + fmt(P) + ' ' + day + ' days', 't');
+    E('rect', { x: X, y: 118, width: 14, height: 14, rx: 3, style: 'fill:var(--tint);stroke:var(--line)' }, g); T(g, X + 22, 131, 'N = ' + fmt(N) + ' normal days', 't');
+    eqn(g, X, 200, ['base rate =', ['P', 'P + N'], '=', [fmt(P), fmt(P) + ' + ' + fmt(N)], '=', { b: pc(pv) }]);
+    T(g, X, 270, 'every internal patient is validated once over the 5 folds', 'tm');
+    // 1 · PPV
+    g = G('1');
+    const bx = (x, y, lab, sub, hi) => { E('rect', { x: x, y: y, width: 150, height: 62, rx: 10, style: hi ? 'fill:var(--attack)' : 'fill:var(--tint)', opacity: hi === 0 ? .45 : 1 }, g);
+      T(g, x + 75, y + 30, lab, 'tb', { 'text-anchor': 'middle', style: hi ? 'fill:var(--surface)' : '' }); T(g, x + 75, y + 50, sub, 'tm', { 'text-anchor': 'middle', style: hi ? 'fill:var(--surface)' : '' }); };
+    T(g, X + 175, 66, day + ' day', 'tm', { 'text-anchor': 'middle' }); T(g, X + 335, 66, 'normal day', 'tm', { 'text-anchor': 'middle' });
+    T(g, X + 90, 112, 'flagged', 't', { 'text-anchor': 'end' }); T(g, X + 90, 180, 'not flagged', 'tm', { 'text-anchor': 'end' });
+    bx(X + 100, 78, 'TP', 'caught', 1); bx(X + 260, 78, 'FP', 'false alarm', 1); bx(X + 100, 146, 'FN', 'missed', 0); bx(X + 260, 146, 'TN', 'left alone', 0);
+    E('rect', { x: X + 94, y: 72, width: 322, height: 74, rx: 13, fill: 'none', 'stroke-width': 2, 'stroke-dasharray': '6 4', class: 's-ink' }, g);
+    eqn(g, X, 268, ['PPV =', ['TP', 'TP + FP'], '= share of flags that are right']);
+    // 2 · TP and FP from P and N: the bars are drawn to scale
+    g = G('2');
+    const W = 560, wP = W * P / Tn, wN = W * N / Tn, M0 = M[0], fpr = M0.fp / N;
+    T(g, X, 66, 'P = ' + fmt(P), 't'); E('rect', { x: X + 110, y: 52, width: Math.max(wP, 2), height: 20, rx: 3, style: 'fill:var(--attack)', opacity: .35 }, g);
+    E('rect', { x: X + 110, y: 52, width: Math.max(wP * M0.rc, 1.5), height: 20, rx: 2, style: 'fill:var(--attack)' }, g);
+    T(g, X + 120 + wP, 67, 'TP = Recall × P', 'tn');
+    T(g, X, 106, 'N = ' + fmt(N), 't'); E('rect', { x: X + 110, y: 92, width: wN - 110, height: 20, rx: 3, style: 'fill:var(--tint);stroke:var(--line)' }, g);
+    E('rect', { x: X + 110, y: 92, width: Math.max((wN - 110) * fpr, 2), height: 20, rx: 2, style: 'fill:var(--ink)' }, g);
+    T(g, X + 110, 132, 'FP = FPR × N   (FPR = 1 − specificity)', 'tn');
+    T(g, X, 160, 'drawn to scale: N is ' + Math.round(N / P) + ' times P', 'tm');
+    eqn(g, X, 230, ['PPV =', ['Recall × P', 'Recall × P + FPR × N']]);
+    T(g, X, 290, 'even a small FPR × N swamps Recall × P', 'tm');
+    // 3–4 · a random flag: r cancels
+    g = G('3-4');
+    T(g, X, 60, 'a random flag picks each day with chance r:', 't'); T(g, X, 84, 'Recall = r   and   FPR = r', 'tn');
+    const fr = eqn(g, X - 4, 150, ['PPV =', ['r×P', 'r×P + r×N'], '=', ['r×P', 'r×(P + N)'], '=', ['P', 'P + N'], '=', { b: pc(pv) }]);
+    const f2 = fr[1], s1 = f2.x + f2.w / 2 - f2.t[0].length * CW / 2, s2 = f2.x + f2.w / 2 - f2.t[1].length * CW / 2;
+    [[s1, 141], [s2, 169]].forEach(([x, y]) => E('line', { x1: x - 2, x2: x + 2 * CW + 2, y1: y + 2, y2: y - 14, 'stroke-width': 3, class: 's-attack' }, g));
+    T(g, f2.x + f2.w / 2, 200, 'r cancels', 'tm', { 'text-anchor': 'middle', style: 'fill:var(--attack)' });
+    [[.1, '3'], [.5, '4']].forEach(([r, on]) => eqn(G(on), X, 262, ['r = ' + r + ':', [d1(r * P), d1(r * P) + ' + ' + d1(r * N)], '=', { b: pc(pv) }]));
+    T(G('4'), X, 322, 'PPV = 50 % only if P = N', 'tm');
+    // 5–6 · our best model
+    M.forEach((m, k) => {
+      g = G(String(5 + k));
+      T(g, X, 60, 'best model: ' + best.model + ' · path ' + best.path + (best.method ? ' · ' + best.method : '') + ' · ' + best.days + ' d', 't');
+      T(g, X, 84, 'cut-off set so it catches ' + (100 * m.rc) + ' % of the ' + day + ' days', 'tm');
+      eqn(g, X, 134, ['TP =', m.rc + ' × ' + fmt(P), '=', { b: d1(m.tp) }]);
+      eqn(g, X, 178, ['FP =', { b: d1(m.fp) }, '(FPR ' + pc(m.fp / N) + ')']);
+      eqn(g, X, 246, ['PPV =', [d1(m.tp), d1(m.tp) + ' + ' + d1(m.fp)], '=', { b: pc(m.pr) }]);
+      if (k) T(g, X, 306, 'catching more costs many more false alarms', 'tm');
+    });
+    // 7 · lift: compare with chance, not 50 %
+    g = G('7');
+    const LX = 250, LW = 700, LX1 = v => LX + v * LW;
+    E('line', { x1: LX1(.5), x2: LX1(.5), y1: 40, y2: 230, 'stroke-width': 2, 'stroke-dasharray': '6 5', class: 's-muted' }, g);
+    T(g, LX1(.5) + 8, 52, '50 %: the wrong yardstick', 'tm');
+    E('line', { x1: LX1(pv), x2: LX1(pv), y1: 40, y2: 230, 'stroke-width': 2, class: 's-attack' }, g);
+    [['random flag', pv], ['best model, catching 50 %', M[1].pr], ['best model, catching 25 %', M[0].pr]].forEach(([lab, v], i) => {
+      const y = 76 + i * 52; T(g, LX - 12, y + 19, lab, 't', { 'text-anchor': 'end' });
+      E('rect', { x: LX, y: y, width: Math.max(2, LX1(v) - LX), height: 28, rx: 4, class: i ? 'f-body' : 'f-faint' }, g);
+      T(g, LX1(v) + 10, y + 20, pc(v) + '  =  ' + (v / pv).toFixed(1) + '× chance', 'tn', { style: 'font-weight:700' });
+    });
+    T(g, LX, 240, '0 %', 'tm', { 'text-anchor': 'middle' }); T(g, LX1(1), 240, '100 %', 'tm', { 'text-anchor': 'middle' }); T(g, LX + 12, 240, '', 'tm');
+    eqn(g, 250, 310, ['lift =', ['PPV', 'base rate'], '=', [pc(M[0].pr), pc(pv)], '=', { b: (M[0].pr / pv).toFixed(1) + '×' }]);
+    const c = ['<b>Step 1 · Our data.</b> ' + fmt(Tn) + ' validation days; <b>P = ' + fmt(P) + '</b> are ' + day + ' days. That is the base rate: <b>' + pc(pv) + '</b>.',
+      '<b>Step 2 · PPV</b> (= precision): of the days we flag, the share that are right. TP ÷ (TP + FP).',
+      '<b>Step 3 · Write TP and FP with P and N.</b> N is ' + Math.round(N / P) + ' times P, so false alarms from N swamp the true flags.',
+      '<b>Step 4 · A random flag:</b> Recall = FPR = r. The r cancels: PPV = P ÷ (P + N) = the base rate, <b>' + pc(pv) + '</b>.',
+      'Flag 50 % of days instead: still <b>' + pc(pv) + '</b>. However many days a random flag picks, its PPV is the base rate.',
+      '<b>Step 5 · Our best model</b>, set to catch 25 % of ' + day + ' days: PPV <b>' + pc(M[0].pr) + '</b>.',
+      'Set to catch 50 %: twice the catches, many more false alarms. PPV <b>' + pc(M[1].pr) + '</b>.',
+      '<b>Step 6 · Compare with chance, not with 50 %:</b> ' + pc(M[0].pr) + ' is <b>' + (M[0].pr / pv).toFixed(1) + '× chance</b>. A random flag is 1×.'];
+    c.forEach((x, i) => caps[i] = x);
+  }
+  build('detection');
+  Scene('sc-ppv', caps);
+  document.querySelectorAll('#sp-task button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#sp-task button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    const cur = [...fig.querySelectorAll('.dots .dot')].findIndex(d => d.classList.contains('cur'));
+    build(b.dataset.v); fig.querySelectorAll('.dots .dot')[Math.max(0, cur)].click(); });
+})();
+/* a one-line visual key under the result tables */
+const KEY = (view, ref, sig, col, miss, blend) => {
+  const sw = (pct, c, t) => '<span style="display:inline-flex;align-items:center;gap:5px;margin-right:14px"><span style="width:26px;height:14px;border-radius:3px;border:1px solid var(--line);background:' +
+    (pct ? 'color-mix(in srgb, var(' + c + ') ' + pct + '%, var(--surface))' : 'var(--surface)') + '"></span>' + t + '</span>';
+  const dots = col === 'k' ? '<span class="mono" style="margin-right:14px">k = 3: ● ● <span style="color:var(--attack)">○ ○ ○</span> ● ●</span>'
+    : '<span class="mono" style="margin-right:14px">+3: ● ● ● | <span style="color:var(--attack)">○ ○ ○</span></span>';
+  const unit = sig === 'hrv' ? 'ms' : 'bpm';
+  return dots + (view === 'mae'
+    ? '<span style="margin-right:14px">avg |fill − real|, ' + unit + ' · lower = better</span>'
+    : view === 'beat' ? sw(45, '--body', 'most patients: alone beats the ' + ref) + sw(0, '', 'half') + sw(45, '--wear', 'most: the ' + ref + ' wins')
+    : sw(45, '--body', 'closer than the ' + ref) + sw(0, '', '= ' + ref) + sw(45, '--wear', 'further')) +
+    '<span style="margin-right:14px"><b>' + (view === 'beat' ? '80 %' : '0.92') + '</b> best in column</span><span style="color:var(--faint)">hover = details' + (view === 'r' ? ' · tuned: blended with the ' + (blend || ref) + ' on the other folds' : '') + '</span>' +
+    (miss.length ? '<span class="chip todo" style="margin-left:10px">still running: ' + miss.join(', ') + '</span>' : '');
+};
+/* ── 3b · Test 4: filling gaps ────────────────────────────── */
+const durm = m => m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + Math.round(m % 60) + ' min' : '') : Math.round(m) + ' min';
+(function () {
+  const C = D.chunks, svg = svgOf('fig-wait'), inp = document.getElementById('wt-cut');
+  if (!C) { document.getElementById('wt-cap').textContent = 'Not measured yet: run scripts/chunk_stats.py.'; return; }
+  const st = { sig: 'hrv', cut: { hrv: C.signals.hrv.pick, hr: C.signals.hr.pick } };
+  function draw() {
+    const S = C.signals[st.sig], cut = st.cut[st.sig], r = S.cuts.filter(x => x.cut === cut)[0], n = S.hist.length, tot = S.waits, per = st.sig === 'hrv' ? 10 : 1;
+    inp.min = S.cuts[0].cut; inp.max = S.cuts[S.cuts.length - 1].cut; inp.value = cut;
+    document.getElementById('wt-cv').textContent = cut + ' min';
+    svg.innerHTML = '';
+    const bw = 900 / (n + 1), X = m => 60 + (m - 1) * bw, Y = v => 250 - v * 220;
+    [0, .25, .5, .75, 1].forEach(v => { E('line', { x1: 56, x2: 966, y1: Y(v), y2: Y(v), class: 's-line' }, svg); T(svg, 50, Y(v) + 4, v * 100 + ' %', 'tm', { 'text-anchor': 'end' }); });
+    S.hist.concat([S.over]).forEach((h, i) => {
+      const m = i + 1, v = h / tot;
+      tip(E('rect', { x: X(m) + 1, y: Y(v), width: Math.max(1, bw - 2), height: 250 - Y(v), rx: 1, class: m <= cut && i < n ? 'f-body' : 'f-faint' }, svg),
+        (i < n ? m + ' min' : 'more than ' + n + ' min') + ': ' + (100 * v).toFixed(1) + ' % of waits');
+      if (v >= (n > 20 ? .01 : .005)) T(svg, X(m) + bw / 2, Y(v) - 6, (100 * v).toFixed(v >= .1 ? 0 : 1) + '%', 'tn', { 'text-anchor': 'middle', style: 'font-size:11px' });
+    });
+    for (let m = n > 20 ? 10 : 1; m <= (n > 20 ? n - 10 : n); m += n > 20 ? 10 : 1) T(svg, X(m) + bw / 2, 270, m, 'tm', { 'text-anchor': 'middle', style: 'font-size:12px' });
+    T(svg, X(n + 1) + bw / 2, 270, '>' + n, 'tm', { 'text-anchor': 'middle', style: 'font-size:12px' });
+    T(svg, 500, 294, 'minutes from one reading to the next', 'tm', { 'text-anchor': 'middle' });
+    const xc = X(cut) + bw;
+    E('line', { x1: xc, x2: xc, y1: 20, y2: 252, 'stroke-width': 2, 'stroke-dasharray': '5 4', class: 's-ink' }, svg);
+    T(svg, xc + 8, 36, 'continuous ≤ ' + cut + ' min', 't', { style: 'font-weight:700' });
+    document.getElementById('wt-cap').innerHTML = '<b>' + (100 * r.within).toFixed(1) + ' %</b> of next readings come within ' + cut + ' min → <b>' + fmt(r.usable) + ' usable chunks</b> in ' + r.patients + ' of ' + S.patients + ' patients.';
+    document.getElementById('wt-note').textContent = st.sig === 'hrv' ? 'Waits come in steps of 10 min: a 20-min wait is one missed reading.' : 'Waits are 1 min: a 2-min wait is one missed minute.';
+  }
+  document.querySelectorAll('#wt-sig button').forEach(b => b.onclick = () => { document.querySelectorAll('#wt-sig button').forEach(x => x.setAttribute('aria-pressed', x === b)); st.sig = b.dataset.v; draw(); });
+  inp.oninput = e => { st.cut[st.sig] = +e.target.value; draw(); };
+  draw();
+})();
+(function () {
+  const svg = svgOf('sc-chunk'), r = rng(31), N = 144, X = s => 40 + s / (N - 1) * 920;
+  const skip = new Set([15, 98]), slots = [...Array(N).keys()].filter(s => (s <= 40 || (s >= 59 && s <= 70) || (s >= 76 && s <= 120) || s >= 129) && !skip.has(s));
+  const v = {}; let a = 0; slots.forEach(s => { a = .85 * a + 4.4 * (r() - .5); v[s] = 82 + 6 * Math.sin(s / 20) + a + 6 * (r() - .5); });
+  const vs = Object.values(v), lo = Math.min(...vs) - 4, hi = Math.max(...vs) + 4, Y = x => 250 - (x - lo) / (hi - lo) * 190;
+  // walk the timeline: a wait over 20 minutes starts a new chunk
+  const CH = []; slots.forEach((s, i) => { if (!i || (s - slots[i - 1]) * 10 > 20) CH.push([]); CH[CH.length - 1].push(s); });
+  const K = 3, use = c => c.length >= 24;
+  // hidden: 20 % of the chunk in runs of exactly K at random places, a real reading before, after and between runs
+  const runs = c => { let J = Math.round(.2 * c.length / K); while (J && J * (K + 1) + 1 > c.length) J--;
+    const pool = [...Array(c.length - J * K - 1).keys()]; for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    return pool.slice(0, J).sort((a, b) => a - b).map((b, i) => c.slice(1 + b + i * K, 1 + b + i * K + K)); };
+  const R = CH.filter(use).flatMap(runs), hid = new Set(R.flat());
+  for (let h = 0; h <= 24; h += 3) { E('line', { x1: X(h * 6), x2: X(h * 6), y1: 256, y2: 262, class: 's-faint' }, svg); T(svg, X(h * 6), 278, String(h).padStart(2, '0') + ':00', 'tm', { 'text-anchor': 'middle', style: 'font-size:12px' }); }
+  T(svg, 40, 30, 'one patient · HRV · a reading every 10 minutes', 'tm');
+  const sh = E('g', { 'data-on': '4-' }, svg);
+  R.forEach(run => E('rect', { x: X(run[0]) - 5, y: 44, width: X(run[K - 1]) - X(run[0]) + 10, height: 210, rx: 4, class: 'f-tint' }, sh));
+  slots.forEach(s => E('circle', { cx: X(s), cy: Y(v[s]), r: 4, class: 'f-series', 'data-on': hid.has(s) ? '0-3' : '0-' }, svg));
+  const gaps = CH.slice(1).map((c, i) => (c[0] - CH[i][CH[i].length - 1]) * 10);
+  CH.forEach((c, i) => {
+    const x0 = X(c[0]) - 4, w = X(c[c.length - 1]) - X(c[0]) + 8;
+    E('rect', { x: x0, y: 296, width: w, height: 10, rx: 5, class: 'f-body', 'data-on': use(c) ? '1-' : '1-2' }, svg);
+    if (!use(c)) { E('rect', { x: x0, y: 296, width: w, height: 10, rx: 5, class: 'f-faint', 'data-on': '3-' }, svg); T(svg, x0 + w / 2, 346, 'too short', 'tm', { 'text-anchor': 'middle', 'data-on': '3-' }); }
+    T(svg, x0 + w / 2, 326, 'chunk ' + (i + 1) + ' · ' + c.length, 'tn', { 'text-anchor': 'middle', style: 'font-size:12px', 'data-on': '1-' });
+    if (i < gaps.length) { const g = E('g', { 'data-on': '2-' }, svg), a0 = X(c[c.length - 1]) + 6, a1 = X(CH[i + 1][0]) - 6;
+      E('path', { d: 'M' + a0 + ' 301 H' + a1, 'stroke-width': 2, 'stroke-dasharray': '3 4', class: 's-wear', fill: 'none' }, g);
+      T(g, (a0 + a1) / 2, 368, 'gap ' + durm(gaps[i]), 'tn', { 'text-anchor': 'middle', style: 'font-size:12px;fill:var(--wear)' }); }
+  });
+  const fill = E('g', { 'data-on': '4-' }, svg), miss = E('g', { 'data-on': '5' }, svg);
+  R.forEach(run => {
+    const c = CH.filter(c => c.includes(run[0]))[0], b = c[c.indexOf(run[0]) - 1], e = c[c.indexOf(run[K - 1]) + 1];
+    run.forEach(s => E('circle', { cx: X(s), cy: Y(v[s]), r: 6, class: 'f-surface', 'stroke-width': 2.5, style: 'stroke:var(--attack)' }, fill));
+    E('path', { d: 'M' + X(b) + ' ' + Y(v[b]) + ' L' + X(e) + ' ' + Y(v[e]), 'stroke-width': 2.5, 'stroke-dasharray': '6 4', class: 's-muted', fill: 'none' }, miss);
+    run.forEach(s => { const f = v[b] + (v[e] - v[b]) * (s - b) / (e - b); E('line', { x1: X(s), x2: X(s), y1: Y(v[s]), y2: Y(f), 'stroke-width': 2.5, class: 's-attack' }, miss); });
+  });
+  Scene('sc-chunk', [
+    'One patient’s HRV over a day. The method gets the <b>whole trajectory</b>.',
+    'Walk from the first reading: next reading within <b>20 min</b> → same chunk.',
+    'A longer wait closes the chunk: ' + CH.map((c, i) => 'chunk ' + (i + 1) + (i < gaps.length ? ' · <span class="c-wear">gap ' + durm(gaps[i]) + '</span>' : '')).join(' · ') + '.',
+    'Under <b>24 readings</b>: too short to score, but kept in the trajectory.',
+    'Hide <b>20 %</b> of each chunk in runs of exactly <b>k</b>, here 3, at random places. Each gap size k is its own run.',
+    'Fill them. Each <span class="c-attack">miss</span> = |fill − real|. Repeat for k = 1 … 12.'
+  ]);
+})();
+const GM = [['references', ['line', 'locf']], ['gap-aware', ['local', 'ga_ssm']],
+  ['our 10 smoothers', ['anrewma', 'ctimm', 'gammadglm', 'gpssm', 'hrkf', 'kim', 'krlst', 'logmhw', 'ossa', 'rspf']],
+  ['trained here', ['cnn', 'vae', 'gast']], ['time-series models', ['chronos', 'timesfm', 'timestral', 'moment']], ['round 3 · literature review (built, not run yet)', ['gbm', 'gbm_cov', 'saits', 'saits_cov', 'brits', 'brits_cov', 'chronos_cov', 'timesfm_cov', 'tabpfn', 'tabpfn_cov', 'gp']]];
+document.getElementById('gm-list').innerHTML = GM.map(([g, ms]) => '<p style="margin:4px 0"><span class="eyebrow" style="display:inline-block;width:10rem">' + g + '</span>' +
+  ms.map(m => '<span class="chip" style="margin:2px">' + m + '</span>').join('') + '</p>').join('') +
+  '<p class="fig-note">Every method runs twice: <b>both sides</b> (may read after the gap) and <b>past only</b> (reads nothing after it). cnn, vae and gast are trained on 4 of the 5 internal folds and fill the 5th; the time-series models are used as downloaded. <b>Smoothers keep their memory over the whole record:</b> a watch-off no longer restarts them. Their uncertainty grows with the minutes elapsed, so after a long gap the next readings take over, and with the time-of-day variant the remembered level comes back at the patient\u2019s usual level for that hour (krlst and ossa have no sense of elapsed time and carry the old level as it was).</p>';
+(function () {
+  const st = { sig: 'hrv', view: 'r', mode: 'both', stat: 'mean' }, ks = [...Array(12).keys()].map(i => i + 1),
+    mid = ['local', 'ga_ssm', 'anrewma', 'ctimm', 'gammadglm', 'gpssm', 'hrkf', 'kim', 'krlst', 'logmhw', 'ossa', 'rspf', 'cnn', 'vae', 'gast', 'chronos', 'timesfm', 'timestral', 'moment', 'gbm', 'gbm_cov', 'saits', 'saits_cov', 'brits', 'brits_cov', 'chronos_cov', 'timesfm_cov', 'tabpfn', 'tabpfn_cov', 'gp'];
+  function draw() {
+    const all = (D.gap || []).filter(g => g.signal === st.sig && (g.stat || 'mean') === st.stat), per = st.sig === 'hrv' ? 10 : 1, lin = {}, best = {},
+      rows = all.filter(g => (g.mode || 'both') === st.mode || g.method === 'line'),
+      names = (st.mode === 'past' ? ['line', 'locf'] : ['line']).concat(mid), ref = m => m === 'line' || m === 'locf', miss = mid.filter(m => !rows.some(g => g.method === m));
+    all.filter(g => g.method === 'line').forEach(g => lin[g.k] = g.mae);
+    const B = st.view === 'beat', val = g => B ? (g.beat != null ? g.beat : NaN) : st.view === 'mae' ? (g.plain != null ? g.plain : g.mae) : (st.view === 'alone' && g.plain != null ? g.plain : g.mae) / lin[g.k];
+    ks.forEach(k => { const c = rows.filter(g => g.k === k && !ref(g.method)).sort((a, b) => B ? val(b) - val(a) : val(a) - val(b)); if (c.length) best[k] = c[0].method; });
+    const tip = (m, k, g) => m + ', ' + k + ' hidden: S ' + g.mae.toFixed(2) + (g.lo != null ? ' (95 % interval ' + g.lo.toFixed(2) + '–' + g.hi.toFixed(2) + ')' : '') +
+      (g.plain != null && !ref(m) ? ' · alone ' + g.plain.toFixed(2) + ' · weight w ' + g.w.toFixed(2) + ', variant ' + g.variant : '') + ' · ' + g.patients + ' patients' +
+      (g.q1 != null && !ref(m) ? ' · alone beats the line for ' + Math.round(100 * g.beat) + ' % of patients; middle half of patients: ' + g.q1.toFixed(2) + '–' + g.q3.toFixed(2) + ' × the line' : '');
+    document.getElementById('gr-grid').innerHTML = '<tr><th>method</th>' + ks.map(k => '<th class="num">' + k + '<br><span style="text-transform:none">' + durm(k * per) + '</span></th>').join('') + '</tr>' +
+      names.map(m => '<tr><td class="mono">' + m + '</td>' + ks.map(k => {
+        const g = rows.filter(x => x.method === m && x.k === k)[0];
+        if (!g || (B && (m === 'line' || !isFinite(val(g))))) return '<td class="num" style="color:var(--faint)">·</td>';
+        const x = val(g), tint = B ? 'background:color-mix(in srgb, var(' + (x > .5 ? '--body' : '--wear') + ') ' + Math.min(60, Math.round(Math.abs(x - .5) * 120)) + '%, var(--surface))'
+          : st.view !== 'mae' ? 'background:color-mix(in srgb, var(' + (x < 1 ? '--body' : '--wear') + ') ' + Math.min(60, Math.round(Math.abs(1 - x) * 300)) + '%, var(--surface))' : '';
+        return '<td class="num" style="' + tint + '" title="' + tip(m, k, g) + '">' + (best[k] === m ? '<b>' : '') + (B ? Math.round(100 * x) + ' %' : x.toFixed(3)) + (best[k] === m ? '</b>' : '') + '</td>';
+      }).join('') + '</tr>').join('');
+    document.getElementById('gr-note').innerHTML = rows.length ? KEY(st.view, 'straight line', st.sig, 'k', miss, st.mode === 'past' ? 'last reading' : '') : 'Not run yet.';
+  }
+  [['gr-sig', 'sig'], ['gr-mode', 'mode'], ['gr-view', 'view'], ['gr-stat', 'stat']].forEach(([id, key]) => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); st[key] = b.dataset.v; draw(); }));
+  draw();
+})();
+
+/* every patient's gap-filling error, per method: one violin per method (scripts/build_report.py gapdist) */
+function gapDist(id, C) {
+  const root = document.getElementById(id), svg = root.querySelector('svg'), note = root.querySelector('.gd-note'), NS = 'http://www.w3.org/2000/svg';
+  const st = { sig: 'hrv', mode: 'both', stat: 'mean', view: 'r', k: 3, pin: null };
+  const MID = ['local', 'ga_ssm', 'anrewma', 'ctimm', 'gammadglm', 'gpssm', 'hrkf', 'kim', 'krlst', 'logmhw', 'ossa', 'rspf', 'cnn', 'vae', 'gast', 'chronos', 'timesfm', 'timestral', 'moment', 'gbm', 'gbm_cov', 'saits', 'saits_cov', 'brits', 'brits_cov', 'chronos_cov', 'timesfm_cov', 'tabpfn', 'tabpfn_cov', 'gp'];
+  const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+  const tx = (p, x, y, s, a) => { const e = el('text', Object.assign({ x: x, y: y, 'font-size': 13, fill: C.mute }, a || {}), p); e.textContent = s; return e; };
+  const R = ((typeof D !== 'undefined' && D.gapdist) || {}).rows || [];
+  if (!R.length) { note.textContent = 'Fills in once the whole-trajectory gap test has run (scripts/gapfill.py summary).'; root.querySelector('.ctl').hidden = true; return; }
+  const unit = () => st.sig === 'hrv' ? 'ms' : 'bpm';
+  function draw() {
+    svg.innerHTML = '';
+    const rows = R.filter(r => r.s === st.sig && r.k === st.k && r.st === st.stat && (r.mo === st.mode || r.m === 'line'));
+    const names = (st.mode === 'past' ? ['line', 'locf'] : ['line']).concat(MID).filter(m => rows.some(r => r.m === m));
+    const L = 150, W = 640, H = 34, top = 40, ratio = st.view === 'r', eh = Math.max(...rows.map(r => r.eh));
+    const X = v => L + (ratio ? (Math.max(-.5, Math.min(.5, Math.log2(v))) + .5) : Math.min(v, eh) / eh) * W;
+    svg.setAttribute('viewBox', '0 0 1000 ' + (top + names.length * H + 34));
+    const ticks = ratio ? [.71, .84, 1, 1.19, 1.41] : [0, .25, .5, .75, 1].map(f => f * eh);
+    ticks.forEach(v => { el('line', { x1: X(v), x2: X(v), y1: top - 10, y2: top + names.length * H, stroke: C.line, 'stroke-width': ratio && v === 1 ? 2 : 1, 'stroke-dasharray': ratio && v === 1 ? '5 4' : '' }, svg);
+      tx(svg, X(v), top - 18, ratio ? v + '×' : v.toFixed(v < 10 ? 1 : 0), { 'text-anchor': 'middle' }); });
+    tx(svg, L + W / 2, top + names.length * H + 26, ratio ? 'each patient’s error ÷ the same patient’s straight-line error · left of 1× beats the line' : 'each patient’s error, ' + unit() + ' (' + st.stat + ')', { 'text-anchor': 'middle' });
+    names.forEach((m, i) => {
+      const r = rows.find(x => x.m === m), cy = top + i * H + H / 2, g = el('g', { opacity: st.pin && st.pin !== m ? .25 : 1, style: 'cursor:pointer' }, svg);
+      el('rect', { x: 0, y: cy - H / 2, width: 1000, height: H, fill: 'transparent' }, g);
+      tx(g, 0, cy + 5, m, { fill: C.ink, 'font-family': 'ui-monospace,Menlo,monospace' });
+      const q = ratio ? r.rq : r.eq, h = ratio ? r.rh : r.ehh, mx = Math.max(...h, 1), good = ratio ? q[2] < 1 : true;
+      if (!(ratio && m === 'line')) {
+        const bx = j => ratio ? L + (j + .5) / h.length * W : L + (j + .5) / h.length * W * Math.min(1, r.eh / eh);
+        const up = h.map((c, j) => bx(j) + ' ' + (cy - c / mx * 13)), dn = h.map((c, j) => bx(j) + ' ' + (cy + c / mx * 13)).reverse();
+        el('path', { d: 'M' + up.join(' L') + ' L' + dn.join(' L') + 'Z', fill: good ? C.good : C.bad, opacity: .28 }, g);
+        el('line', { x1: X(q[0]), x2: X(q[4]), y1: cy, y2: cy, stroke: C.ink, 'stroke-width': 1.2 }, g);
+        el('rect', { x: X(q[1]), y: cy - 5, width: Math.max(1, X(q[3]) - X(q[1])), height: 10, rx: 2, fill: good ? C.good : C.bad, opacity: .85 }, g);
+        el('circle', { cx: X(q[2]), cy: cy, r: 4.5, fill: C.surface, stroke: C.ink, 'stroke-width': 2 }, g);
+      } else tx(g, X(1) + 8, cy + 5, 'the reference: 1× for every patient');
+      tx(g, L + W + 18, cy + 5, ratio ? (m === 'line' ? '' : q[2].toFixed(3) + '× · ' + Math.round(100 * r.beat) + ' %') : q[2].toFixed(2) + ' ' + unit(), { fill: C.ink });
+      const t = el('title', {}, g); t.textContent = m + ' · ' + st.k + ' hidden · ' + st.stat + ' · ' + r.n + ' patients\n' +
+        'error ' + unit() + ': median ' + r.eq[2] + ', middle half ' + r.eq[1] + '–' + r.eq[3] + ', 90 % of patients ' + r.eq[0] + '–' + r.eq[4] +
+        (m === 'line' ? '' : '\n÷ line: median ' + r.rq[2] + '×, middle half ' + r.rq[1] + '–' + r.rq[3] + '×, beats the line for ' + Math.round(100 * r.beat) + ' % of patients');
+      g.onclick = () => { st.pin = st.pin === m ? null : m; draw(); };
+    });
+    note.innerHTML = 'One row per method, ' + st.k + ' reading' + (st.k > 1 ? 's' : '') + ' hidden in a row. The shape shows how the patients spread; the bar is the middle half of patients, the whisker 90 % of them, the ring the median patient. ' +
+      (st.mode === 'past' ? 'Past only: reads nothing after the gap. ' : 'Both sides. ') + 'Tuned fills, as in the table above. ' + (st.view === 'r' ? 'Right: the median patient’s ratio, and the share of patients the method beats the line for. Ratios beyond 0.71× or 1.41× are drawn at the edge. ' : '') + 'Hover a row for its numbers; click to highlight it.';
+  }
+  root.querySelectorAll('.seg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.onclick = () => {
+    sg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); st[sg.dataset.k] = b.dataset.v; draw(); }));
+  const kr = root.querySelector('input[type=range]'), kv = root.querySelector('.gd-k');
+  kr.oninput = () => { st.k = +kr.value; kv.textContent = st.k; draw(); };
+  draw();
+}
+gapDist('gd', { ink: 'var(--ink)', mute: 'var(--muted)', line: 'var(--line)', good: 'var(--body)', bad: 'var(--wear)', surface: 'var(--surface)' });
+/* ── 3b · Test 5: forecasting ─────────────────────────────── */
+(function () {
+  const st = { sig: 'hrv', view: 'r' }, hs = [...Array(12).keys()].map(i => i + 1),
+    names = ['persistence', 'daymean', 'local', 'ga_ssm', 'anrewma', 'ctimm', 'gammadglm', 'gpssm', 'hrkf', 'kim', 'krlst', 'logmhw', 'ossa', 'rspf', 'cnn', 'vae', 'gast', 'chronos', 'timesfm', 'timestral', 'moment', 'gbm', 'gbm_cov', 'saits', 'saits_cov', 'brits', 'brits_cov', 'chronos_cov', 'timesfm_cov', 'tabpfn', 'tabpfn_cov', 'gp'];
+  function draw() {
+    const rows = (D.fc || []).filter(g => g.signal === st.sig), per = st.sig === 'hrv' ? 10 : 1, ref = {}, best = {};
+    if (!rows.length) { document.getElementById('fc-grid').innerHTML = ''; document.getElementById('fc-note').textContent = 'Runs after the gap-filling test; the results fill in here.'; return; }
+    rows.filter(g => g.method === 'persistence').forEach(g => ref[g.h] = g.mae);
+    const val = g => st.view === 'mae' ? g.mae : (st.view === 'alone' ? g.plain : g.mae) / ref[g.h];
+    hs.forEach(h => { const c = rows.filter(g => g.h === h && g.method !== 'persistence').sort((a, b) => val(a) - val(b)); if (c.length) best[h] = c[0].method; });
+    const tip = (m, h, g) => m + ', ' + h + ' ahead: error ' + g.mae.toFixed(2) + ' (95 % interval ' + g.lo.toFixed(2) + '–' + g.hi.toFixed(2) + ') · alone ' + g.plain.toFixed(2) +
+      ' · weight w ' + g.w.toFixed(2) + ', variant ' + g.variant + ' · ' + g.patients + ' patients, ' + g.origins + ' points';
+    document.getElementById('fc-grid').innerHTML = '<tr><th>method</th>' + hs.map(h => '<th class="num">+' + h + '<br><span style="text-transform:none">≈ ' + durm(h * per) + '</span></th>').join('') + '</tr>' +
+      names.map(m => '<tr><td class="mono">' + m + '</td>' + hs.map(h => {
+        const g = rows.filter(x => x.method === m && x.h === h)[0];
+        if (!g) return '<td class="num" style="color:var(--faint)">·</td>';
+        const x = val(g), tint = st.view !== 'mae' ? 'background:color-mix(in srgb, var(' + (x < 1 ? '--body' : '--wear') + ') ' + Math.min(60, Math.round(Math.abs(1 - x) * 300)) + '%, var(--surface))' : '';
+        return '<td class="num" style="' + tint + '" title="' + tip(m, h, g) + '">' + (best[h] === m ? '<b>' : '') + x.toFixed(3) + (best[h] === m ? '</b>' : '') + '</td>';
+      }).join('') + '</tr>').join('');
+    document.getElementById('fc-note').innerHTML = KEY(st.view, 'last reading', st.sig, 'h', []);
+  }
+  [['fc-sig', 'sig'], ['fc-view', 'view']].forEach(([id, key]) => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); st[key] = b.dataset.v; draw(); }));
+  draw();
+})();
+
 /* ── 3 · The paths: what goes in, what comes out ──────────── */
 (function () {
   const G = {
@@ -789,13 +1410,13 @@ document.getElementById('smoothers-grid').innerHTML = [
   };
   const S = (t, kind, inp, out, g, note) => ({ t: t, kind: kind, inp: inp, out: out, g: g, note: note });
   const WATCH = S('Watch data', 'data', 'the watch export, after cleaning', 'HRV and heart rate readings, plus temperature, walking and sleep', 'dots');
-  const SUM = (what) => S('Day numbers', 'step', what, 'for each day: average, spread, lowest, highest, plus the watch-use numbers', 'sum');
-  const TABLE = (what) => S('Day table', 'step', what, 'one row per patient-day: day D and the 6 days before', 'grid');
+  const SUM = (what, note) => S('Day numbers', 'step', what, 'for each day: average, spread, lowest, highest, plus the watch-use numbers (from real readings only); each person number also against the patient’s own median of the previous 28 days', 'sum', note);
+  const TABLE = (what) => S('Day table', 'step', what, 'one row per patient-day: day D and up to 6 days before', 'grid', 'every window from 1 to 7 days is tried');
   const CLF = S('Classifier', 'clf', 'one row of the day table', 'a probability: is day D an exacerbation day? (or: will one start soon?)', 'prob', 'trained on training patients · xgboost, catboost, rnn, lstm, and always_no as the floor');
   const SMOOTH = S('Smoother', 'method', 'HRV and heart rate readings', 'the level at each reading, and the residual (reading − level)', 'line', 'one of the 10 smoothers; paths 4 and 5 use gammadglm');
   const DET = (on) => S('5 change detectors', 'method', on, 'at each reading: did a sudden change happen here, and how strong?', 'flags', 'bocpd, kcpd, kalman, hmm, drift; tuned on the patient’s own past, no labels');
   const PATHS = [
-    { k: '1', name: 'Raw day numbers', s: [WATCH, SUM('every channel’s readings, as recorded'), TABLE('the day numbers'), CLF] },
+    { k: '1', name: 'Raw day numbers', s: [WATCH, SUM('every channel’s readings, as recorded', 'run twice: with the watch-use numbers, and without them'), TABLE('the day numbers'), CLF] },
     { k: '2', name: 'Smoothed', s: [WATCH, SMOOTH, SUM('the level and the residual of HRV and heart rate; other channels as recorded'), TABLE('the day numbers'), CLF] },
     { k: '3', name: 'Raw + sudden changes', s: [WATCH, DET('raw HRV and heart rate readings'), SUM('the readings, plus how often and how strongly changes were found that day'), TABLE('the day numbers'), CLF] },
     { k: '4', name: 'Smoothed + sudden changes', s: [WATCH, SMOOTH, DET('the smoothed level'), SUM('level, residual and change flags'), TABLE('the day numbers'), CLF] },
@@ -805,17 +1426,17 @@ document.getElementById('smoothers-grid').innerHTML = [
         S('Surprise', 'step', 'the real reading and the prediction', 'surprise = real − predicted; tail = how unusual it is, from 0 to 1', 'surprise', 'uses no future data at all'),
         DET('the surprise'), SUM('prediction, surprise, tail and change flags'), TABLE('the day numbers'), CLF] },
     { k: '7', name: 'AI summary (embedding)', s: [WATCH,
-        S('Encoder', 'method', 'the 7-day window of HRV or heart rate readings', 'one long list of numbers that describes the shape of that week (an embedding)', 'vec', 'a frozen AI model (MOMENT or Mantis), not trained on our data'),
+        S('Encoder', 'method', 'the 7-day window of HRV or heart rate readings', 'a list of numbers that describes the shape of that week (an embedding), cut to 16 on training patients', 'vec', 'MOMENT or Mantis (frozen AI models, not trained on our data), or tda (the loops and clusters of the window, persistent homology)'),
         TABLE('the embedding, beside the raw day numbers'), CLF] },
     { k: '8', name: 'Mantis reads the series', s: [WATCH,
-        S('Time slots', 'step', 'HRV, heart rate and temperature readings', 'each day cut into 55 slots (about 26 minutes); 7 days side by side', 'bars'),
+        S('Time slots', 'step', 'HRV, heart rate and temperature readings', 'each day cut into 55 slots (about 26 minutes), each also against own normal at that time of day; 7 days side by side', 'bars'),
         S('Mantis', 'clf', 'the slotted series of the 7 days', 'a probability, directly: here the AI model is the classifier', 'prob', 'a small AI model (8.1 M parameters), trained end to end on training patients; compared with xgboost and always_no')] },
     { k: '9', name: 'Hour by hour + own normal', s: [WATCH,
         S('Day pattern', 'step', 'every channel’s readings', 'hourly averages; heart rate and HRV asleep, at rest and walking; each also as a difference from the patient’s own previous 28 days', 'bars', 'the 28 days are earlier days only'),
         TABLE('the day numbers and the pattern'), CLF] },
     { k: '10', name: 'Every 5-minute reading', s: [WATCH,
         S('5-minute series', 'step', 'HRV, heart rate, temperature, walking and sleep', 'one value per 5 minutes for 7 days, plus the same as a difference from own normal; a gap stays a gap', 'wave'),
-        S('Time-series classifier', 'clf', 'the series itself, no day summary', 'a probability for day D', 'prob', 'minirocket (about 10,000 small pattern detectors, then a logistic regression) or gru_series (a recurrent network that reads the series step by step); trained on training patients')] }];
+        S('Time-series classifier', 'clf', 'the series itself, no day summary', 'a probability for day D', 'prob', 'minirocket (10,000 small pattern detectors + logistic regression), gru_series (recurrent), tcn_series (causal dilated convolutions over the whole week), gassm_series (a memory that fades with real elapsed time) or gast_series (hour tokens: that memory + attention); trained on training patients')] }];
   const box = document.getElementById('px-flow'), cap = document.getElementById('px-cap');
   document.getElementById('px-path').innerHTML = PATHS.map(p => '<button aria-pressed="' + (p.k === '1') + '" data-v="' + p.k + '">' + p.k + '</button>').join('');
   const KIND = { data: 'the data', step: 'a step', method: 'a method', clf: 'gives the answer' };
@@ -831,67 +1452,6 @@ document.getElementById('smoothers-grid').innerHTML = [
   draw('1');
 })();
 
-/* ── 4 · Count of settings ─────────────────────────────────── */
-const NOW = { variants: 1 + 10 + 1 + 1 + 1 + 3 + 2 + 1, windows: 7, models: 5 };
-NOW.cells = NOW.variants * NOW.windows * NOW.models + 3 + 7 * 5 + 6;
-const LAD = D.ladder;
-const CMPW = g => { const r = D.cmp.filter(x => x.cohort === g && x.measure === 'Worn hours per day')[0]; return parseFloat(r.exacerbation) + ' vs ' + parseFloat(r['non-exacerbation']); };
-const RUNGS = [
-  { r: 0, name: 'Watch use only', n: LAD.wear, models: 'logreg · xgboost', code: ['todo', 'needs one new switch'],
-    adds: 'Only the ' + LAD.wear + ' numbers about the watch: how many readings, and the gaps between them. No heart rate, no temperature, nothing about the person.',
-    q: 'How much can be predicted from watch use alone? Patients who had exacerbations wore the watch longer (hours a day: adults ' + CMPW('Adults') + ', children ' + CMPW('Children') + '). A model could learn “wears the watch a lot” instead of “is getting sick”. This experiment measures that shortcut, so the others have a fair bar to beat.' },
-  { r: 1, name: 'The person’s daily numbers', n: LAD.body, models: 'logreg · xgboost', code: ['ok', 'ready: path 1 without watch numbers'],
-    adds: 'The ' + LAD.body + ' numbers about the person: average, spread, lowest and highest of heart rate, HRV and temperature; steps per walking minute, minutes walking, separate walks and total steps; minutes and times asleep and in each sleep stage.',
-    q: 'Does a simple daily summary of the person predict anything at all?' },
-  { r: 2, name: '+ compared with own normal', n: LAD.baseline, models: 'logreg · xgboost', code: ['ok', 'ready: --baseline 28'],
-    adds: 'The same ' + LAD.body + ' numbers, plus each one as a difference from the same patient’s previous 28 days. Example: average heart rate 88 today, usually 80, gives +8.',
-    q: 'Is “different from my normal” more useful than the raw value? People differ: 80 bpm is normal for one patient and high for another.' },
-  { r: 3, name: '+ hour-by-hour pattern', n: LAD.shape, models: 'logreg · xgboost', code: ['ok', 'ready: path 9 without watch numbers'],
-    adds: 'Adds the day hour by hour (24 values per channel), and heart rate and HRV separately while asleep, at rest and walking.',
-    q: 'Does it matter when in the day something happens? Remember the two days above with identical averages.' },
-  { r: 4, name: 'Every 5-minute reading', n: LAD.series, models: 'minirocket · gru_series', code: ['ok', 'ready: path 10'],
-    adds: 'No summaries: the 5-minute readings of 5 channels over 7 days (2,016 points each), plus the same compared with own normal. Models built for time series read them directly.',
-    q: 'Does the full detail beat every summary?' }];
-const NEW = RUNGS.length * 2 + 1;
-(function () {
-  const svg = svgOf('fig-count');
-  T(svg, 0, 20, 'Now', 'tm'); T(svg, 0, 66, fmt(NOW.cells), 'big');
-  T(svg, 0, 92, 'model setups per question', 'tm'); T(svg, 0, 116, '× 5 seeds × 2 tasks = ' + fmt(NOW.cells * 10) + ' fits', 'tm');
-  for (let i = 0; i < NOW.cells; i++) E('rect', { x: 200 + (i % 62) * 6.4, y: 8 + Math.floor(i / 62) * 6.4, width: 5, height: 5, class: 'f-faint', opacity: .75 }, svg);
-  T(svg, 640, 20, 'Proposed', 'tm'); T(svg, 640, 66, NEW, 'big', { style: 'fill:var(--body)' });
-  T(svg, 640, 92, 'model setups per question', 'tm'); T(svg, 640, 116, '× 5 seeds × 2 tasks = ' + NEW * 10 + ' fits', 'tm');
-  for (let i = 0; i < NEW; i++) E('rect', { x: 880 + (i % 4) * 34, y: 8 + Math.floor(i / 4) * 34, width: 28, height: 28, rx: 4, class: 'f-body' }, svg);
-  const v = D.seeds.filter(r => r.seed === 0 && r.set === 'Internal validation')[0];
-  E('line', { x1: 0, x2: 1000, y1: 170, y2: 170, class: 's-line' }, svg);
-  T(svg, 0, 205, 'The judge: the validation set has ' + v.patients + ' patients, ' + v['exacerbation patients'] + ' of them with an exacerbation (' + v['exacerbation days'] + ' positive days, seed 0).', 't');
-  for (let i = 0; i < v.patients; i++) E('circle', { cx: 10 + i * 22, cy: 240, r: 8, class: i < v['exacerbation patients'] ? 'f-attack' : 'f-line' }, svg);
-})();
-(function () {
-  const lad = document.getElementById('ladder'), det = document.getElementById('rung-detail');
-  const glyph = r => {
-    if (r === 4) { let d = 'M0 20'; for (let i = 1; i <= 60; i++) d += ' L' + i * 3.3 + ' ' + (20 + 10 * Math.sin(i / 2.2) * Math.cos(i / 7)).toFixed(1); return '<svg viewBox="0 0 200 40"><path d="' + d + '" fill="none" stroke-width="2" class="s-body"/></svg>'; }
-    if (r === 3) { let s = ''; for (let i = 0; i < 24; i++) { const h = 8 + 22 * Math.abs(Math.sin(i / 4)); s += '<rect x="' + i * 8 + '" y="' + (36 - h) + '" width="6" height="' + h + '" class="f-body"/>'; } return '<svg viewBox="0 0 200 40">' + s + '</svg>'; }
-    const n = r === 0 ? LAD.wear : r === 1 ? LAD.body : LAD.baseline; let s = '';
-    for (let i = 0; i < n; i++) s += '<rect x="' + (i % 27) * 7.4 + '" y="' + Math.floor(i / 27) * 14 + '" width="6" height="12" rx="1" class="' + (r === 0 ? 'f-wear' : r === 2 && i >= LAD.body ? 'f-soft' : 'f-body') + '"/>';
-    return '<svg viewBox="0 0 200 40">' + s + '</svg>';
-  };
-  lad.innerHTML = RUNGS.map(g => '<button class="rung" aria-pressed="' + (g.r === 1) + '" data-r="' + g.r + '"><span class="r">experiment ' + (g.r + 1) + '</span><b>' + g.name + '</b>' + glyph(g.r) +
-    '<span class="count">' + fmt(g.r === 4 ? g.n : g.n * 7) + ' <small>' + (g.r === 4 ? 'numbers a row' : '= ' + g.n + ' a day × 7 days') + '</small></span></button>').join('');
-  const show = r => { const g = RUNGS[r]; lad.querySelectorAll('.rung').forEach(b => b.setAttribute('aria-pressed', +b.dataset.r === r));
-    det.innerHTML = '<div><span class="eyebrow">the model gets</span><p>' + g.adds + '</p></div><div><span class="eyebrow">what we learn</span><p>' + g.q + '</p></div><div><span class="eyebrow">models · ready?</span><p>' + g.models + '</p><p><span class="chip ' + g.code[0] + '">' + g.code[1] + '</span></p></div>'; };
-  lad.querySelectorAll('.rung').forEach(b => b.onclick = () => show(+b.dataset.r)); show(1);
-  const ext = D.seeds.filter(r => r.seed === 0 && r.set === 'External validation')[0];
-  const rows = [
-    ['Inputs', '10 paths, 20 input variants', '5 experiments, each adds one thing'],
-    ['Window', '7, 6, 5 … 1 days on every path', '7 days; the window test only for the final model'],
-    ['Onset question', 'next day: ' + T_['next-day onset positives'] + ' positives, ' + ext['next-day onset positives'] + ' in the external set', 'within 3 days: ' + T_['onset positives (1-3 days)'] + ' positives, ' + ext['onset positives (1-3 days)'] + ' in the external set'],
-    ['Models', 'always_no, xgboost, catboost, rnn, lstm', 'always_no, logreg (one new file), xgboost; time-series models in experiment 5 only'],
-    ['Numbers about the watch', 'in every path; path 1 also run without them', 'experiment 1 uses only them; experiments 2–5 never see them'],
-    ['Smoothers, change detection, AI foundation models', 'core paths 2–8', 'after the five experiments, on the best one, one at a time'],
-    ['Model setups per question', fmt(NOW.cells), String(NEW)]];
-  document.getElementById('swap').innerHTML = rows.map((r, i) => (i ? '<hr>' : '') + '<span class="k">' + r[0] + '</span><span class="old">' + r[1] + '</span><span class="arrow">→</span><span class="new">' + r[2] + '</span>').join('');
-})();
-
 /* ── 4 · Split scene ───────────────────────────────────────── */
 (function () {
   const svg = svgOf('sc-split'), SP = {}; R.split.table.forEach(r => SP[r.cohort.split(' (')[0]] = r);
@@ -905,12 +1465,12 @@ const NEW = RUNGS.length * 2 + 1;
   L('0-1', 330, 40, CA.patients + ' patients · ' + R.cohort.adults.patients + ' adults · ' + R.cohort.children.patients + ' children');
   L('2', 40, 60, 'Internal · ' + (trn.total + val.total)); L('2-', 700, 60, 'External · ' + ext.total + ' · ' + ext.exacerbation + ' with exacerbation');
   L('3', 40, 60, 'Training · ' + trn.total + ' · ' + trn.exacerbation + ' with exacerbation'); L('3', 400, 220, 'Validation · ' + val.total + ' · ' + val.exacerbation, 't');
-  L('2-', 700, 350, 'fixed, seed 42 · opened once, at the end', 'tm'); L('3', 40, 350, 'redrawn for seeds 0–4 · same sizes', 'tm');
+  L('2-', 700, 350, 'fixed, seed 42 · opened once, at the end', 'tm'); L('3', 40, 350, 'one of 5 folds · each patient validated once', 'tm');
   Scene('sc-split', [
     CA.patients + ' patients are in the sheet.',
     CA.valid_hr + ' have valid heart rate. <span class="c-attack">' + T_['exacerbation patients'] + ' of them have an exacerbation day we can score.</span>',
     ext.total + ' patients go to the <b>external set</b>. Nobody looks at it until one model is chosen.',
-    'The rest: <b>' + trn.total + '</b> train the models, <b>' + val.total + '</b> validate them. Each set keeps adults, children and exacerbators in proportion.'
+    'The rest are cut into <b>5 folds</b>. Each run trains on 4 (here <b>' + trn.total + '</b> patients) and validates on the 5th (<b>' + val.total + '</b>), so every internal patient is validated once. Each fold keeps adults, children and exacerbators in proportion.'
   ], k => {
     const grid = {}; order.forEach((idx, p) => grid[idx] = [330 + (p % 19) * 18, 70 + Math.floor(p / 19) * 18]);
     if (k >= 2) { pile(dots.filter(o => o.role === 'ext'), 700, 80, 15); if (k === 2) pile(dots.filter(o => o.role === 'train' || o.role === 'val'), 40, 80, 20);
@@ -930,20 +1490,19 @@ document.getElementById('access').innerHTML = [
 
 /* ── 5 · Evaluation ────────────────────────────────────────── */
 document.getElementById('metrics').innerHTML = '<tr><th>metric</th><th>asks</th><th>better</th></tr>' + [
-  ['AUROC', 'Are exacerbation days ranked above normal days?', 'higher'], ['Sensitivity', 'TP / (TP + FN): share of exacerbation days flagged', 'higher'],
-  ['Specificity', 'TN / (TN + FP): share of normal days left alone', 'higher'], ['PPV', 'TP / (TP + FP): share of flags that were right', 'higher'],
+  ['AUROC', 'Pick one exacerbation day and one normal day: how often does the model score the exacerbation day higher? A pair always holds one of each, so a random guess gets 0.50 whatever the base rate.', 'higher'], ['Sensitivity', 'TP / (TP + FN): share of exacerbation days flagged', 'higher'],
+  ['Specificity', 'TN / (TN + FP): share of normal days left alone', 'higher'], ['PPV', 'TP / (TP + FP): share of flags that were right. Flags fall on the whole pile of days, so a random guess gets the base rate (about 2.5 %).', 'higher'],
   ['Brier', 'mean (p − y)²: are the probabilities honest?', 'lower']].map(m => '<tr><td><b>' + m[0] + '</b></td><td>' + m[1] + '</td><td class="mono">' + (m[2] === 'higher' ? '↑' : '↓') + '</td></tr>').join('');
 (function () {
-  const svg = svgOf('fig-pos'), sets = [['Training', '--body'], ['Internal validation', '--series'], ['External validation', '--attack']];
-  const panel = (x0, key, title, max) => {
-    T(svg, x0, 18, title, 't', { style: 'font-weight:700' }); const sx = v => x0 + 150 + v / max * 300;
-    [0, max / 2, max].forEach(v => { E('line', { x1: sx(v), x2: sx(v), y1: 34, y2: 200, class: 's-line' }, svg); T(svg, sx(v), 220, fmt(v), 'tm', { 'text-anchor': 'middle' }); });
-    sets.forEach(([s, c], i) => { const y = 60 + i * 55; T(svg, x0, y + 5, s.replace(' validation', ' val.'), 'tm');
-      D.seeds.filter(r => r.set === s).forEach(r => { const e = E('circle', { cx: sx(r[key]), cy: y, r: 7, style: 'fill:var(' + c + ')', opacity: .8 }, svg); tip(e, 'seed ' + r.seed + ': ' + r[key]); }); });
-  };
-  panel(0, 'exacerbation days', 'Detection · exacerbation days', 300); panel(510, 'onset positives (1-3 days)', 'Onset · within 3 days', 120);
-  const e = D.seeds.filter(r => r.set === 'External validation')[0];
-  document.getElementById('pos-note').textContent = 'One dot per seed (0–4). The external set is fixed: ' + e['exacerbation days'] + ' exacerbation days (' + e['exacerbation days %'].toFixed(2) + ' %), in ' + e.episodes + ' episodes. Validation moves a lot between seeds, so results are read as the mean over 5 seeds.';
+  const sets = ['Training', 'Internal validation', 'External validation'], seeds = [...new Set(D.seeds.map(r => r.seed))].sort();
+  const cell = (n, d) => '<td class="num"><b>' + fmt(n) + '</b><br><span class="muted">' + (100 * n / d).toFixed(1) + ' %</span></td>';
+  const block = (title, key, den) => '<tr><th colspan="' + (seeds.length + 1) + '">' + title + '</th></tr>' + sets.map(s => {
+    const rs = seeds.map(k => D.seeds.find(r => r.set === s && r.seed === k));
+    return '<tr><td>' + s + '</td>' + rs.map(r => cell(r[key], r[den])).join('') + '</tr>'; }).join('');
+  document.getElementById('pos-t').innerHTML = '<tr><th>set</th>' + seeds.map(k => '<th class="num">fold ' + (k + 1) + '</th>').join('') + '</tr>' +
+    block('Detection · exacerbation days', 'exacerbation days', 'scoreable days (valid HR)') + block('Onset · a new episode within 3 days', 'onset positives (1-3 days)', 'onset-eligible days');
+  const e = D.seeds.find(r => r.set === 'External validation');
+  document.getElementById('pos-note').textContent = 'Each cell: positive days, and their share of that set’s days. That share is the base rate: the PPV a random guess scores. The external set is the same in every fold (' + e.episodes + ' episodes). Folds differ, so results are the mean over the 5.';
 })();
 (function () {
   const svg = svgOf('fig-lead'), x = d => 40 + (d + 6) * 36;
@@ -964,17 +1523,243 @@ document.getElementById('metrics').innerHTML = '<tr><th>metric</th><th>asks</th>
 /* ── 6 · Results ───────────────────────────────────────────── */
 (function () {
   const res = document.getElementById('res'), tasks = Object.keys(D.results);
-  if (!tasks.length) { res.innerHTML = '<div class="empty"><h3>No model has been trained yet</h3><p class="muted">The runs start after the plan above is approved. This section will show AUROC per experiment with its 95 % interval, for detection and onset, read on validation; then the one external result.</p>' +
-    '<svg viewBox="0 0 600 140" aria-hidden="true">' + RUNGS.map((g, i) => '<rect x="' + (20 + i * 115) + '" y="20" width="70" height="80" rx="4" fill="none" stroke-dasharray="4 4" stroke-width="1.5" class="s-faint"/><text x="' + (55 + i * 115) + '" y="68" text-anchor="middle" class="tb" style="fill:var(--faint)">?</text><text x="' + (55 + i * 115) + '" y="125" text-anchor="middle" class="tm">exp. ' + (g.r + 1) + '</text>').join('') + '</svg></div>'; return; }
-  document.getElementById('res-h').textContent = 'Validation results';
-  res.innerHTML = tasks.map(t => { const rows = D.results[t], cols = Object.keys(rows[0]).slice(0, 10);
-    return '<div class="panel"><h3>' + t + '</h3><div class="tbl"><table><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr>' +
-      rows.map(r => '<tr>' + cols.map(c => '<td>' + (typeof r[c] === 'number' ? (+r[c]).toFixed(3) : r[c]) + '</td>').join('') + '</tr>').join('') + '</table></div></div>'; }).join('');
+  if (!tasks.length) { res.innerHTML = '<div class="empty"><h3>Round 2 is training</h3><p class="muted">The results fill in here when the run finishes: pooled and within-patient AUROC for every path, model and window, on the 5 validation folds.</p>' +
+    '</div>'; return; }
+  const top = t => Math.max(...(D.results[t] || []).filter(r => r.group === 'all' && r.model !== 'always_no' && r.auc != null).map(r => r.auc));
+  document.getElementById('res-h').textContent = 'Detection reaches ' + top('detection').toFixed(2) + ' at best; onset stays near chance (' + top('onset').toFixed(2) + ')';
+  document.getElementById('stage').textContent = 'Trained · validation results in';
+  document.getElementById('res-live').hidden = false;
+  const NAMES = { 1: 'Raw day numbers', 2: 'Smoothed', 3: 'Raw + sudden changes', 4: 'Smoothed + sudden changes', 5: 'Residual + sudden changes', 6: 'Forecast surprise + sudden changes', 7: 'AI summary (embedding)', 8: 'Mantis reads the series', 9: 'Hour by hour + own normal', 10: 'Every 5-minute reading' };
+  const MLAB = { 1: 'watch numbers', 2: 'smoother', 6: 'forecaster', 7: 'encoder' };
+  const COL = { xgboost: 1, catboost: 2, rnn: 3, lstm: 4, minirocket: 5, minirocket_mask: 5, gru_series: 6, gru_series_mask: 6, mantis_clf: 7, tcn_series: 2, gassm_series: 3, gast_series: 7 };  // path 10 has no catboost/rnn/lstm, path 8 is the only mantis_clf
+  const col = m => 'var(--m' + (COL[m] || 1) + ')', isMask = m => /_mask$/.test(m);
+  const f2 = x => x == null ? '—' : x.toFixed(2), dl = d => d + (d === 1 ? ' day' : ' days');
+  const S = { task: tasks[0], group: 'all', metric: 'auc', path: 1, method: {}, hi: null, day: null };
+  const rows = () => D.results[S.task].filter(r => r.group === S.group)
+    .map(r => S.metric === 'auc' ? r : Object.assign({}, r, { auc: r.win, sd: r.wsd, lo: null, hi: null }));
+  const scored = l => l.filter(r => r.model !== 'always_no' && r.auc != null);
+  const best = l => scored(l).sort((a, b) => b.auc - a.auc)[0];
+  const methods = p => [...new Set(rows().filter(r => r.path === p).map(r => r.method))].sort((a, b) => a.startsWith('with ') ? -1 : b.startsWith('with ') ? 1 : a < b ? -1 : 1);
+  const methodOf = p => { const ms = methods(p); if (!ms.includes(S.method[p])) S.method[p] = p === 1 ? ms[0] : (best(rows().filter(r => r.path === p)) || {}).method; return S.method[p]; };
+  const view = () => rows().filter(r => r.path === S.path && r.method === methodOf(S.path));
+  const scaleOf = (vals, pad) => [Math.floor((Math.min(.5, ...vals) - pad) * 20) / 20, Math.min(1, Math.ceil((Math.max(...vals) + pad) * 20) / 20)];
+
+  function drawBest() {
+    const svg = svgOf('fig-best'); svg.innerHTML = '';
+    const B = Object.keys(NAMES).map(p => ({ p: +p, b: best(rows().filter(r => r.path === +p)) })).filter(x => x.b);
+    const [lo, hi] = scaleOf(B.flatMap(x => [x.b.auc - (x.b.sd || 0), x.b.auc + (x.b.sd || 0)]), .02);
+    const X = v => 300 + (v - lo) / (hi - lo) * 430;
+    svg.setAttribute('viewBox', '0 0 1000 ' + (56 + B.length * 37));
+    for (let v = lo; v <= hi + 1e-9; v += .05) { E('line', { x1: X(v), x2: X(v), y1: 26, y2: 30 + B.length * 37, class: 's-line' }, svg); T(svg, X(v), 18, v.toFixed(2), 'tm', { 'text-anchor': 'middle' }); }
+    E('line', { x1: X(.5), x2: X(.5), y1: 26, y2: 30 + B.length * 37, class: 's-attack', 'stroke-dasharray': '4 4', 'stroke-width': 1.5 }, svg);
+    B.forEach((x, i) => {
+      const y = 48 + i * 37, b = x.b, g = E('g', { class: 'best-row' + (x.p === S.path ? ' cur' : ''), tabindex: 0, role: 'button' }, svg);
+      E('rect', { x: 0, y: y - 18, width: 1000, height: 34, rx: 6, class: 'hit' }, g);
+      T(g, 8, y + 5, x.p + ' · ' + NAMES[x.p], x.p === S.path ? 't' : 'tm', { style: x.p === S.path ? 'font-weight:700' : '' });
+      E('line', { x1: X(b.auc - (b.sd || 0)), x2: X(b.auc + (b.sd || 0)), y1: y, y2: y, class: x.p === S.path ? 's-body' : 's-faint', 'stroke-width': 2 }, g);
+      E('circle', { cx: X(b.auc), cy: y, r: 6, class: (x.p === S.path ? 'f-body' : 'f-ink') + ' s-surface', 'stroke-width': 2, style: 'stroke:var(--surface)' }, g);
+      T(g, X(hi) + 14, y + 5, f2(b.auc) + '  ' + b.model + ' · ' + dl(b.days) + (b.method && x.p !== 1 ? ' · ' + b.method : ''), 'tm');
+      tip(g, 'Path ' + x.p + ': best AUROC ' + f2(b.auc) + ' ± ' + f2(b.sd) + ' (' + b.model + ', ' + dl(b.days) + (b.method ? ', ' + b.method : '') + ')');
+      const go = () => { S.path = x.p; S.method[x.p] = b.method; S.hi = null; S.day = null; draw(); document.getElementById('fig-res').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      g.onclick = go; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+    });
+    T(svg, X(.5) + 6, 30 + B.length * 37 + 12, 'random guess = 0.50', 'tm', { style: 'fill:var(--attack)' });
+  }
+
+  function drawMain() {
+    const p = S.path, m = methodOf(p), V = view(), svg = svgOf('fig-res'); svg.innerHTML = '';
+    document.getElementById('r-title').textContent = 'Path ' + p + ' · ' + NAMES[p] + (m && p !== 1 ? ' · ' + m : '') + ': score at each input window';
+    document.getElementById('r-path').innerHTML = Object.keys(NAMES).map(k => '<button aria-pressed="' + (+k === p) + '" data-v="' + k + '" title="' + NAMES[k] + '">' + k + '</button>').join('');
+    document.querySelectorAll('#r-path button').forEach(b => b.onclick = () => { S.path = +b.dataset.v; S.hi = null; S.day = null; draw(); });
+    const ms = methods(p), mr = document.getElementById('r-mrow'); mr.hidden = ms.length < 2;
+    document.getElementById('r-mlab').textContent = MLAB[p] || 'method';
+    const bm = {}; ms.forEach(x => bm[x] = (best(rows().filter(r => r.path === p && r.method === x)) || {}).auc);
+    document.getElementById('r-method').innerHTML = ms.map(x => '<button aria-pressed="' + (x === m) + '" data-v="' + x + '">' + x + ' <span class="muted">' + f2(bm[x]) + '</span></button>').join('');
+    document.querySelectorAll('#r-method button').forEach(b => b.onclick = () => { S.method[p] = b.dataset.v; S.hi = null; S.day = null; draw(); });
+
+    const models = [...new Set(scored(V).map(r => r.model))].sort((a, b) => (COL[a] || 9) - (COL[b] || 9) || (a < b ? -1 : 1));
+    if (S.hi && !models.includes(S.hi)) S.hi = null;
+    document.getElementById('r-lg').innerHTML = models.map(x => '<button aria-pressed="' + (x === S.hi) + '" data-v="' + x + '"><i class="' + (isMask(x) ? 'mask' : '') + '" style="border-color:' + col(x) + '"></i>' + x + '</button>').join('');
+    document.querySelectorAll('#r-lg button').forEach(b => b.onclick = () => { S.hi = S.hi === b.dataset.v ? null : b.dataset.v; drawMain(); });
+
+    const days = [...new Set(V.map(r => r.days))].sort((a, b) => a - b), one = days.length === 1;
+    const at = (x, d) => V.filter(r => r.model === x && r.days === d)[0];
+    if (one) {
+      // one window only: a row per model, as in the overview
+      const rs = scored(V).sort((a, b) => b.auc - a.auc), [lo, hi] = scaleOf(rs.flatMap(r => [r.auc - (r.sd || 0), r.auc + (r.sd || 0)]), .02);
+      const X = v => 240 + (v - lo) / (hi - lo) * 560, H = 30 + rs.length * 44;
+      svg.setAttribute('viewBox', '0 0 1000 ' + (H + 30));
+      for (let v = lo; v <= hi + 1e-9; v += .05) { E('line', { x1: X(v), x2: X(v), y1: 26, y2: H, class: 's-line' }, svg); T(svg, X(v), 18, v.toFixed(2), 'tm', { 'text-anchor': 'middle' }); }
+      E('line', { x1: X(.5), x2: X(.5), y1: 26, y2: H, class: 's-attack', 'stroke-dasharray': '5 5', 'stroke-width': 1.5 }, svg);
+      T(svg, X(.5) + 6, H + 20, 'random guess = 0.50', 'tm', { style: 'fill:var(--attack)' });
+      rs.forEach((r, i) => {
+        const y = 50 + i * 44, g = E('g', { opacity: S.hi && S.hi !== r.model ? .25 : 1 }, svg);
+        T(g, 0, y + 5, r.model, 't', { style: 'font-family:var(--mono)' });
+        E('line', { x1: X(r.auc - (r.sd || 0)), x2: X(r.auc + (r.sd || 0)), y1: y, y2: y, 'stroke-width': 2.5, style: 'stroke:' + col(r.model) }, g);
+        tip(E('circle', { cx: X(r.auc), cy: y, r: 6, 'stroke-width': 2, style: isMask(r.model) ? 'fill:var(--surface);stroke:' + col(r.model) : 'fill:' + col(r.model) + ';stroke:var(--surface)' }, g), r.model + ': AUROC ' + f2(r.auc) + ' ± ' + f2(r.sd));
+        T(g, X(hi) + 16, y + 5, f2(r.auc), 'tm');
+      });
+      S.day = days[0];
+    } else {
+    svg.setAttribute('viewBox', '0 0 1000 440');
+    const [lo, hi] = scaleOf(scored(V).flatMap(r => S.hi === r.model ? [r.auc - (r.sd || 0), r.auc + (r.sd || 0)] : [r.auc]), .02);
+    const L = 70, R = 770, TOP = 20, BOT = 380, X = d => L + (d - 1) / 6 * (R - L), Y = v => BOT - (v - lo) / (hi - lo) * (BOT - TOP);
+    for (let v = lo; v <= hi + 1e-9; v += .05) { E('line', { x1: L - 10, x2: R + 10, y1: Y(v), y2: Y(v), class: 's-line' }, svg); T(svg, L - 16, Y(v) + 5, v.toFixed(2), 'tm', { 'text-anchor': 'end' }); }
+    for (let d = 1; d <= 7; d++) T(svg, X(d), BOT + 26, dl(d), days.includes(d) ? 't' : 'tm', { 'text-anchor': 'middle', style: 'font-size:14px' });
+    T(svg, (L + R) / 2, BOT + 52, 'days of input: day D and the days before it', 'tm', { 'text-anchor': 'middle' });
+    T(svg, 14, (TOP + BOT) / 2, 'AUROC', 'tm', { transform: 'rotate(-90 14 ' + (TOP + BOT) / 2 + ')', 'text-anchor': 'middle' });
+    E('line', { x1: L - 10, x2: R + 10, y1: Y(.5), y2: Y(.5), class: 's-attack', 'stroke-dasharray': '5 5', 'stroke-width': 1.5 }, svg);
+
+    if (S.day == null || !days.includes(S.day)) { const b = best(V); S.day = b ? b.days : days[days.length - 1]; }
+    E('line', { x1: X(S.day), x2: X(S.day), y1: TOP - 6, y2: BOT + 6, class: 's-faint', 'stroke-width': 1.5 }, svg);
+
+    const ends = [];
+    models.forEach((x, i) => {
+      const pts = days.map(d => at(x, d)).filter(r => r && r.auc != null), dim = S.hi && S.hi !== x;
+      const g = E('g', { opacity: dim ? .2 : 1 }, svg);
+      if (S.hi === x) E('path', { d: 'M' + pts.map(r => X(r.days) + ' ' + Y(r.auc + (r.sd || 0))).join(' L') + ' L' + pts.slice().reverse().map(r => X(r.days) + ' ' + Y(r.auc - (r.sd || 0))).join(' L') + 'Z', style: 'fill:' + col(x), opacity: .15 }, g);
+      if (pts.length > 1) E('path', { d: 'M' + pts.map(r => X(r.days) + ' ' + Y(r.auc)).join(' L'), fill: 'none', 'stroke-width': S.hi === x ? 3 : 2, 'stroke-linejoin': 'round', 'stroke-dasharray': isMask(x) ? '6 4' : '', style: 'stroke:' + col(x) }, g);
+      pts.forEach(r => {
+        tip(E('circle', { cx: X(r.days), cy: Y(r.auc), r: 5, 'stroke-width': 2, style: isMask(x) ? 'fill:var(--surface);stroke:' + col(x) : 'fill:' + col(x) + ';stroke:var(--surface)' }, g),
+          x + ' · ' + dl(r.days) + ': AUROC ' + f2(r.auc) + ' ± ' + f2(r.sd));
+      });
+      const last = pts[pts.length - 1]; if (last) ends.push({ x: x, y: Y(last.auc), dim: dim });
+    });
+    ends.sort((a, b) => a.y - b.y).forEach((e, i, a) => { if (i && e.y - a[i - 1].y < 17) e.y = a[i - 1].y + 17; });
+    ends.forEach(e => { const t = T(svg, R + 24, e.y + 5, e.x, 'tm', { style: 'font-family:var(--mono);fill:var(--ink)', opacity: e.dim ? .3 : 1 }); });
+    T(svg, R + 24, Y(.5) + 5, 'random guess', 'tm', { style: 'fill:var(--attack)', opacity: ends.some(e => Math.abs(e.y - Y(.5)) < 14) ? 0 : 1 });
+    days.forEach(d => { const h = E('rect', { x: X(d) - (R - L) / 12, y: TOP - 10, width: (R - L) / 6, height: BOT - TOP + 50, fill: 'transparent', style: 'cursor:pointer' }, svg);
+      h.onmouseenter = h.onclick = () => { if (S.day !== d) { S.day = d; drawMain(); } }; });
+    }
+
+    const rs = scored(V).filter(r => r.days === S.day).sort((a, b) => b.auc - a.auc), an = V.filter(r => r.days === S.day)[0] || {};
+    document.getElementById('r-note').textContent = (one ? 'This path is run on a 7-day window only. ' : 'Point at a window, or tap it, to read every model there. ') +
+      'Click a model to highlight it' + (one ? '.' : ' and see its ± one standard deviation band.') + ' Each fold scores about ' + Math.round(an.pts || 0) + ' validation patients with ' + Math.round(an.pos || 0) + ' positive days on average.';
+    const br = an.n ? an.pos / an.n : null, pc = x => x == null ? '—' : (100 * x).toFixed(1) + ' %', lift = x => x == null || !br ? '—' : (x / br).toFixed(1) + '×';
+    document.getElementById('r-ro').innerHTML = '<tr><th>' + dl(S.day) + ' of input</th><th class="num">AUROC</th><th class="num">± folds</th><th class="num">95 % interval</th><th class="num">sensitivity</th><th class="num">specificity</th><th class="num">PPV</th><th class="num">PPV ÷ base rate</th></tr>' +
+      rs.map(r => '<tr><td class="mono"><i class="kind" style="background:' + col(r.model) + '"></i>' + r.model + '</td><td class="num"><b>' + f2(r.auc) + '</b></td><td class="num">' + f2(r.sd) + '</td><td class="num">' + f2(r.lo) + '–' + f2(r.hi) + '</td><td class="num">' + f2(r.sens) + '</td><td class="num">' + f2(r.spec) + '</td><td class="num">' + pc(r.ppv) + '</td><td class="num">' + lift(r.ppv) + '</td></tr>').join('') +
+      '<tr class="guess"><td>random guess</td><td class="num">0.50</td><td colspan="2"></td><td class="num">r</td><td class="num">1 − r</td><td class="num"><b>' + pc(br) + '</b></td><td class="num">1.0×</td></tr>';
+    document.getElementById('r-note').textContent += ' Red row: a random guess flagging any share r of days; its PPV is the base rate, ' + pc(br) + '.';
+    drawPR();
+  }
+
+  // precision against recall: the selected path, method and window, every model (scripts/pr_curves.py)
+  function drawPR() {
+    const f2 = x => x == null ? '—' : x.toFixed(3);   // precision here is 0.01–0.1: two decimals hide it
+    const fig = document.getElementById('fig-pr'), RC = (D.pr || {}).recall, all = (D.pr || {})[S.task];
+    fig.hidden = !all; if (!all) return;
+    const p = S.path, m = methodOf(p), svg = svgOf('fig-pr'); svg.innerHTML = '';
+    const C = all.filter(c => c.path === p && c.method === m && c.days === S.day)
+      .sort((a, b) => (COL[a.model] || 9) - (COL[b.model] || 9) || (a.model < b.model ? -1 : 1));
+    const op = x => D.results[S.task].filter(r => r.group === 'all' && r.path === p && r.method === m && r.days === S.day && r.model === x)[0] || {};
+    document.getElementById('pr-title').textContent = 'Precision against recall · path ' + p + (m && p !== 1 ? ' · ' + m : '') + ' · ' + dl(S.day) + ' of input';
+    if (!C.length) { document.getElementById('pr-ro').innerHTML = ''; document.getElementById('pr-read').textContent = 'No curves for this selection.'; return; }
+    const prev = C[0].prev, i05 = RC.findIndex(r => r >= .05), i25 = RC.indexOf(.25), i50 = RC.indexOf(.5);
+    const top = Math.max(prev * 2, ...C.flatMap(c => c.p.slice(i05)));
+    const step = [.01, .02, .05, .1, .2].find(s => top / s <= 6) || .2, ymax = Math.min(1, Math.ceil(top * 1.1 / step) * step);
+    const L = 80, R = 760, TOP = 20, BOT = 400, X = r => L + r * (R - L), Y = v => BOT - Math.min(v, ymax) / ymax * (BOT - TOP);
+    for (let v = 0; v <= ymax + 1e-9; v += step) { E('line', { x1: L - 8, x2: R + 8, y1: Y(v), y2: Y(v), class: 's-line' }, svg); T(svg, L - 14, Y(v) + 5, v.toFixed(step < .1 ? 2 : 1), 'tm', { 'text-anchor': 'end' }); }
+    for (let r = 0; r <= 1.0001; r += .25) T(svg, X(r), BOT + 24, r.toFixed(2), 'tm', { 'text-anchor': 'middle' });
+    T(svg, (L + R) / 2, BOT + 50, 'recall: share of ' + (S.task === 'onset' ? 'onset' : 'exacerbation') + ' days caught', 'tm', { 'text-anchor': 'middle' });
+    T(svg, 16, (TOP + BOT) / 2, 'precision: share of flagged days that are right', 'tm', { transform: 'rotate(-90 16 ' + (TOP + BOT) / 2 + ')', 'text-anchor': 'middle' });
+    E('line', { x1: L, x2: R, y1: Y(prev), y2: Y(prev), class: 's-attack', 'stroke-dasharray': '5 5', 'stroke-width': 1.5 }, svg);
+    T(svg, R + 14, Y(prev) - 4, 'random guess', 'tm', { style: 'fill:var(--attack)' }); T(svg, R + 14, Y(prev) + 14, '= base rate ' + (prev * 100).toFixed(1) + ' %', 'tm', { style: 'fill:var(--attack)' });
+    const g0 = E('g', {}, svg), hov = E('g', {}, svg);
+    C.forEach(c => {
+      const dim = S.hi && S.hi !== c.model, g = E('g', { opacity: dim ? .15 : 1 }, g0), path = i => X(RC[i]) + ' ' + Y(c.p[i]);
+      if (S.hi === c.model) E('path', { d: 'M' + RC.map((r, i) => X(r) + ' ' + Y(c.p[i] + c.psd[i])).join(' L') + ' L' + RC.map((r, i) => i).reverse().map(i => X(RC[i]) + ' ' + Y(Math.max(0, c.p[i] - c.psd[i]))).join(' L') + 'Z', style: 'fill:' + col(c.model), opacity: .15 }, g);
+      E('path', { d: 'M' + RC.map((r, i) => path(i)).join(' L'), fill: 'none', 'stroke-width': S.hi === c.model ? 3 : 2, 'stroke-linejoin': 'round', 'stroke-dasharray': isMask(c.model) ? '6 4' : '', style: 'stroke:' + col(c.model) }, g);
+      const o = op(c.model);                    // where the 0.5 cut-off lands
+      if (o.sens != null && o.ppv != null && o.sens > 0) tip(E('circle', { cx: X(o.sens), cy: Y(o.ppv), r: 6, 'stroke-width': 2.5, style: 'fill:var(--surface);stroke:' + col(c.model) }, g), c.model + ' at the 0.5 cut-off: recall ' + f2(o.sens) + ', precision ' + f2(o.ppv));
+    });
+    const read = i => {
+      hov.innerHTML = ''; E('line', { x1: X(RC[i]), x2: X(RC[i]), y1: TOP, y2: BOT, class: 's-faint', 'stroke-width': 1.5 }, hov);
+      C.forEach(c => { if (!S.hi || S.hi === c.model) E('circle', { cx: X(RC[i]), cy: Y(c.p[i]), r: 4.5, 'stroke-width': 2, style: 'fill:' + col(c.model) + ';stroke:var(--surface)' }, hov); });
+      document.getElementById('pr-read').innerHTML = 'At recall <b>' + RC[i].toFixed(3) + '</b>: ' + C.slice().sort((a, b) => b.p[i] - a.p[i]).map(c => '<span class="mono">' + c.model + '</span> ' + f2(c.p[i]) + ' <span class="muted">(cut-off ≈ ' + f2(c.t[i]) + ')</span>').join(' · ');
+    };
+    const hit = E('rect', { x: L, y: TOP, width: R - L, height: BOT - TOP, fill: 'transparent', style: 'cursor:crosshair' }, svg);
+    hit.onmousemove = e => { const b = svg.getBoundingClientRect(), r = ((e.clientX - b.left) / b.width * 1000 - L) / (R - L); read(Math.max(0, Math.min(RC.length - 1, Math.round(r * (RC.length - 1))))); };
+    read(i50);
+    document.getElementById('pr-note').textContent = 'Mean of the 5 folds. Red dashed line: the base rate, what a random guess scores at every recall. Rings: where the 0.5 cut-off lands. Point at the chart to read every model.' +
+      (S.group !== 'all' ? ' Curves are for all patients, not only the group picked above.' : '');
+    document.getElementById('pr-ro').innerHTML = '<tr><th>model</th><th class="num">average precision</th><th class="num">± folds</th><th class="num">÷ base rate</th><th class="num">precision at recall 0.25</th><th class="num">at 0.50</th></tr>' +
+      C.slice().sort((a, b) => b.ap - a.ap).map(c => '<tr><td class="mono"><i class="kind" style="background:' + col(c.model) + '"></i>' + c.model + '</td><td class="num"><b>' + f2(c.ap) + '</b></td><td class="num">' + f2(c.apsd) + '</td><td class="num">' + (c.ap / c.prev).toFixed(1) + '</td><td class="num">' + f2(c.p[i25]) + '</td><td class="num">' + f2(c.p[i50]) + '</td></tr>').join('') +
+      '<tr class="guess"><td>random guess</td><td class="num"><b>' + prev.toFixed(3) + '</b></td><td></td><td class="num">1.0×</td><td class="num">' + prev.toFixed(3) + '</td><td class="num">' + prev.toFixed(3) + '</td></tr>';
+  }
+  function draw() { drawBest(); drawMain(); }
+  const seg = (id, key) => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); S[key] = b.dataset.v; S.day = null; draw(); });
+  seg('r-task', 'task'); seg('r-group', 'group'); seg('r-metric', 'metric');
+  document.querySelector('#r-task button[data-v="onset"]').hidden = !D.results.onset;
+  draw();
 })();
 
 /* ── 7 · Appendix ──────────────────────────────────────────── */
+(() => {
+  const F = D.files || [], t = document.getElementById('fi-t'); if (!t) return;
+  if (!F.length) { t.innerHTML = '<tr><td class="muted">Not exported yet: run scripts/export_model_inputs.py</td></tr>'; return; }
+  const st = { model: '', task: '', days: '' }, local = location.protocol === 'file:';
+  const size = b => b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : (b / 1e3).toFixed(0) + ' kB';
+  const models = [...new Set(F.flatMap(f => f.models))].sort();
+  const sel = document.getElementById('fi-model');
+  sel.innerHTML = '<option value="">All ' + models.length + ' models</option>' + models.map(m => '<option>' + m + '</option>').join('');
+  sel.onchange = () => { st.model = sel.value; draw(); };
+  ['task', 'days'].forEach(k => document.querySelectorAll('#fi-' + k + ' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#fi-' + k + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); st[k] = b.dataset.v; draw(); }));
+  const show = document.getElementById('fi-path');
+  const full = a => local ? decodeURIComponent(new URL(a.href).pathname) : a.getAttribute('href');
+  // the column names of train.csv / test.csv, each with one example value: the median over the training days
+  const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const colsHTML = f => { const names = (D.colsets[f.cols] || '').split(','), vals = (D.colvals || {})[f.cols] || [];
+    return '<div style="display:grid;gap:6px;padding:6px 0 10px"><b style="font-size:.85rem">train.csv' + (f.same ? ' and test.csv: the same ' : ': ') + fmt(names.length) +
+      ' columns · value = median over the training days</b><div style="max-height:420px;overflow:auto"><table style="font-size:.78rem"><tr><th>#</th><th>column</th><th class="num">value</th></tr>' +
+      names.map((n, i) => { const v = vals[i]; return '<tr><td class="mono muted">' + (i + 1) + '</td><td class="mono">' + esc(n) + '</td><td class="num mono">' +
+        (v == null ? '<span class="muted">blank</span>' : typeof v === 'number' ? v : '<span class="muted">' + esc(v) + '</span>') + '</td></tr>'; }).join('') + '</table></div></div>'; };
+  t.addEventListener('click', e => {          // one listener: a file shows its path, a columns button expands
+    const a = e.target.closest('a.file');
+    if (a) { e.preventDefault(); t.querySelectorAll('a.file.sel').forEach(x => x.classList.remove('sel')); a.classList.add('sel'); show.textContent = full(a); return; }
+    const b = e.target.closest('.colbtn'); if (!b) return; const f = F[+b.dataset.i];
+    const tr = b.closest('tr'), nx = tr.nextElementSibling, open = b.getAttribute('aria-expanded') === 'true';
+    if (open) { if (nx && nx.classList.contains('colrow')) nx.remove(); b.setAttribute('aria-expanded', 'false'); b.textContent = 'columns ▾'; return; }
+    const r = document.createElement('tr'); r.className = 'colrow'; r.innerHTML = '<td colspan="6" style="white-space:normal">' + colsHTML(f) + '</td>';
+    tr.after(r); b.setAttribute('aria-expanded', 'true'); b.textContent = 'columns ▴'; });
+  t.addEventListener('dblclick', e => { const a = e.target.closest('a.file'); if (!a) return; e.preventDefault();
+    if (local) window.open(a.href, '_blank'); else show.textContent = full(a) + '  ·  open the local copy of this page (repo root) to open files'; });
+  document.getElementById('fi-copy').onclick = () => { const v = show.textContent.split('  ·  ')[0];
+    (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).catch(() => {
+      const r = document.createRange(); r.selectNodeContents(show); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); });
+    const b = document.getElementById('fi-copy'); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); };
+  function draw() {
+    const rows = F.filter(f => (!st.model || f.models.includes(st.model)) && (!st.task || f.task === st.task) && (!st.days || f.days === +st.days));
+    let last = '';
+    t.innerHTML = '<tr><th>path</th><th>task</th><th>window</th><th class="num">features</th><th>models</th><th>files</th></tr>' + rows.map(f => {
+      const head = f.path !== last; last = f.path;
+      return '<tr' + (head ? ' style="border-top:2px solid var(--line)"' : '') + '><td class="mono">' + (head ? f.path : '') + '</td><td>' + f.task + '</td><td>' +
+        f.days + (f.days === 1 ? ' day' : ' days') + (f.slots ? ' × ' + f.slots + ' slots' : '') + '</td><td class="num mono">' + fmt(f.n) + '</td><td class="mono" style="white-space:normal;font-size:.8rem">' +
+        f.models.join(', ') + '</td><td class="fl">' + Object.entries(f.files).map(([n, b]) =>
+          '<a class="chip file" href="' + encodeURI(f.dir + '/' + n) + '" title="' + size(b) + '">' + n + '</a>').join(' ') +
+        ' <button class="chip colbtn" data-i="' + F.indexOf(f) + '" aria-expanded="false" style="cursor:pointer;border:1px solid var(--line)">columns ▾</button></td></tr>';
+    }).join('');
+    document.getElementById('fi-note').textContent = rows.length + ' tables · ' + new Set(rows.map(f => f.path)).size + ' paths · seed 0, validation patients. ' +
+      'Folder: data/aiims/model_inputs/ (by_path/…, and by_model/<model>/… links to the same tables). Patient ids inside: never share these files.';
+  }
+  draw();
+})();
+(() => {
+  const t = document.getElementById('mi-t'); if (!t || !(D.inputs || []).length) return;
+  const order = ['always_no', 'xgboost', 'catboost', 'rnn', 'lstm'];
+  const rows = [...D.inputs].sort((a, b) => (a.path === 'TDA study') - (b.path === 'TDA study') || (+a.path) - (+b.path));
+  t.innerHTML = '<tr><th>models</th><th>path</th><th>window</th><th class="num">features</th><th>columns</th></tr>' + rows.map(r => {
+    const win = r.days + (r.days === 1 ? ' day' : ' days') + (r.slots ? ' × ' + r.slots + ' slots (' + Math.round(1440 / r.slots) + ' min)' : '');
+    const pats = Object.entries(r.pats).map(([p, n]) => '<span class="chip" title="' + n + ' columns">' + p.replace(/</g, '&lt;') + (n > 1 ? ' ×' + fmt(n) : '') + '</span>').join(' ');
+    return '<tr><td class="mono">' + r.models.sort((a, b) => ((order.indexOf(a) + 99) % 99) - ((order.indexOf(b) + 99) % 99)).join('<br>') + '</td><td>' + r.path +
+      (r.channels ? '<br><span class="muted">' + r.channels.join(', ') + '</span>' : '') + '</td><td>' + win + '</td><td class="num mono">' + fmt(r.n) + '</td><td>' +
+      '<details><summary class="mono" style="font-size:.8rem">' + r.folder + '</summary><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">' + pats + '</div></details></td></tr>';
+  }).join('');
+})();
 document.getElementById('dict').innerHTML = '<tr><th>column</th><th>channel</th><th>describes</th><th>meaning</th></tr>' + COLS.map(c =>
   '<tr><td class="mono">' + c.c + '</td><td>' + c.name + '</td><td><i class="kind" style="background:var(' + (c.wear ? '--wear' : '--body') + ')"></i>' + (c.wear ? 'the watch' : 'the person') + '</td><td>' + c.mean + '</td></tr>').join('') +
+  '<tr><td class="mono">…_rel</td><td>each</td><td><i class="kind" style="background:var(--body-soft)"></i>the person</td><td>each of the ' + REL.length + ' person numbers above again, as day D minus the patient’s own median over the 28 days before it (earlier days only; blank with fewer than 3). The watch numbers get none.</td></tr>' +
   '<tr><td colspan="4" class="muted">With a 7-day window every column appears 7 times: <span class="mono">_d0</span> is day D, <span class="mono">_d1</span> the day before, … <span class="mono">_d6</span>. A day with no reading stays blank.</td></tr>';
 document.getElementById('ptable').innerHTML = '<tr><th>path</th><th>input</th><th class="num">1 day</th><th class="num">7 days</th></tr>' +
   [...new Set(D.paths.map(p => p.path + '|' + p.variant))].map(k => { const [p, v] = k.split('|'), f = d => { const x = D.paths.filter(q => q.path === +p && q.variant === v && q.days === d)[0]; return x ? fmt(x.n) : '—'; };
@@ -987,16 +1772,125 @@ document.getElementById('models').innerHTML = '<tr><th>model</th><th>what it is<
   ['*_mask', 'the same models on the “reading present” flags only: what watch use alone gives', 'path 10'],
   ['catboost · rnn · lstm', 'current plan only; rnn and lstm read the 7 days as 7 steps', 'current paths'],
   ['mantis_clf', 'MantisV2, 8.1 M parameters, trained end to end on the series', 'current path 8'],
-  ['chronos · timesfm · timestral', 'frozen forecasters → surprise', 'current path 6'], ['moment · mantis', 'frozen encoders → embedding (768 / 512 numbers)', 'current path 7']]
+  ['chronos · timesfm · timestral', 'frozen forecasters → surprise', 'current path 6'], ['moment · mantis', 'frozen encoders → embedding (768 / 512 numbers, cut to 16 on training patients)', 'path 7'], ['tda', 'persistent homology of the delay embedding: 44 numbers (loops and clusters), cut to 16', 'path 7'],
+  ['tcn_series', 'temporal CNN: 9 causal dilated levels, receptive field 2,045 slots (Bai et al., 2018)', 'path 10'], ['gassm_series', 'gap-aware state space model: memory fades by real elapsed time, 5 min to 3 days', 'path 10'],
+  ['gast_series', 'hour tokens; gap-aware state space blocks + attention biased by time apart', 'path 10']]
   .map(m => '<tr><td class="mono">' + m[0] + '</td><td>' + m[1] + '</td><td>' + m[2] + '</td></tr>').join('');
-document.getElementById('smoothers').innerHTML = '<tr><th>smoother</th><th>causal end to end</th></tr>' + ['anrewma', 'ctimm', 'gammadglm', 'gpssm', 'hrkf', 'kim', 'krlst', 'logmhw', 'ossa', 'rspf']
-  .map(s => '<tr><td class="mono">' + s + '</td><td>' + (s === 'anrewma' ? 'yes' : 'no: parameters from the whole record (lookahead measured by the holdout)') + '</td></tr>').join('');
 document.getElementById('settings').innerHTML = [
   ['flag threshold', 'probability ≥ 0.5'], ['model', 'one combined model, adults and children'],
-  ['split', 'whole patients · strata adult/child × exacerbation · external fixed (seed 42) · train/validation redrawn for seeds 0–4'],
+  ['split', 'whole patients · strata adult/child × exacerbation · external fixed (seed 42) · the rest in 5 cross-validation folds, run s validating fold s'], ['onset', 'a new episode within 3 days'],
   ['bootstrap', 'test patients · 200 draws per run, 1,000 in the final external run'], ['gap rule', 'a break of 180 min or more starts a new segment'],
   ['limits', 'HR 48–210 bpm · temperature 95–104 °F · step records < 100 = ghost'], ['validity', 'a minute counts only with valid HR in that minute · a day is scored with 1 or more such minutes'],
   ['labels', 'AIIMS sheet to ' + R.labels_through + ' · every day from the first to the last date of an episode'], ['source', 'the watch export only'],
   ['own baseline', 'median of the previous 28 days · earlier days only · blank with fewer than 3'], ['series', '288 five-minute slots a day × 7 days']]
   .map(s => '<tr><td><b>' + s[0] + '</b></td><td>' + s[1] + '</td></tr>').join('');
+
+/* prodrome study (scripts/prodrome.py): one small chart per marker, attack curve against the no-attack band */
+(function () {
+  const P = D.prodrome; if (!P) { document.getElementById('prodrome').hidden = true; return; }
+  const NAME = { sleep_hr: 'Sleeping HR', sleep_hrv: 'Sleeping HRV', rest_hr: 'Resting HR (awake, still)', rest_hrv: 'Resting HRV (awake, still)',
+    walk_recovery: 'HR 10–20 min after a walk', walk_cost: 'HR while walking', coupling: 'HR–HRV coupling', sleep_min: 'Sleep minutes',
+    frag: 'Almost-awake share of sleep', deep_min: 'Deep share of sleep',
+    night_hr: 'Night HR (asleep, still; 10th pct)', night_hrv: 'Night HRV (asleep, still)', active_min: 'Walking minutes', composite: 'Combined: night HR↑ HRV↓ walking↓ sleep↓ broken↑', worn_h: 'Hours worn (a check, not physiology)', carry_over: 'Short night → next-day resting HR' };
+  const st = { w: 'early', ref: 'main', who: 'int', base: 'frozen' }, f2 = v => v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : '') + v.toFixed(2);
+  const pf = v => v == null || !isFinite(v) ? '–' : v < .001 ? '<0.001' : v.toFixed(3);
+  [['pd-w', 'w'], ['pd-ref', 'ref'], ['pd-who', 'who'], ['pd-base', 'base']].forEach(([id, k]) => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); st[k] = b.dataset.v; draw(); }));
+  function verdict(r) { return r.pass === true || r.pass === 'True' ? '<span class="chip ok">passes</span>' : r.p == null || !isFinite(r.p) ? '<span class="chip">too few</span>' : '<span class="chip">no</span>'; }
+  function draw() {
+    const B = P[[st.w, st.ref, st.who, st.base].join('|')], O = B.offsets, L = B.lead, all = B.rows.filter(r => r.group === 'all'), by = {};
+    all.forEach(r => by[r.marker] = r);
+    const g = document.getElementById('pd-grid'); g.innerHTML = '';
+    const X = o => 34 + (o - O[0]) / (O[O.length - 1] - O[0]) * 276, Y = z => 128 - (Math.max(-3, Math.min(3, z)) + 3) / 6 * 110;
+    Object.keys(NAME).filter(m => B.curves[m]).forEach(m => {
+      const c = B.curves[m], r = by[m] || {}, card = document.createElement('div'); card.className = 'panel';
+      card.innerHTML = '<h4>' + NAME[m] + '</h4>'; g.appendChild(card);
+      const svg = E('svg', { viewBox: '0 0 320 150', role: 'img', 'aria-label': NAME[m] + ': attack average against the no-attack band' }, card);
+      E('rect', { x: X(-3.5), y: 14, width: X(3.5) - X(-3.5), height: 118, fill: 'var(--tint)' }, svg);
+      T(svg, X(0), 11, 'true start may be here', 't', { 'text-anchor': 'middle' });
+      E('rect', { x: X(L[0] - .5), y: 130, width: X(L[1] + .5) - X(L[0] - .5), height: 3, rx: 1.5, fill: 'var(--ink)' }, svg);
+      [-2, 0, 2].forEach(z => { E('line', { x1: 34, x2: 310, y1: Y(z), y2: Y(z), stroke: 'var(--line)', 'stroke-width': z ? 1 : 1.5 }, svg); T(svg, 28, Y(z) + 3, (z > 0 ? '+' : '') + z, 't', { 'text-anchor': 'end' }); });
+      [-14, -7, -3, 0, 3].forEach(o => T(svg, X(o), 146, o > 0 ? '+' + o : '' + o, 't', { 'text-anchor': 'middle' }));
+      let up = '', dn = '';
+      O.forEach((o, k) => { if (isFinite(c.lo[k]) && isFinite(c.hi[k])) { up += (up ? 'L' : 'M') + X(o) + ',' + Y(c.hi[k]); dn = 'L' + X(o) + ',' + Y(c.lo[k]) + dn; } });
+      if (up) E('path', { d: up + dn.replace(/^L/, 'L') + 'Z', fill: 'var(--body-soft)', opacity: .55 }, svg);
+      const line = (arr, a) => { let d = '', on = false; O.forEach((o, k) => { if (arr[k] != null && isFinite(arr[k])) { d += (on ? 'L' : 'M') + X(o) + ',' + Y(arr[k]); on = true; } else on = false; }); return E('path', Object.assign({ d: d, fill: 'none' }, a), svg); };
+      line(c.mid, { stroke: 'var(--body)', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' });
+      line(c.ep, { stroke: 'var(--attack)', 'stroke-width': 2, 'stroke-linejoin': 'round' });
+      O.forEach((o, k) => { if (c.ep[k] != null && isFinite(c.ep[k])) tip(E('circle', { cx: X(o), cy: Y(c.ep[k]), r: 3, fill: 'var(--attack)', stroke: 'var(--surface)', 'stroke-width': 1.5 }, svg),
+        'day ' + o + ': attacks ' + f2(c.ep[k]) + ' (' + c.n[k] + ' attacks) · no-attack band ' + f2(c.lo[k]) + ' to ' + f2(c.hi[k])); });
+      const p = document.createElement('p'); p.className = 'fig-note'; p.style.margin = '0';
+      p.innerHTML = r.effect == null || !isFinite(r.effect) ? 'Too few attacks with data (' + (r.n_episodes || 0) + ').'
+        : 'Shift ' + f2(r.effect) + ' [' + f2(r.lo) + ', ' + f2(r.hi) + '] · Holm p ' + pf(r.p_holm) + ' · ' + r.n_episodes + ' attacks, ' + r.n_patients + ' patients ' + verdict(r);
+      card.appendChild(p);
+    });
+    const ad = {}; B.rows.filter(r => r.group === 'aiims_adult').forEach(r => ad[r.marker] = r);
+    document.getElementById('pd-t').innerHTML = '<tr><th>marker</th><th class="num">attacks</th><th class="num">patients</th><th class="num">shift</th><th class="num">95 % interval</th><th class="num">p</th><th class="num">Holm p</th><th class="num">same way</th><th>verdict</th><th class="num">normal days |z| &gt; 2</th><th class="num">adults only: shift · Holm p</th></tr>' +
+      all.map(r => '<tr><td>' + NAME[r.marker] + '</td><td class="num">' + (r.n_episodes || 0) + '</td><td class="num">' + (r.n_patients || '–') + '</td><td class="num">' + f2(r.effect) + '</td><td class="num" style="white-space:nowrap">' + f2(r.lo) + ' to ' + f2(r.hi) +
+        '</td><td class="num">' + pf(r.p) + '</td><td class="num">' + pf(r.p_holm) + '</td><td class="num">' + (r.same_sign == null || !isFinite(r.same_sign) ? '–' : Math.round(r.same_sign * 100) + ' %') + '</td><td>' +
+        (/worn_h|carry_over/.test(r.marker) ? '<span class="chip">not in the rule</span>' : verdict(r)) + '</td><td class="num">' + (r.calib == null || !isFinite(r.calib) ? '–' : Math.round(r.calib * 100) + ' %') + '</td><td class="num">' + (ad[r.marker] ? f2(ad[r.marker].effect) + ' · ' + pf(ad[r.marker].p_holm) : '–') + '</td></tr>').join('');
+  }
+  draw();
+})();
+
+/* input experiments (scripts/run_aiims.sh inputs, followup): E0..E10 and every path +/- the daily variables */
+(function () {
+  const X = D.experiments; if (!X || !X.e || !X.e.detection) { document.getElementById('inputs').hidden = true; return; }
+  const WHAT = [['E0', 'path 1: day numbers, own normal, 3 watch-use numbers, age · sex · lung function', 'reference'],
+    ['E0w', 'E0 without the 3 watch-use numbers', 'wear habit?'], ['E1', 'E0 + the 13 daily variables', 'do they add?'],
+    ['E2', 'the 13 daily variables only (+ age · sex · lung function)', 'can they replace?'], ['E3', 'E2, “different from your normal” forms only', 'deviation only'],
+    ['E4', 'E2, the 7 sleep variables only', 'the night alone'], ['E5', 'E1 without the watch-use numbers', 'wear habit?'],
+    ['E6', 'E2, two forms each (26 columns)', 'fewer, cleaner'], ['E7', '24 hourly values a day of HR, HRV, sleep, steps', 'raw hours'],
+    ['E8', 'E7 + the daily variables', 'hours + daily'], ['E9', 'E1 with age and sex only', 'lung function’s worth'],
+    ['E10', 'E1 + FeNO, inhaler dose, BMI, nose allergy', 'more clinical']];
+  const st = { t: 'detection', d: '1', m: 'catboost' }, f3 = v => v == null || !isFinite(v) ? '–' : v.toFixed(3),
+    pc = v => v == null || !isFinite(v) ? '–' : Math.round(v * 100) + ' %', sg = v => (v > 0 ? '+' : '') + v.toFixed(3);
+  [['ex-t', 't'], ['ex-d', 'd'], ['ex-m', 'm']].forEach(([id, k]) => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); st[k] = b.dataset.v; draw(); }));
+  function draw() {
+    const rows = X.e[st.t] || [], get = e => rows.find(r => r.exp === e && r.model === st.m && r.days === +st.d), ref = get('E0');
+    document.getElementById('ex-t1').innerHTML = '<tr><th>run</th><th>what the model gets</th><th>asks</th><th class="num">columns</th><th class="num">AUROC</th><th class="num">vs E0</th><th class="num">within-patient</th><th class="num">PPV</th><th class="num">attack days caught</th></tr>' +
+      WHAT.map(([e, w, q]) => { const r = get(e), dl = r && ref && e !== 'E0' ? r.auc - ref.auc : null;
+        return '<tr' + (e === 'E0' ? ' style="font-weight:600"' : '') + '><td>' + (e === 'E0w' ? 'E0 − watch' : e) + '</td><td>' + w + '</td><td>' + q + '</td>' +
+          (r ? '<td class="num">' + Math.round(r.nf) + '</td><td class="num" style="white-space:nowrap">' + f3(r.auc) + ' ± ' + f3(r.sd) + '</td><td class="num">' +
+            (dl == null ? '' : (Math.abs(dl) >= .05 ? '<b>' + sg(dl) + '</b>' : sg(dl))) + '</td><td class="num">' + f3(r.win) + '</td><td class="num">' + pc(r.ppv) + '</td><td class="num">' + pc(r.sens) + '</td>'
+             : '<td class="num" colspan="6" style="color:var(--muted)">1-day input only</td>') + '</tr>'; }).join('');
+    const P = X.p[st.t] || [], pv = (p, d) => P.find(r => r.path === p && r.d === d) || {};
+    document.getElementById('ex-t2').innerHTML = '<tr><th>path</th><th class="num">median, without</th><th class="num">median, with daily</th><th class="num">change</th><th class="num">best, without</th><th class="num">best, with daily</th><th class="num">runs each</th></tr>' +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(p => { const a = pv(p, 'no'), b = pv(p, 'all');
+        return '<tr><td>' + p + '</td><td class="num">' + f3(a.med) + '</td><td class="num">' + f3(b.med) + '</td><td class="num">' + (a.med != null && b.med != null ? sg(b.med - a.med) : '–') +
+          '</td><td class="num">' + f3(a.best) + '</td><td class="num">' + f3(b.best) + '</td><td class="num">' + (a.cells || '–') + '</td></tr>'; }).join('');
+  }
+  draw();
+})();
+/* headline cards: the answer of each study, from the numbers */
+(function () {
+  const X = D.experiments || {}, e = (X.e || {}), el = document.getElementById('short');
+  const e0 = (e.detection || []).filter(r => r.exp === 'E0' && r.model === 'catboost' && r.days === 1)[0];
+  const on = (e.onset || []).filter(r => r.exp === 'E0' && r.model === 'catboost' && r.days === 1)[0];
+  const c = [];
+  if (e0) c.push([e0.auc.toFixed(2), 'detection AUROC: is today an attack day? (path 1, catboost)']);
+  if (on) c.push([on.auc.toFixed(2), 'onset AUROC: an attack within 3 days? Chance is 0.50']);
+  c.push(['0 of 10', 'new inputs (E1–E10) beat path 1 by more than noise']);
+  c.push(['0 of 14', 'slow markers pass under both references before an attack']);
+  el.innerHTML = c.map(x => '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('');
+})();
+/* smoothing tests 1-3 (sweep holdout): every smoother against the two simple rules */
+(function () {
+  const H = D.hold2 || []; if (!H.length) { document.getElementById('fig-hold').hidden = true; return; }
+  const f = (v, d) => v == null || !isFinite(v) ? '–' : (+v).toFixed(d);
+  const draw = sig => {
+    const by = {}; H.filter(r => r.signal === sig).forEach(r => (by[r.method] = by[r.method] || {})[r.strategy] = r);
+    const ms = Object.keys(by), g = k => ms.map(m => (by[m][k] || {}).mae_median).filter(v => isFinite(v)), best = { temporal: Math.min(...g('temporal')), masking: Math.min(...g('masking')) };
+    const d = sig === 'temp' ? 2 : 1, b = (v, k) => v === best[k] ? '<b>' + f(v, d) + '</b>' : f(v, d);
+    const lk = r => !r ? '–' : r.lookahead_h_median === 'inf' ? '∞' : f(r.lookahead_h_median, r.lookahead_h_median < 10 && r.lookahead_h_median % 1 ? 1 : 0);
+    document.getElementById('ho-t').innerHTML = '<tr><th>method</th><th class="num">test 1 · last 20 % hidden</th><th class="num">test 2 · random 20 % hidden</th><th class="num">test 3 · lookahead, h</th><th class="num">causal share</th></tr>' +
+      ms.map(m => { const r = by[m]; return '<tr><td class="mono">' + m + (m === 'locf' ? ' <span class="muted">(last reading)</span>' : m === 'median' ? ' <span class="muted">(patient median)</span>' : '') + '</td><td class="num">' + b((r.temporal || {}).mae_median, 'temporal') + '</td><td class="num">' + b((r.masking || {}).mae_median, 'masking') +
+        '</td><td class="num">' + lk(r.lookahead) + '</td><td class="num">' + (r.lookahead && isFinite(r.lookahead.causal_share) ? Math.round(r.lookahead.causal_share * 100) + ' %' : '–') + '</td></tr>'; }).join('');
+    const sm = ms.filter(m => m !== 'locf' && m !== 'median'), beat = k => sm.filter(m => (by[m][k] || {}).mae_median < Math.min((by.locf[k] || {}).mae_median, (by.median[k] || {}).mae_median)).length;
+    document.getElementById('ho-h').textContent = 'Results · ' + beat('temporal') + ' of ' + sm.length + ' smoothers beat both simple rules on test 1, ' + beat('masking') + ' on test 2';
+  };
+  document.querySelectorAll('#ho-sig button').forEach(b => b.onclick = () => { document.querySelectorAll('#ho-sig button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.v); });
+  draw('hr');
+})();
 </script>

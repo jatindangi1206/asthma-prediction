@@ -19,7 +19,9 @@ from catboost import CatBoostClassifier
 
 LABEL = "CatBoost on day features"
 DEFAULTS = {"iterations": 400, "depth": 4, "learning_rate": 0.05,
-            "auto_class_weights": "Balanced"}
+            "auto_class_weights": "Balanced", "l2_leaf_reg": 3.0}
+SEARCH = {"depth": [3, 4, 6], "learning_rate": [0.03, 0.05, 0.1],
+          "iterations": [200, 400, 800], "l2_leaf_reg": [1.0, 3.0, 10.0]}
 
 
 def fit(X, y, seed: int = 42, **params):

@@ -31,7 +31,7 @@ from wearable.registry import available, get, registry
 
 # The default ensemble, in vote order. Any discovered method can be used instead via
 # the detect step's `methods` argument.
-DEFAULT_ENSEMBLE = ("bocpd", "kcpd", "kalman", "hmm", "drift")
+DEFAULT_ENSEMBLE = ("bocpd", "kcpd", "kalman", "hmm", "drift", "tda")
 
 
 def all_methods():

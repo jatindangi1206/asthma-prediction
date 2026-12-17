@@ -44,3 +44,40 @@ def since_last(mask: np.ndarray) -> np.ndarray:
     last = np.maximum.accumulate(np.where(mask > 0, t, -1), axis=-1)
     gap = np.where(last >= 0, t - last, mask.shape[-1])
     return (np.log1p(gap) / np.log1p(mask.shape[-1])).astype(np.float32)
+
+
+# THE STATIC BLOCK (`st_*`: age, sex, lung function, the children's history) as a PRIOR.
+# A series model reads only profile columns, and Mantis standardises each sample's channels,
+# so a constant "static channel" would be erased. Instead a small logistic model on the
+# static columns, fitted on the training patients, gives each patient a baseline risk, and
+# the series model's output is shifted by it on the logit scale:
+#     logit p = logit p_series + logit p_static - logit(base rate)
+# Nothing is fitted on the series model's own (overfit) training predictions, and with no
+# static columns the output is unchanged.
+def static_prior(X, y, seed: int = 42):
+    cols = [c for c in pd.DataFrame(X).columns if str(c).startswith("st_")]
+    y = np.asarray(y).astype(int)
+    if not cols or y.sum() == 0:
+        return None
+    from sklearn.impute import SimpleImputer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    x = pd.DataFrame(X)[cols].to_numpy(float)
+    keep = [j for j in range(x.shape[1]) if np.isfinite(x[:, j]).any()]
+    if not keep:
+        return None
+    head = make_pipeline(SimpleImputer(strategy="median", add_indicator=True), StandardScaler(),
+                         LogisticRegression(C=0.1, max_iter=2000, random_state=seed))
+    head.fit(x[:, keep], y)
+    return {"cols": [cols[j] for j in keep], "head": head, "base": float(y.mean())}
+
+
+def with_static(prior, X, p) -> np.ndarray:
+    p = np.clip(np.asarray(p, dtype=float), 1e-6, 1 - 1e-6)
+    if prior is None:
+        return p
+    ps = np.clip(prior["head"].predict_proba(pd.DataFrame(X).reindex(columns=prior["cols"])
+                                             .to_numpy(float))[:, 1], 1e-6, 1 - 1e-6)
+    lg = lambda q: np.log(q / (1 - q))
+    return 1 / (1 + np.exp(-(lg(p) + lg(ps) - lg(np.clip(prior["base"], 1e-6, 1 - 1e-6)))))

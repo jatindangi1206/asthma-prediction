@@ -25,15 +25,17 @@ recomputes only that method.
 """
 from __future__ import annotations
 
+import fcntl
+
 import pandas as pd
 
 from wearable import cpd, encoders, forecasting, metrics, models, registry, smoothing, splits
 from wearable.config import (CPD_BUDGET, CPD_CALIBRATION, DAYS, DEFAULT_JOIN_CHANNELS,
                              HOLDOUT_SIGNALS, HOLDOUT_STRATEGIES,
                              HORIZON, PATH_SIGNALS, PROFILE, PROFILE_BINS,
-                             REPORTS_DIR, SEED, SEEDS, TEST_FRACTION, TEST_PCT,
+                             REPORTS_DIR, SEED, SEEDS, STATIC, TEST_FRACTION, TEST_PCT,
                              WINDOW_DAYS, WINDOW_HORIZON)
-from wearable.steps import detect, evaluate, holdout, join, model as model_step, smooth
+from wearable.steps import daily as daily_step, detect, evaluate, holdout, join, model as model_step, smooth
 from wearable.windowing import bins_for
 
 NO_SMOOTHING = "none"
@@ -221,6 +223,10 @@ for _f in forecasting.names():
     INPUTS[f"surprise+cpd@{_f}"] = {"smooth": False, "detect_on": "surprise", "forecast": _f, "encode": None}
 for _e in encoders.names():
     INPUTS[f"embed@{_e}"] = {"smooth": False, "detect_on": None, "forecast": None, "encode": _e}
+    # an encoder's named SETTINGS (e.g. tda's 2-D and 1-min) each become a variant of their own
+    for _n, _p in getattr(registry.get("encoders", _e).load(), "SETTINGS", {}).items():
+        INPUTS[f"embed@{_e}-{_n}"] = {"smooth": False, "detect_on": None, "forecast": None,
+                                      "encode": _e, "encode_params": _p}
 DEFAULT_SMOOTHING = "gammadglm"
 EXPERIMENT_DIR = REPORTS_DIR / "experiments"
 
@@ -239,10 +245,11 @@ def _as_list(value, default=None):
 
 
 def _expand(variants) -> list[str]:
-    """A bare family name (`surprise+cpd`, `embed`) -> one variant per model in it."""
+    """A bare family name (`surprise+cpd`, `embed`) -> one variant per model in it. An
+    encoder's named settings (`embed@tda-1m`) are not in the family: name them."""
     out = []
     for v in variants:
-        family = [k for k in INPUTS if k.startswith(f"{v}@")]
+        family = [k for k in INPUTS if k.startswith(f"{v}@") and "encode_params" not in INPUTS[k]]
         out += family if v not in INPUTS and family else [v]
     return out
 
@@ -252,7 +259,8 @@ def inputs(smooth_method: str | None = None, detect_on: str | None = None,
            limit: int | None = None, smoothing_params: dict | None = None,
            forecast_method: str | None = None, encode_method: str | None = None,
            signals=PATH_SIGNALS, days: int = DAYS, cpd_budget: float = CPD_BUDGET,
-           cpd_calibration: str = CPD_CALIBRATION):
+           cpd_calibration: str = CPD_CALIBRATION, daily: str | None = None,
+           encode_params: dict | None = None):
     """The artifacts `join` should receive for one input variant, in join order.
 
     Each of smoothing, forecasting and encoding is an independent frozen stage, and CPD
@@ -292,7 +300,9 @@ def inputs(smooth_method: str | None = None, detect_on: str | None = None,
             artifacts.append(encode_step.run(
                 encode_method, signal=signal, days=days,
                 profile=bins_for(days, ceiling) if ceiling else PROFILE_BINS,
-                input_artifact=sm, force=force))
+                input_artifact=sm, force=force, **(encode_params or {})))
+    if daily:   # the 13 daily variables in five forms (`steps/daily.py`), once, not per channel
+        artifacts.append(daily_step.run(daily, force=force))
     return artifacts
 
 
@@ -305,7 +315,7 @@ def variant_inputs(variant: str, smoothing_method: str = DEFAULT_SMOOTHING, **kw
     smooth = spec["smooth"]
     return inputs((smooth if isinstance(smooth, str) else smoothing_method) if smooth else None,
                   spec["detect_on"], forecast_method=spec.get("forecast"),
-                  encode_method=spec.get("encode"), **kw)
+                  encode_method=spec.get("encode"), encode_params=spec.get("encode_params"), **kw)
 
 
 def run_one(variant: str = "raw", task: str = "detection",
@@ -319,7 +329,8 @@ def run_one(variant: str = "raw", task: str = "detection",
             channels=DEFAULT_JOIN_CHANNELS, patients=None, signals=PATH_SIGNALS,
             cpd_budget: float = CPD_BUDGET, cpd_calibration: str = CPD_CALIBRATION,
             evaluate_on: str | None = None, wear: bool = True, shape: bool = False,
-            baseline: int = 0):
+            baseline: int = 0, daily: str | None = None, blocks: str = "all",
+            static: str = STATIC):
     """One cell of the experiment: one input variant, one task, one model, one fold.
 
     The seed drives both the split and the model, as in the reference design, so a cell
@@ -331,11 +342,12 @@ def run_one(variant: str = "raw", task: str = "detection",
     arts = variant_inputs(variant, smoothing_method, cpd_methods=cpd_methods,
                           force=force, limit=limit, smoothing_params=smoothing_params,
                           signals=signals, days=days, cpd_budget=cpd_budget,
-                          cpd_calibration=cpd_calibration)
+                          cpd_calibration=cpd_calibration, daily=daily)
     j = join.run(arts, target=task, seed=seed, test_fraction=test_fraction,
                  force=force, stratify=stratify, days=days, horizon=horizon,
                  profile=profile, channels=channels, patients=patients,
-                 evaluate_on=evaluate_on, wear=wear, shape=shape, baseline=baseline)
+                 evaluate_on=evaluate_on, wear=wear, shape=shape, baseline=baseline,
+                 blocks=blocks, static=static)
     m = model_step.run(j, model=model, seed=seed, force=force,
                        **(model_params or {}))
     e = evaluate.run(m, force=force, boot=boot)
@@ -344,7 +356,8 @@ def run_one(variant: str = "raw", task: str = "detection",
             "cpd_budget": cpd_budget if INPUTS[variant]["detect_on"] else None,
             "cpd_calibration": cpd_calibration if INPUTS[variant]["detect_on"] else None,
             "evaluate_on": evaluate_on, "wear": wear, "shape": shape,
-            "baseline": baseline, "join": j,
+            "baseline": baseline, "daily": daily, "blocks": blocks, "static": static,
+            "join": j,
             "model_artifact": m, "evaluate": e, "artifacts": arts}
 
 
@@ -381,6 +394,14 @@ def _cell_rows(res: dict, test_pct: int, seed: int) -> list[dict]:
         head["shape"] = True
     if res.get("baseline"):
         head["baseline"] = int(res["baseline"])
+    # The input experiments' switches: a column only when not the default, so every path
+    # row keeps the meaning it had.
+    if res.get("daily"):
+        head["daily"] = res["daily"]
+    if res.get("blocks", "all") != "all":
+        head["blocks"] = res["blocks"]
+    if res.get("static", STATIC) != STATIC:
+        head["static"] = res["static"]
     rows = [{**head, "group": "all", **_metric_row(res["evaluate"])}]
     if res["evaluate"].has_table("metrics_by_group"):
         g = res["evaluate"].read_table("metrics_by_group")
@@ -498,14 +519,15 @@ def _grid(variants, model_names, task, test_pcts, seeds,
 def summarise(runs: pd.DataFrame,
               by=("task", "input", "model", "signals", "cpd_budget", "cpd_calibration",
                   "days", "horizon", "profile",
-                  "test_pct", "eval_set", "wear", "shape", "baseline", "group")):
+                  "test_pct", "eval_set", "wear", "shape", "baseline", "daily", "blocks",
+                  "static", "group")):
     """Mean and SD over seeds of every score, plus the mean interval, as in the design."""
     if not len(runs):
         return runs
     by = [c for c in by if c in runs.columns]
     head = {"task", "input", "model", "signals", "cpd_budget", "cpd_calibration", "days",
-            "horizon", "profile", "eval_set", "wear", "shape", "baseline",
-            "test_pct", "seed", "group", "model_key"}
+            "horizon", "profile", "eval_set", "wear", "shape", "baseline", "daily",
+            "blocks", "static", "test_pct", "seed", "group", "model_key"}
     scores = [c for c in runs.columns
               if c not in head and not c.endswith(("_lo", "_hi"))]
     agg = {"seeds": ("seed", "nunique")}
@@ -520,7 +542,7 @@ def summarise(runs: pd.DataFrame,
 
 CELL = ["task", "input", "model", "signals", "cpd_budget", "cpd_calibration", "days",
         "horizon", "profile", "test_pct", "eval_set", "wear", "shape", "baseline",
-        "seed", "group"]
+        "daily", "blocks", "static", "seed", "group"]
 
 
 def _read_runs(runs_path):
@@ -555,15 +577,19 @@ def _report(runs: pd.DataFrame, failures: pd.DataFrame, task: str, axis: str):
         return runs
     EXPERIMENT_DIR.mkdir(parents=True, exist_ok=True)
     runs_path = EXPERIMENT_DIR / f"runs_{task}.csv"
-    earlier = _read_runs(runs_path)
-    recorded = (pd.concat([earlier, runs], ignore_index=True)
-                if earlier is not None else runs)
-    keys = [c for c in CELL if c in recorded.columns]
-    recorded = recorded.drop_duplicates(keys, keep="last")
-    recorded.to_csv(runs_path, index=False)
-    summary = summarise(recorded)
-    summary.to_csv(EXPERIMENT_DIR / f"summary_{task}.csv", index=False,
-                   float_format="%.5g")
+    # sweeps run side by side: one at a time through read-merge-write, so none reads a
+    # half-written file or overwrites a row another has just added
+    with open(EXPERIMENT_DIR / f".runs_{task}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        earlier = _read_runs(runs_path)
+        recorded = (pd.concat([earlier, runs], ignore_index=True)
+                    if earlier is not None else runs)
+        keys = [c for c in CELL if c in recorded.columns]
+        recorded = recorded.drop_duplicates(keys, keep="last")
+        recorded.to_csv(runs_path, index=False)
+        summary = summarise(recorded)
+        summary.to_csv(EXPERIMENT_DIR / f"summary_{task}.csv", index=False,
+                       float_format="%.5g")
     if len(failures):
         failures.to_csv(EXPERIMENT_DIR / f"failures_{task}.csv", index=False)
     overall = summary[summary["group"] == "all"]
@@ -615,8 +641,9 @@ def sweep_window(task: str = "detection", days=WINDOW_DAYS, horizon=None,
         detection   7 days of input, then 6, 5, ... down to the classified day alone.
                     The question never moves: is THIS day an exacerbation day?
         onset       the same 7 ... 1 days of input, asking a different question:
-                    does a new episode start within `horizon` days? The default is the
-                    strictest one, the next day only (`config.WINDOW_HORIZON`).
+                    does a new episode start within `horizon` days? The default is
+                    the next day (`config.WINDOW_HORIZON`); the run scripts pass
+                    `--horizon 3`, since the next day alone had too few positives.
 
     Nothing about a model changes between rows — the window is built by `join`, so the
     whole pool reads every window. A model that needs the window as a sequence rather

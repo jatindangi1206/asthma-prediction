@@ -5,11 +5,11 @@ The nested design, patients never crossing a boundary:
     full cohort
       external    20 %   drawn once, with `config.SEED`, the same for every run. Only a
                          final, already-chosen model is ever scored on it.
-      internal    80 %
-        train     80 %   redrawn per seed
-        val       20 %   what methods are compared and chosen on
+      internal    80 %   5-fold cross-validation: seed s (0-4) validates fold s and
+                         trains on the other four, so the five seeds validate every
+                         internal patient exactly once. What methods are compared on.
 
-Both draws are stratified by group (adult / paediatric) x "has an exacerbation day the
+Both the external draw and the folds are stratified by group (adult / paediatric) x "has an exacerbation day the
 models can score", rounded half up inside each stratum, so one combined model is chosen
 and tested on both groups in proportion.
 """
@@ -20,7 +20,7 @@ import hashlib
 import pandas as pd
 
 from wearable.config import (EXTERNAL_FRACTION, LABELS_CSV, REPORTS_DIR, SEED, SEEDS,
-                             TEST_FRACTION, VALIDATION_FRACTION)
+                             TEST_FRACTION)
 
 SETS = ("external", "train", "val")
 
@@ -80,8 +80,13 @@ def nested_split(lab: pd.DataFrame, seed: int = SEEDS[0]) -> pd.DataFrame:
     outer = patient_split(strata, SEED, EXTERNAL_FRACTION, strata=strata)
     external = set(outer.loc[outer["split"] == "test", "p_id"])
     internal = {p: v for p, v in strata.items() if p not in external}
-    inner = patient_split(internal, seed, VALIDATION_FRACTION, strata=internal)
-    val = set(inner.loc[inner["split"] == "test", "p_id"])
+    # dealt round-robin stratum after stratum, in a fixed hashed order and carrying on
+    # where the last stratum stopped: folds of equal size (±1) and mix, the same every seed
+    fold, i = {}, 0
+    for key in sorted(set(internal.values())):
+        for p in sorted((p for p, v in internal.items() if v == key), key=lambda p: (_uniform(SEED, p), p)):
+            fold[p], i = i % len(SEEDS), i + 1
+    val = {p for p, f in fold.items() if f == SEEDS.index(seed)}
     return pd.DataFrame({"p_id": sorted(pos)}).assign(
         group=lambda d: d["p_id"].map(group),
         exacerbator=lambda d: d["p_id"].map(pos),

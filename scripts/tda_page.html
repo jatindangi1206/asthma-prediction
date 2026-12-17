@@ -1,0 +1,620 @@
+<title>TDA Day Shapes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Companion to the Asthma Prediction Report: same tokens and type. Grey = normal day, red = exacerbation day,
+   violet = shape (balls, radius). Layout: one question per figure, the answer in the figure's title. */
+:root {
+  --bg: #F7F8FA; --surface: #FFFFFF; --ink: #12161B; --muted: #5D6672; --faint: #A3ABB4;
+  --line: #E2E6EB; --tint: #EDF0F4;
+  --norm: #3A4350; --exac: #D12F55; --shape: #6A4FC9; --hrv: #0086A8;
+  --ball: rgba(106, 79, 201, .13);
+  --m-xgb: #0086A8; --m-cat: #B97300; --m-rnn: #2E8B57; --m-lstm: #C2410C; --m-jepa: #6A4FC9; --m-no: #A3ABB4; --p1: #12161B;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --text: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101317; --surface: #171B20; --ink: #EDF0F3; --muted: #A0A9B3; --faint: #646D77;
+  --line: #2A3038; --tint: #1E242B;
+  --norm: #C9D1DA; --exac: #EF5F78; --shape: #A08CF0; --hrv: #22A2BA;
+  --ball: rgba(160, 140, 240, .16); --m-xgb: #22A2BA; --m-cat: #D9952E; --m-rnn: #4CB97B; --m-lstm: #F07A4A; --m-jepa: #A08CF0; --m-no: #646D77; --p1: #EDF0F3; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #101317; --surface: #171B20; --ink: #EDF0F3; --muted: #A0A9B3; --faint: #646D77;
+  --line: #2A3038; --tint: #1E242B;
+  --norm: #C9D1DA; --exac: #EF5F78; --shape: #A08CF0; --hrv: #22A2BA;
+  --ball: rgba(160, 140, 240, .16); --m-xgb: #22A2BA; --m-cat: #D9952E; --m-rnn: #4CB97B; --m-lstm: #F07A4A; --m-jepa: #A08CF0; --m-no: #646D77; --p1: #EDF0F3; color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--text); overflow-x: clip; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
+h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; line-height: 1.15; }
+h1 { font-size: clamp(30px, 5vw, 42px); font-weight: 800; }
+h2 { font-size: clamp(19px, 2.4vw, 23px); font-weight: 700; }
+p { margin: 0; max-width: 64ch; }
+.q { font: 500 12px var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+header { padding-block: 40px 0; display: grid; gap: 10px; }
+header p { color: var(--muted); font-size: 17px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 500 12.5px var(--mono); border: 1px solid currentColor; border-radius: 999px; padding: 3px 10px; }
+section { padding-block: 34px 0; display: grid; gap: 10px; }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 640px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.col { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.col h3 { margin: 0; font: 600 15px var(--text); }
+.col.n h3 { color: var(--norm); } .col.e h3 { color: var(--exac); }
+.lab { font: 500 12px var(--mono); color: var(--muted); }
+svg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--mono); }
+svg text { fill: var(--muted); font-size: 11px; }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font: 500 13.5px var(--mono); color: var(--muted); }
+input[type=range] { width: min(300px, 70vw); accent-color: var(--shape); height: 36px; }
+input:focus-visible, summary:focus-visible { outline: 2px solid var(--shape); outline-offset: 2px; }
+.read { font: 500 14px/1.5 var(--mono); background: var(--tint); border-radius: 10px; padding: 8px 12px; }
+.read .n { color: var(--norm); } .read .e { color: var(--exac); } .read .v { color: var(--shape); }
+.take { font-size: 15px; border-left: 3px solid var(--shape); padding-left: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font: 500 12px var(--mono); color: var(--muted); }
+.scroll { overflow-x: auto; }
+.flows { display: grid; gap: 10px; }
+.flow { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: 10px; align-items: center; }
+.flow > b { font: 700 22px var(--display); color: var(--shape); text-align: center; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+.box { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 9px; }
+.box.k { border-color: var(--shape); color: var(--shape); font-weight: 600; }
+.arr { color: var(--faint); }
+details { font-size: 14px; } summary { cursor: pointer; color: var(--muted); font: 500 13px var(--mono); }
+pre { margin: 8px 0 0; font: 12.5px/1.5 var(--mono); background: var(--tint); border-radius: 8px; padding: 10px; overflow-x: auto; }
+ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; max-width: 64ch; }
+.grid4 { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; align-items: center; font-size: 14px; }
+.grid4 > b { font: 600 13px var(--text); color: var(--muted); }
+.cell { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; overflow: hidden; display: flex; align-items: baseline; gap: 10px; }
+.cell i { position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--ball); }
+.cell span { position: relative; font: 700 24px var(--display); font-variant-numeric: tabular-nums; }
+.cell small { position: relative; font: 500 12.5px var(--mono); color: var(--exac); }
+.mult { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.mult > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 2px; max-width: 170px; }
+.mult b { font: 700 24px var(--display); font-variant-numeric: tabular-nums; }
+.mult span { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.mult em { font: 700 20px var(--display); color: var(--faint); font-style: normal; align-self: center; }
+.mult .tot { border-color: var(--shape); } .mult .tot b { color: var(--shape); }
+.stages { display: grid; gap: 6px; font-size: 14.5px; }
+.stages > div { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 8px 12px; background: var(--tint); border-radius: 10px; }
+.stages b { color: var(--shape); }
+.jepa { display: grid; gap: 10px; border: 1px dashed var(--shape); border-radius: 12px; padding: 12px; }
+.jl { font: 700 15px var(--display); color: var(--shape); }
+.jrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+.jrow.sub { padding-top: 8px; border-top: 1px solid var(--line); }
+.jrow small { font: 500 11.5px var(--mono); color: var(--muted); }
+.heads { display: grid; gap: 6px; }
+.box.hd { border-color: var(--exac); color: var(--exac); font-weight: 600; }
+.panel { display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
+.setnames { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; font-size: 13.5px; color: var(--muted); }
+.setnames code { color: var(--shape); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { font: 500 13.5px var(--text); color: var(--ink); background: none; border: 0; padding: 7px 11px; min-height: 38px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button:focus-visible { outline: 2px solid var(--shape); outline-offset: -2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 500 12.5px var(--mono); color: var(--muted); }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 560px) { .cols3 { grid-template-columns: minmax(0, 1fr); } }
+td.bar { position: relative; min-width: 120px; text-align: left; }
+td.bar i { position: absolute; left: 6px; top: 6px; bottom: 6px; max-width: calc(100% - 12px); opacity: .35; border-radius: 4px; }
+td.bar span { position: relative; font-weight: 600; } td.bar small { position: relative; color: var(--muted); font: 500 11.5px var(--mono); }
+</style>
+
+<div class="wrap">
+<header>
+  <h1>The shape of a day</h1>
+  <p>Does a day's heart-rate shape change on an exacerbation day?</p>
+  <div class="chips"><span class="chip" style="color:var(--hrv)">features computed · all AIIMS days</span><span class="chip" style="color:var(--shape)">no model trained yet</span></div>
+</header>
+
+<section>
+  <div class="q">Step 1 · readings → points</div>
+  <h2>Three readings in a row make one point</h2>
+  <figure>
+    <div class="cols">
+      <div class="col n"><h3>Normal day (7 days before)</h3><svg id="s-norm" viewBox="0 0 400 150" role="img" aria-label="Heart rate across the normal day"></svg></div>
+      <div class="col e"><h3>Exacerbation day</h3><svg id="s-exac" viewBox="0 0 400 150" role="img" aria-label="Heart rate across the exacerbation day"></svg></div>
+    </div>
+    <div class="read" id="pt"></div>
+    <div class="cols">
+      <div class="col"><svg id="c-norm" viewBox="0 0 400 330" role="img" aria-label="Point cloud of the normal day"></svg></div>
+      <div class="col"><svg id="c-exac" viewBox="0 0 400 330" role="img" aria-label="Point cloud of the exacerbation day"></svg></div>
+    </div>
+    <p class="lab">One patient, real heart rate, 10-min slots. Dots on the diagonal: no change in 10 min. Far from it: a jump. The third reading is depth, used in the maths, not drawn.</p>
+  </figure>
+</section>
+
+<section>
+  <div class="q">Step 2 · points → shape</div>
+  <h2>Grow a ball round every point; each cluster and loop becomes a bar</h2>
+  <figure>
+    <div class="ctl"><label for="r">ball radius</label><input id="r" type="range" min="0" max="100" value="55"><span id="rv"></span></div>
+    <div class="read" id="rr"></div>
+    <div class="cols">
+      <div class="col"><svg id="b-norm" viewBox="0 0 400 300" role="img" aria-label="Bars of the normal day"></svg></div>
+      <div class="col"><svg id="b-exac" viewBox="0 0 400 300" role="img" aria-label="Bars of the exacerbation day"></svg></div>
+    </div>
+    <p class="lab">Each bar is one cluster (H0) or loop (H1), from the radius where it appears to where it ends. Long bar = real shape. Short = noise. Move the radius: the balls grow on the clouds above too.</p>
+  </figure>
+</section>
+
+
+<section id="pd">
+  <div class="q">Persistence diagrams · real days, saved bar by bar</div>
+  <h2>Each bar becomes one dot: born at x, dies at y</h2>
+  <div class="panel">
+    <div class="ctl"><span class="lab">setting</span><div class="seg" id="pd-set"></div></div>
+    <div class="ctl"><span class="lab">signal</span><div class="seg" id="pd-sig"></div></div>
+  </div>
+  <figure>
+    <div class="ctl"><span class="lab">exacerbator</span><div class="seg" id="pd-ex"></div><span class="lab" id="pd-gap"></span></div>
+    <div class="cols">
+      <div class="col n"><h3>Normal day</h3><svg id="pd-n" viewBox="0 0 320 345" role="img" aria-label="Persistence diagram of the normal day"></svg></div>
+      <div class="col e"><h3>Exacerbation day</h3><svg id="pd-e" viewBox="0 0 320 345" role="img" aria-label="Persistence diagram of the exacerbation day"></svg></div>
+    </div>
+    <div class="legend"><span><i class="sw" style="background:var(--faint);border-radius:50%"></i>H0 cluster</span><span><i class="sw" style="background:var(--shape)"></i>H1 loop</span><span>dashed = born and died at once</span></div>
+    <p class="lab">Far above the dashed line = lived long = real shape. Close to it = noise. Every cluster is born at 0 (each point starts alone), so H0 dots sit on the left edge. The one cluster that never dies is left out.</p>
+  </figure>
+  <figure>
+    <div class="lab">Loops (H1) · each exacerbator's own days, averaged</div>
+    <h2 id="pd-h1h"></h2>
+    <div class="cols3">
+      <div class="col"><h3 style="color:var(--norm)">normal days</h3><svg id="pd-hn" viewBox="0 0 220 225" role="img" aria-label="Average loop diagram, normal days"></svg></div>
+      <div class="col"><h3 style="color:var(--exac)">exacerbation days</h3><svg id="pd-he" viewBox="0 0 220 225" role="img" aria-label="Average loop diagram, exacerbation days"></svg></div>
+      <div class="col"><h3>exacerbation − normal</h3><svg id="pd-hd" viewBox="0 0 220 225" role="img" aria-label="Difference of the two average loop diagrams"></svg></div>
+    </div>
+    <div class="legend"><span><i class="sw" style="background:var(--exac)"></i>more loops on exacerbation days</span><span><i class="sw" style="background:var(--hrv)"></i>fewer</span></div>
+    <p class="lab" id="pd-n1"></p>
+  </figure>
+  <figure>
+    <div class="lab">Clusters (H0) · the same patients and days</div>
+    <h2 id="pd-h0h"></h2>
+    <svg id="pd-h0" viewBox="0 0 640 210" role="img" aria-label="Clusters merging per day at each radius, normal against exacerbation days"></svg>
+    <div class="legend"><span><i class="sw" style="background:var(--norm)"></i>normal days</span><span><i class="sw" style="background:var(--exac)"></i>exacerbation days</span></div>
+  </figure>
+</section>
+
+<section>
+  <div class="q">Step 3 · shape → 44 numbers per day</div>
+  <h2>The model's input is read off the bars</h2>
+  <figure>
+    <div class="scroll"><table id="t"></table></div>
+    <p class="lab">× H0 and H1 = 44 numbers per day, for HRV and for heart rate.</p>
+  </figure>
+</section>
+
+<section>
+  <div class="q">All AIIMS days · 15,786 days, 338 exacerbation days</div>
+  <h2>1-min heart rate gives a shape on 87 % of days</h2>
+  <figure>
+    <div class="scroll"><table id="covt"></table></div>
+    <p class="take">At 10 min, exacerbation days have a shape more often (HR 77 % vs 64 %): the watch was worn more, and a model could learn "worn a lot" instead of the shape. At 1-min heart rate that gap closes: 86 % vs 87 %.</p>
+  </figure>
+</section>
+
+<section>
+  <div class="q">The real feature values</div>
+  <h2>Exacerbation days differ a little; 1-min heart rate the most</h2>
+  <figure>
+    <div class="ctl"><div class="seg" id="seg-set" role="group" aria-label="Setting"></div><div class="seg" id="seg-ch" role="group" aria-label="Signal"><button data-ch="hr" aria-pressed="true">heart rate</button><button data-ch="hrv" aria-pressed="false">HRV</button></div></div>
+    <div class="scroll"><table id="ft"></table></div>
+    <p class="lab">Median over all days with a shape. AUROC: how well that one number alone puts exacerbation days above other days (0.5 = coin toss); <span style="color:var(--exac)">red ≥ 0.58</span>, <span style="color:var(--hrv)">teal ≤ 0.42</span>. Change = against the patient's own previous 7 days. Radii in the signal's units.</p>
+    <p class="take">At 10 min, "H0 bars" is the number of points minus one, so it mostly counts how long the watch was worn. At 1 min nearly every day is thinned to 256 points, so counts there describe shape: 636 vs 564 loops on exacerbation vs other days.</p>
+  </figure>
+</section>
+
+<section>
+  <div class="q">Before any model</div>
+  <h2>No single number separates the days well; the best reaches 0.67</h2>
+  <figure>
+    <div class="lab" id="auc-set"></div>
+    <svg id="auc" viewBox="0 0 640 250" role="img" aria-label="AUROC of each of the 88 numbers alone"></svg>
+    <p class="lab">Each dot is one of the 88 numbers (44 HRV + 44 heart rate), alone, all patients pooled. The setting follows the buttons above.</p>
+    <p class="take">Every number sits close to chance alone. Combining them over several days is the model's job.</p>
+  </figure>
+</section>
+
+<section>
+  <div class="q">Next · decided</div>
+  <h2>Four shape settings, three ways to test them: 8,400 model runs</h2>
+  <figure>
+    <div class="lab">1 · Shape settings: heart-rate days with a shape (of 15,786) and exacerbation days (of 338)</div>
+    <div class="grid4">
+      <span></span><b>3-D points (x<sub>t</sub>, x<sub>t+1</sub>, x<sub>t+2</sub>)</b><b>2-D points (x<sub>t</sub>, x<sub>t+1</sub>)</b>
+      <b>10-min slots</b>
+      <div class="cell"><i style="--p:63.8%"></i><span>64 %</span><small>259 exac.</small></div>
+      <div class="cell"><i style="--p:67.8%"></i><span>68 %</span><small>265 exac.</small></div>
+      <b>1-min slots</b>
+      <div class="cell"><i style="--p:87.0%"></i><span>87 %</span><small>292 exac.</small></div>
+      <div class="cell"><i style="--p:87.1%"></i><span>87 %</span><small>292 exac.</small></div>
+    </div>
+    <p class="lab">HRV stays at 10 min in all four (it arrives every 10 min): 34 % of days in 3-D, 37 % in 2-D. Minimum stays 24 points.</p>
+  </figure>
+  <figure>
+    <div class="lab">2 · What the model is given</div>
+    <div class="flows">
+      <div class="flow"><b>A</b><div class="chain"><span class="box k">today's shape numbers, HRV + HR</span><span class="arr">×</span><span class="box">1 … 7 days</span><span class="arr">→</span><span class="box">model</span></div></div>
+      <div class="flow"><b>B</b><div class="chain"><span class="box k">shape today vs own last N days</span><span class="arr">×</span><span class="box">1 … 7 days</span><span class="arr">→</span><span class="box">model</span><span class="lab">N = 3, 7, 14, 28 · change only</span></div></div>
+      <div class="flow"><b>C</b><div class="chain"><span class="box">JEPA transformer over day tokens</span><span class="lab">↓ below</span></div></div>
+    </div>
+    <p class="lab">A vs B: is the absolute shape or the change from the person's normal more telling?</p>
+    <div class="jepa">
+      <div class="jl">C · JEPA</div>
+      <div class="jrow">
+        <span class="box">day −6</span><span class="box">…</span><span class="box">day −1</span><span class="box">today</span><span class="arr">→</span>
+        <span class="box k">transformer<br><small>each day sees only earlier days</small></span><span class="arr">→</span>
+        <span class="box k">today's summary</span><span class="arr">→</span>
+        <span class="heads"><span class="box hd">P(exacerbation today)</span><span class="box hd">P(onset ≤ 3 days)</span></span>
+      </div>
+      <div class="jrow sub">
+        <span class="lab">learns without labels:</span>
+        <span class="box">today's summary</span><span class="arr">→</span><span class="box k">predictor</span><span class="arr">→</span>
+        <span class="box">guess of tomorrow's summary</span><span class="arr">⇄ compare ⇄</span>
+        <span class="box">tomorrow's real summary<br><small>slow copy of the transformer</small></span>
+      </div>
+      <p class="lab">No generation head: it predicts tomorrow's summary, never tomorrow's numbers. The self-learning row uses every day of the training patients, about 12,600, not just the exacerbation days. How badly it guessed today = "surprise", one more sign that today is unusual.</p>
+    </div>
+  </figure>
+  <figure>
+    <div class="lab">3 · The full grid</div>
+    <div class="mult">
+      <div><b>4</b><span>shape settings</span></div><em>×</em>
+      <div><b>5</b><span>inputs: A, B<sub>3</sub>, B<sub>7</sub>, B<sub>14</sub>, B<sub>28</sub> (change only)</span></div><em>×</em>
+      <div><b>6</b><span>models: always-no, XGBoost, CatBoost, RNN, LSTM, JEPA (C)</span></div><em>×</em>
+      <div><b>2</b><span>questions: exac. today? onset ≤3 days?</span></div><em>×</em>
+      <div><b>7</b><span>windows: 7 … 1 days</span></div><em>×</em>
+      <div><b>5</b><span>train/test splits</span></div><em>=</em>
+      <div class="tot"><b>8,400</b><span>model runs · 1,680 result rows</span></div>
+    </div>
+    <div class="stages">
+      <div><b>Stage 1</b> A on all 4 shape settings <span class="lab">4 × 1 × 6 × 2 × 7 × 5 = 1,680 runs</span></div>
+      <div><b>Stage 2</b> B on the best setting from stage 1 <span class="lab">1 × 4 × 6 × 2 × 7 × 5 = 1,680 runs</span></div>
+    </div>
+    <p class="lab">Staged: 3,360 runs instead of 8,400. Every row is also compared with a model that sees only "a shape exists: yes/no".</p>
+    <div class="setnames">
+      <span><code>embed@tda</code> 10-min · 3-D</span><span><code>embed@tda-2d</code> 10-min · 2-D</span>
+      <span><code>embed@tda-1m</code> 1-min · 3-D</span><span><code>embed@tda-2d-1m</code> 1-min · 2-D</span>
+    </div>
+    <details><summary>commands (all built; nothing run yet)</summary><pre>V=embed@tda,embed@tda-2d,embed@tda-1m,embed@tda-2d-1m
+M=always_no,xgboost,catboost,rnn,lstm,jepa
+for T in "detection" "onset --horizon 3"; do
+  # stage 1 · A: shape numbers, all four settings
+  python -m wearable sweep window --task $T --variants $V --blocks none --static none --model_names $M --boot 200
+  # stage 2 · B: change only, on the best setting from stage 1 (here embed@tda-1m)
+  for N in 3 7 14 28; do
+    python -m wearable sweep window --task $T --variants embed@tda-1m --blocks rel --baseline $N --static none --model_names $M --boot 200
+  done
+done</pre></details>
+  </figure>
+</section>
+
+<section id="results">
+  <div class="q">Results · 5 validation folds, the main report's protocol</div>
+  <h2 id="res-h">Not run yet</h2>
+  <p class="lab" id="res-sub"></p>
+  <div class="take"><b>Stage 1 verdict (A: shape numbers only).</b>
+    <br>· <b>Exacerbation today:</b> shapes alone stay below the day numbers: best 0.63 (1-min · 3-D) against 0.67. Within each patient they are near chance (about 0.51 against 0.58): the shapes mostly tell patients apart, not a patient's bad days from good ones.
+    <br>· <b>Onset within 3 days:</b> the best shape runs beat the day numbers (0.63 against 0.56), but the medians sit near chance (0.52–0.55, fold SD about 0.06): not a reliable win yet.
+    <br>· <b>1-min beats 10-min</b> for today (median 0.60 against 0.54–0.58). 2-D and 3-D are about equal.
+    <br>· <b>Recurrent networks read shapes best</b> (LSTM, RNN median 0.60); JEPA is in between (0.57); trees lowest (0.54–0.56).
+    <br>· <b>More days help today's question</b> up to about 5 (median 0.55 at 1 day, 0.60 at 5), and do not help onset.</div>
+  <div class="take"><b>Stage 2 verdict (B: change from the patient's own normal, 1-min · 3-D).</b>
+    <br>· <b>The change does worse than the shape itself.</b> Today: median 0.54–0.56 for every N, against 0.60 for A and 0.65 for the day numbers. Onset: 0.48–0.52, chance.
+    <br>· <b>It does not lift the within-patient score either</b> (0.49–0.52), the one place it should have helped: a patient's exacerbation-day shape is not clearly unlike that patient's previous days.
+    <br>· <b>No N stands out</b> (3, 7, 14 and 28 days all within noise), and more days of input do not help.
+    <br>· So far the hypothesis is not supported at this resolution: the shape of one day's heart rate, alone or against the person's normal, separates exacerbation days less well than the plain day numbers.</div>
+  <div class="panel" id="res-ctl">
+    <div class="ctl"><span class="lab">question</span><div class="seg" id="q-task"><button data-v="detection" aria-pressed="true">exacerbation today?</button><button data-v="onset" aria-pressed="false">onset within 3 days?</button></div></div>
+    <div class="ctl"><span class="lab">score</span><div class="seg" id="q-score"><button data-v="auc" aria-pressed="true">pooled</button><button data-v="win" aria-pressed="false">within patient</button></div></div>
+    <div class="ctl"><span class="lab">patients</span><div class="seg" id="q-group"><button data-v="all" aria-pressed="true">all</button><button data-v="aiims_adult" aria-pressed="false">adults</button><button data-v="aiims_paed" aria-pressed="false">children</button></div></div>
+  </div>
+  <figure id="r1f">
+    <div class="lab">1 · Best score of each input, against the day numbers</div>
+    <svg id="r1" viewBox="0 0 640 260" role="img" aria-label="Best score of each input"></svg>
+    <p class="lab">Best mean over every model and window, ± one SD over the 5 folds (optimistic: the highest of many tries). <span style="color:var(--exac)">Dashed = random guess.</span> Day numbers = path 1 of the main report: same patients and folds, its own day features.</p>
+  </figure>
+  <figure id="r2f">
+    <div class="lab">2 · Does more history help? 7 days of input down to 1</div>
+    <div class="ctl"><div class="seg" id="r2-set"></div></div>
+    <svg id="r2" viewBox="0 0 640 300" role="img" aria-label="Score by days of input for each model"></svg>
+    <div class="legend" id="r2-lg"></div>
+  </figure>
+  <figure id="r3f">
+    <div class="lab">3 · Model by model: TDA against the day numbers</div>
+    <div class="ctl"><span class="lab">days of input</span><div class="seg" id="r3-days"><button data-v="1" aria-pressed="false">1 day</button><button data-v="7" aria-pressed="true">7 days</button></div></div>
+    <div class="scroll"><table id="r3"></table></div>
+    <p class="lab">Mean of the 5 folds ± SD; underneath, the difference from the day numbers with the same model and days. Read differences under about 0.05 as noise: each fold scores about 32 patients.</p>
+  </figure>
+</section>
+</div>
+
+<script id="data" type="application/json">/*__DATA__*/null</script>
+<script>
+(() => {
+const D = JSON.parse(document.getElementById('data').textContent), E = D.example, NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const el = (t, a, p, txt) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); if (txt != null) n.textContent = txt; if (p) p.appendChild(n); return n; };
+const clear = s => { while (s.firstChild) s.removeChild(s.firstChild); };
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const f = (v, d = 1) => Number(v).toFixed(d);
+const DAYS = [['norm', 'normal'], ['exac', 'exac']], COL = k => css(k === 'normal' ? '--norm' : '--exac');
+const triples = x => { const o = []; for (let t = 0; t + 2 < x.length; t++) if (x[t] != null && x[t + 1] != null && x[t + 2] != null) o.push(t); return o; };
+const hhmm = s => String(Math.floor(s / 6)).padStart(2, '0') + ':' + String(s % 6 * 10).padStart(2, '0');
+const vals = [...E.normal.x, ...E.exac.x].filter(v => v != null);
+const LO = Math.floor(Math.min(...vals) / 10) * 10, HI = Math.ceil(Math.max(...vals) / 10) * 10;
+const RMAX = 13, rOf = v => v <= 0 ? 0 : 0.1 * Math.pow(RMAX / 0.1, (v - 1) / 99);
+// the example triple: the same clock slot on both days where both have one
+const both = triples(E.normal.x).filter(t => triples(E.exac.x).includes(t));
+const K = both[Math.floor(both.length / 2)];
+
+function series(id, key) {
+  const s = $(id); clear(s);
+  const x = E[key].x, X = i => 34 + i * 360 / 143, Y = v => 128 - (v - LO) / (HI - LO) * 112;
+  for (let v = LO; v <= HI; v += 20) { el('line', { x1: 34, x2: 394, y1: Y(v), y2: Y(v), stroke: css('--line') }, s); el('text', { x: 28, y: Y(v) + 4, 'text-anchor': 'end' }, s, v); }
+  [0, 6, 12, 18, 24].forEach(h => el('text', { x: X(Math.min(h * 6, 143)), y: 146, 'text-anchor': 'middle' }, s, h + ':00'));
+  el('text', { x: 34, y: 8 }, s, 'bpm');
+  let d = ''; x.forEach((v, i) => { if (v != null) d += (i && x[i - 1] != null ? 'L' : 'M') + f(X(i)) + ' ' + f(Y(v)); });
+  el('path', { d, fill: 'none', stroke: COL(key), 'stroke-width': 1.5 }, s);
+  [K, K + 1, K + 2].forEach(i => el('circle', { cx: X(i), cy: Y(x[i]), r: 4, fill: css('--shape') }, s));
+}
+function cloud(id, key, r) {
+  const s = $(id); clear(s);
+  const x = E[key].x, ts = triples(x), X = v => 44 + (v - LO) / (HI - LO) * 340, Y = v => 290 - (v - LO) / (HI - LO) * 270;
+  for (let v = LO; v <= HI; v += 10) { el('line', { x1: 44, x2: 384, y1: Y(v), y2: Y(v), stroke: css('--line') }, s); el('text', { x: 38, y: Y(v) + 4, 'text-anchor': 'end' }, s, v); el('text', { x: X(v), y: 306, 'text-anchor': 'middle' }, s, v); }
+  el('line', { x1: X(LO), y1: Y(LO), x2: X(HI), y2: Y(HI), stroke: css('--faint'), 'stroke-dasharray': '4 4' }, s);
+  el('text', { x: 214, y: 324, 'text-anchor': 'middle' }, s, 'reading now (bpm)');
+  el('text', { x: 44, y: 12 }, s, '10 min later');
+  const sc = 340 / (HI - LO);
+  if (r > 0) ts.forEach(t => el('circle', { cx: X(x[t]), cy: Y(x[t + 1]), r: r * sc, fill: css('--ball') }, s));
+  ts.forEach(t => el('circle', { cx: X(x[t]), cy: Y(x[t + 1]), r: t === K ? 5.5 : 2.6, fill: t === K ? css('--shape') : COL(key) }, s));
+  el('text', { x: 384, y: 286, 'text-anchor': 'end', style: 'fill:' + COL(key) }, s, ts.length + ' points');
+}
+function bars(id, key, r) {
+  const s = $(id); clear(s);
+  const X = v => 40 + Math.min(v, RMAX) / RMAX * 350;
+  const bands = [['H0', 'clusters', E[key].h0, 16, 118], ['H1', 'loops', E[key].h1, 168, 118]];
+  for (let v = 0; v <= 12; v += 2) { el('line', { x1: X(v), x2: X(v), y1: 14, y2: 286, stroke: css('--line') }, s); el('text', { x: X(v), y: 298, 'text-anchor': 'middle' }, s, v); }
+  bands.forEach(([h, name, dg, y0, hgt]) => {
+    const life = dg.map(([b, d]) => [b, d]).sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]));
+    const bh = hgt / Math.max(life.length, 1);
+    life.forEach(([b, d], i) => {
+      const alive = b <= r && r < d;
+      el('rect', { x: X(b), y: y0 + i * bh, width: Math.max(X(d) - X(b), 1), height: Math.max(bh * .8, .6), fill: alive ? css('--shape') : COL(key), 'fill-opacity': alive ? 1 : .45 }, s);
+    });
+    el('text', { x: 36, y: y0 + 10, 'text-anchor': 'end', style: 'font-weight:500;fill:' + css('--ink') }, s, h);
+    el('text', { x: 36, y: y0 + 24, 'text-anchor': 'end' }, s, life.length);
+    el('text', { x: 390, y: y0 + hgt - 2, 'text-anchor': 'end' }, s, name + ', longest at top');
+  });
+  if (r > 0) el('line', { x1: X(r), x2: X(r), y1: 10, y2: 288, stroke: css('--shape'), 'stroke-width': 1.5 }, s);
+}
+const alive = (dg, r) => dg.filter(([b, d]) => b <= r && r < d).length;
+function readouts(r) {
+  $('rv').textContent = f(r, 2) + ' bpm';
+  const c = k => alive(E[k].h0, r) + 1, l = k => alive(E[k].h1, r);
+  $('rr').innerHTML = `at radius <span class="v">${f(r, 2)} bpm</span>: normal day <span class="n">${c('normal')} clusters, ${l('normal')} loops</span> · exacerbation day <span class="e">${c('exac')} clusters, ${l('exac')} loops</span>`;
+}
+function stats(dg) {
+  const l = dg.map(([b, d]) => d - b), n = l.length, T = l.reduce((a, v) => a + v, 0), m = T / n;
+  return [n, T, Math.max(...l), m, Math.sqrt(l.reduce((a, v) => a + (v - m) ** 2, 0) / n), -l.reduce((a, v) => a + (v > 0 ? v / T * Math.log(v / T) : 0), 0)];
+}
+function table() {
+  const rows = [['bars', 0], ['total length', 1], ['longest bar', 2], ['mean length', 3], ['spread of lengths', 4], ['entropy (few long vs many equal)', 5]];
+  const a0 = stats(E.normal.h0), b0 = stats(E.exac.h0), a1 = stats(E.normal.h1), b1 = stats(E.exac.h1);
+  const cell = (v, i) => i ? f(v, 2) : v;
+  let h = `<thead><tr><th>number, per bar chart</th><th style="color:var(--norm)">H0 normal</th><th style="color:var(--exac)">H0 exac.</th><th style="color:var(--norm)">H1 normal</th><th style="color:var(--exac)">H1 exac.</th></tr></thead><tbody>`;
+  rows.forEach(([nm, i]) => h += `<tr><td>${nm}</td><td>${cell(a0[i], i)}</td><td>${cell(b0[i], i)}</td><td>${cell(a1[i], i)}</td><td>${cell(b1[i], i)}</td></tr>`);
+  const R = [1, 2, 4, 8].map(v => D.radii.reduce((p, q) => Math.abs(q - v) < Math.abs(p - v) ? q : p));
+  R.forEach((r, j) => h += `<tr><td>bars alive at ${f(r, 1)} bpm${j === 0 ? '' : ''}</td><td>${alive(E.normal.h0, r)}</td><td>${alive(E.exac.h0, r)}</td><td>${alive(E.normal.h1, r)}</td><td>${alive(E.exac.h1, r)}</td></tr>`);
+  h += `<tr><td colspan="5" class="lab" style="text-align:left">… 16 radii in all, 0.25 to 45 bpm → 6 + 16 = 22 numbers per bar chart</td></tr></tbody>`;
+  $('t').innerHTML = h;
+}
+let SI = 0, CH = 'hr';
+const ROWS = [0, 1, 2, 3, 4, 5, 10, 12, 14, 16, 22, 23, 24, 25, 26, 27, 32, 34, 36, 38];
+function coverage() {
+  const pc = (a, b) => 100 * a / b;
+  const cell = (a, b, col) => `<td class="bar"><i style="width:${pc(a, b).toFixed(1)}%;background:var(${col})"></i><span>${Math.round(pc(a, b))} %</span> <small>${a.toLocaleString()}</small></td>`;
+  let h = '<thead><tr><th>setting</th><th>HRV · all days</th><th>HRV · exac. days</th><th>HR · all days</th><th>HR · exac. days</th></tr></thead><tbody>';
+  D.settings.forEach(s => { const v = s.ch.hrv, r = s.ch.hr;
+    h += `<tr><td>${s.label}</td>${cell(v.with, v.days, '--faint')}${cell(v.exac_with, v.exac, '--exac')}${cell(r.with, r.days, '--faint')}${cell(r.exac_with, r.exac, '--exac')}</tr>`; });
+  $('covt').innerHTML = h + '</tbody>';
+}
+function featTable() {
+  const s = D.settings[SI], c = s.ch[CH], unit = CH === 'hr' ? 'bpm' : 'ms';
+  const au = v => v == null ? '<td class="lab">–</td>' : `<td style="${v >= .58 ? 'color:var(--exac);font-weight:600' : v <= .42 ? 'color:var(--hrv);font-weight:600' : ''}">${v.toFixed(2)}</td>`;
+  const nm = i => D.names[i].replace('H0 ', 'H0 clusters · ').replace('H1 ', 'H1 loops · ').replace(/alive at ([\d.]+)/, (m, r) => `alive at ${(+r).toPrecision(2)} ${unit}`);
+  const num = v => Number.isInteger(v) || Math.abs(v) >= 100 ? Math.round(v) : (+v).toFixed(2);
+  let h = `<thead><tr><th>number (${s.label}, ${CH === 'hr' ? 'heart rate' : 'HRV'})</th><th>typical day</th><th style="color:var(--exac)">exac. day</th><th>AUROC<br>exac. today?</th><th>AUROC<br>onset ≤3 d?</th><th>change<br>exac. today?</th><th>change<br>onset ≤3 d?</th></tr></thead><tbody>`;
+  ROWS.forEach(i => { const r = c.rows[i]; h += `<tr><td>${nm(i)}</td><td>${num(r.med0)}</td><td style="color:var(--exac)">${num(r.med1)}</td>${au(r.det)}${au(r.ons)}${au(r.det_c)}${au(r.ons_c)}</tr>`; });
+  $('ft').innerHTML = h + '</tbody>';
+}
+function aucPlot() {
+  const s = $('auc'); clear(s);
+  $('auc-set').textContent = 'setting: ' + D.settings[SI].label;
+  const X = v => 150 + (v - .3) / .4 * 470;
+  const rows = [['det', 'exac. today? · today'], ['det_c', 'exac. today? · change'], ['ons', 'onset ≤3 days? · today'], ['ons_c', 'onset ≤3 days? · change']];
+  el('rect', { x: X(.45), y: 22, width: X(.55) - X(.45), height: 186, fill: css('--tint') }, s);
+  el('line', { x1: X(.5), x2: X(.5), y1: 22, y2: 208, stroke: css('--faint') }, s);
+  [.3, .4, .5, .6, .7].forEach(v => el('text', { x: X(v), y: 224, 'text-anchor': 'middle', style: v === .5 ? 'fill:' + css('--ink') : '' }, s, v === .5 ? '0.5 coin toss' : v));
+  el('text', { x: X(.7), y: 12, 'text-anchor': 'end' }, s, 'higher on exac. days →');
+  el('text', { x: X(.3), y: 12 }, s, '← lower on exac. days');
+  rows.forEach(([k, lab], j) => {
+    const y = 44 + j * 46;
+    el('line', { x1: X(.3), x2: X(.7), y1: y, y2: y, stroke: css('--line') }, s);
+    el('text', { x: 144, y: y + 4, 'text-anchor': 'end', style: 'fill:' + css('--ink') }, s, lab);
+    [['hrv', '--hrv', -7], ['hr', '--shape', 7]].forEach(([ch, col, dy]) => D.settings[SI].ch[ch].rows.forEach((r, i) => {
+      if (r[k] == null) return;
+      const c = el('circle', { cx: X(Math.max(.3, Math.min(.7, r[k]))), cy: y + dy, r: 3.2, fill: css(col), 'fill-opacity': .75 }, s);
+      el('title', {}, c, `${ch.toUpperCase()} ${D.names[i]}: ${f(r[k], 3)}`);
+    }));
+  });
+  el('circle', { cx: 156, cy: 242, r: 4, fill: css('--hrv') }, s); el('text', { x: 164, y: 246 }, s, 'HRV');
+  el('circle', { cx: 210, cy: 242, r: 4, fill: css('--shape') }, s); el('text', { x: 218, y: 246 }, s, 'heart rate');
+  el('rect', { x: 312, y: 236, width: 12, height: 12, fill: css('--tint') }, s); el('text', { x: 330, y: 246 }, s, '0.45–0.55: about chance');
+}
+function segs() {
+  $('seg-set').innerHTML = D.settings.map((s, i) => `<button data-i="${i}" aria-pressed="${i === SI}">${s.label}</button>`).join('');
+  $('seg-set').querySelectorAll('button').forEach(b => b.onclick = () => { SI = +b.dataset.i; segs(); featTable(); aucPlot(); });
+  $('seg-ch').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.ch === CH); b.onclick = () => { CH = b.dataset.ch; segs(); featTable(); }; });
+}
+
+// ---------- results ----------
+const RES = D.results || {}, MCOL = { always_no: '--m-no', xgboost: '--m-xgb', catboost: '--m-cat', rnn: '--m-rnn', lstm: '--m-lstm', jepa: '--m-jepa' };
+const P1 = 'day numbers (path 1)';
+let RT = 'detection', RM = 'auc', RG = 'all', R2S = null, R3D = 7;
+const rows = () => (RES[RT] || []).filter(r => r.group === RG);
+const val = r => RM === 'auc' ? r.auc : r.win, sdv = r => RM === 'auc' ? r.sd : r.wsd;
+const setsOf = rs => { const s = [...new Set(rs.map(r => r.set))]; const o = D.set_order || []; const t = s.filter(x => x !== P1).sort((a, b) => o.indexOf(a) - o.indexOf(b)); return t.concat(s.includes(P1) ? [P1] : []); };
+function best(rs) { return rs.filter(r => r.model !== 'always_no' && val(r) != null).reduce((a, r) => !a || val(r) > val(a) ? r : a, null); }
+function r1() {
+  const s = $('r1'); clear(s);
+  const rs = rows(), sets = setsOf(rs), X = v => 230 + (v - .4) / .4 * 390;
+  const bs = sets.map(k => [k, best(rs.filter(r => r.set === k))]).filter(p => p[1]);
+  const H = 22 + bs.length * 30;
+  s.setAttribute('viewBox', `0 0 640 ${H + 22}`);
+  [.4, .5, .6, .7, .8].forEach(v => { el('line', { x1: X(v), x2: X(v), y1: 6, y2: H, stroke: css('--line') }, s); el('text', { x: X(v), y: H + 14, 'text-anchor': 'middle' }, s, v); });
+  el('line', { x1: X(.5), x2: X(.5), y1: 6, y2: H, stroke: css('--exac'), 'stroke-dasharray': '5 4' }, s);
+  bs.forEach(([k, b], i) => {
+    const y = 20 + i * 30, v = val(b), d = sdv(b) || 0, col = k === P1 ? css('--p1') : css('--shape');
+    el('text', { x: 222, y: y + 4, 'text-anchor': 'end', style: 'fill:' + css('--ink') + (k === P1 ? ';font-weight:600' : '') }, s, k);
+    el('line', { x1: X(Math.max(.4, v - d)), x2: X(Math.min(.8, v + d)), y1: y, y2: y, stroke: col, 'stroke-width': 2, opacity: .45 }, s);
+    el('circle', { cx: X(v), cy: y, r: 5.5, fill: col }, s);
+    el('text', { x: X(Math.min(.8, v + d)) + 8, y: y + 4 }, s, `${f(v, 2)} · ${b.model}, ${b.days} d`);
+  });
+  const tda = bs.filter(p => p[0] !== P1).sort((a, b) => val(b[1]) - val(a[1]))[0], p1 = bs.find(p => p[0] === P1);
+  $('res-h').textContent = tda ? `Best TDA input: ${tda[0]}, ${f(val(tda[1]), 2)}` + (p1 ? ` · day numbers ${f(val(p1[1]), 2)}` : '') : 'Not run yet';
+  const n = (RES.detection || []).concat(RES.onset || []).filter(r => r.set !== P1 && r.group === 'all');
+  $('res-sub').textContent = n.length ? `${n.length} result cells so far (setting x model x window x question), each the mean of up to ${Math.max(...n.map(r => r.seeds))} folds.` : 'Results appear here as the runs finish.';
+}
+function r2() {
+  const s = $('r2'); clear(s);
+  const rs = rows(), sets = setsOf(rs).filter(k => k !== P1);
+  if (!sets.length) { $('r2-set').innerHTML = ''; $('r2-lg').innerHTML = ''; return; }
+  if (!sets.includes(R2S)) R2S = sets[0];
+  $('r2-set').innerHTML = sets.map(k => `<button data-v="${k}" aria-pressed="${k === R2S}">${k}</button>`).join('');
+  $('r2-set').querySelectorAll('button').forEach(b => b.onclick = () => { R2S = b.dataset.v; r2(); });
+  const X = d => 60 + (d - 1) / 6 * 550, Y = v => 260 - (v - .35) / .45 * 240;
+  [.4, .5, .6, .7, .8].forEach(v => { el('line', { x1: 60, x2: 610, y1: Y(v), y2: Y(v), stroke: css('--line') }, s); el('text', { x: 52, y: Y(v) + 4, 'text-anchor': 'end' }, s, v); });
+  for (let d = 1; d <= 7; d++) el('text', { x: X(d), y: 280, 'text-anchor': 'middle' }, s, d + (d === 1 ? ' day' : ''));
+  el('text', { x: 335, y: 298, 'text-anchor': 'middle' }, s, 'days of input (today + earlier days)');
+  el('line', { x1: 60, x2: 610, y1: Y(.5), y2: Y(.5), stroke: css('--exac'), 'stroke-dasharray': '5 4' }, s);
+  const line = (pts, col, dash, w) => { if (!pts.length) return; el('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + f(X(p[0])) + ' ' + f(Y(Math.max(.35, Math.min(.8, p[1]))))).join(''), fill: 'none', stroke: col, 'stroke-width': w, 'stroke-dasharray': dash }, s); pts.forEach(p => el('circle', { cx: X(p[0]), cy: Y(Math.max(.35, Math.min(.8, p[1]))), r: 3, fill: col }, s)); };
+  const p1 = [1, 2, 3, 4, 5, 6, 7].map(d => [d, best(rs.filter(r => r.set === P1 && r.days === d))]).filter(p => p[1]).map(p => [p[0], val(p[1])]);
+  line(p1, css('--p1'), '6 4', 1.6);
+  const ms = Object.keys(MCOL).filter(m => rs.some(r => r.set === R2S && r.model === m));
+  ms.forEach(m => line(rs.filter(r => r.set === R2S && r.model === m && val(r) != null).sort((a, b) => a.days - b.days).map(r => [r.days, val(r)]), css(MCOL[m]), '', 2));
+  $('r2-lg').innerHTML = ms.map(m => `<span><i class="sw" style="background:var(${MCOL[m]})"></i>${m}</span>`).join('') + (p1.length ? '<span><i class="sw" style="background:var(--p1)"></i>day numbers, best model (dashed)</span>' : '');
+}
+function r3() {
+  const rs = rows().filter(r => r.days === R3D), sets = setsOf(rows());
+  const get = (k, m) => rs.find(r => r.set === k && r.model === m);
+  const ms = Object.keys(MCOL).filter(m => rs.some(r => r.model === m));
+  if (!ms.length) { $('r3').innerHTML = '<tbody><tr><td class="lab">No results for this window yet.</td></tr></tbody>'; return; }
+  let h = `<thead><tr><th>model</th>${sets.map(k => `<th${k === P1 ? ' style="color:var(--ink)"' : ''}>${k}</th>`).join('')}</tr></thead><tbody>`;
+  ms.forEach(m => {
+    const ref = get(P1, m);
+    h += `<tr><td style="color:var(${MCOL[m]});font-weight:600">${m}</td>` + sets.map(k => {
+      const r = get(k, m); if (!r || val(r) == null) return '<td class="lab">–</td>';
+      const dl = k !== P1 && ref && val(ref) != null ? val(r) - val(ref) : null;
+      return `<td>${f(val(r), 2)} <span class="lab">± ${f(sdv(r) || 0, 2)}</span>${dl == null ? '' : `<br><small style="color:var(${dl >= 0 ? '--shape' : '--exac'})">${dl >= 0 ? '+' : ''}${f(dl, 2)}</small>`}</td>`;
+    }).join('') + '</tr>';
+  });
+  $('r3').innerHTML = h + '</tbody>';
+}
+function results() { r1(); r2(); r3(); }
+[['q-task', v => RT = v], ['q-score', v => RM = v], ['q-group', v => RG = v], ['r3-days', v => R3D = +v]].forEach(([id, set]) =>
+  $(id).querySelectorAll('button').forEach(b => b.onclick = () => { set(b.dataset.v); $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); results(); }));
+
+// ---------- persistence diagrams ----------
+const PDD = D.diag || {}; let PS = 'tda-1m', PG = 'hr', PX = 0;
+const PSET = [['tda', '10-min · 3-D'], ['tda-2d', '10-min · 2-D'], ['tda-1m', '1-min · 3-D'], ['tda-2d-1m', '1-min · 2-D']];
+const unit = () => PG === 'hr' ? 'bpm' : 'ms';
+const step = hi => [0.5, 1, 2, 5, 10, 20, 50].find(q => hi / q <= 6) || 100;
+function segFill(id, opts, cur, on) {
+  $(id).innerHTML = opts.map(([v, l]) => `<button data-v="${v}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join('');
+  $(id).querySelectorAll('button').forEach(b => b.onclick = () => on(b.dataset.v));
+}
+function pdPlot(id, day, col, lim) {
+  const s = $(id); clear(s);
+  const L = 40, T = 10, W = 270, X = v => L + Math.min(v, lim) / lim * W, Y = v => T + W - Math.min(v, lim) / lim * W, st = step(lim);
+  for (let v = 0; v <= lim + 1e-9; v += st) {
+    el('line', { x1: X(v), x2: X(v), y1: T, y2: T + W, stroke: css('--line') }, s); el('line', { x1: L, x2: L + W, y1: Y(v), y2: Y(v), stroke: css('--line') }, s);
+    el('text', { x: X(v), y: T + W + 14, 'text-anchor': 'middle' }, s, +v.toFixed(1)); el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, s, +v.toFixed(1));
+  }
+  el('line', { x1: X(0), y1: Y(0), x2: X(lim), y2: Y(lim), stroke: css('--faint'), 'stroke-dasharray': '4 4' }, s);
+  el('text', { x: L + W / 2, y: T + W + 30, 'text-anchor': 'middle' }, s, `born at radius (${unit()}) →`);
+  el('text', { x: L + 6, y: T + 12 }, s, '↑ dies at');
+  day.h0.forEach(([b, d]) => el('circle', { cx: X(b), cy: Y(d), r: 2.6, fill: col, 'fill-opacity': .5 }, s));
+  day.h1.forEach(([b, d]) => { const x = X(b), y = Y(d); el('path', { d: `M${f(x)} ${f(y - 3.4)}L${f(x + 3)} ${f(y + 2)}L${f(x - 3)} ${f(y + 2)}Z`, fill: css('--shape'), 'fill-opacity': .7 }, s); });
+  el('text', { x: L + W, y: T + W - 22, 'text-anchor': 'end', style: 'fill:' + col }, s, `${day.h0.length} clusters`);
+  el('text', { x: L + W, y: T + W - 8, 'text-anchor': 'end', style: 'fill:' + css('--shape') }, s, `${day.h1.length} loops`);
+}
+function heat(id, g, hb, hl, diff, mx) {
+  const s = $(id); clear(s);
+  const n = g.length, L = 30, T = 4, W = 180, c = W / n;
+  el('rect', { x: L, y: T, width: W, height: W, fill: 'none', stroke: css('--line') }, s);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const v = g[i][j]; if (!v || !mx) continue;
+    el('rect', { x: L + i * c, y: T + W - (j + 1) * c, width: c + .3, height: c + .3,
+      fill: diff ? css(v > 0 ? '--exac' : '--hrv') : css('--shape'), 'fill-opacity': Math.min(1, Math.pow(Math.abs(v) / mx, diff ? .5 : .4)) }, s);
+  }
+  el('text', { x: L, y: T + W + 14, 'text-anchor': 'middle' }, s, 0); el('text', { x: L + W, y: T + W + 14, 'text-anchor': 'middle' }, s, f(hb, 1));
+  el('text', { x: L - 5, y: T + 9, 'text-anchor': 'end' }, s, f(hl, 1)); el('text', { x: L - 5, y: T + W, 'text-anchor': 'end' }, s, 0);
+  el('text', { x: L + W / 2, y: T + W + 14, 'text-anchor': 'middle' }, s, 'born →');
+  el('text', { x: L - 5, y: T + W / 2, 'text-anchor': 'end' }, s, 'lives');
+}
+const sum2 = g => g.reduce((a, r) => a + r.reduce((p, q) => p + q, 0), 0);
+const longs = (g, k) => g.reduce((a, r) => a + r.reduce((p, q, j) => p + (j >= k ? q : 0), 0), 0);
+function wmed(h, hi) { const T = h.reduce((a, v) => a + v, 0); let c = 0; for (let k = 0; k < h.length; k++) { c += h[k]; if (c >= T / 2) return (k + .5) / h.length * hi; } return hi; }
+function pd() {
+  const avail = PSET.filter(([k]) => PDD[k + '|' + PG]);
+  if (!avail.length) { $('pd').hidden = true; return; }
+  segFill('pd-set', PSET, PS, v => { PS = v; PX = 0; pd(); });
+  segFill('pd-sig', [['hr', 'heart rate'], ['hrv', 'HRV']], PG, v => { PG = v; PX = 0; pd(); });
+  const v = PDD[PS + '|' + PG], P = v.pairs;
+  segFill('pd-ex', P.map((_, i) => [i, i + 1]), PX, x => { PX = +x; pd(); });
+  const pr = P[PX];
+  $('pd-gap').textContent = `normal day = ${pr.gap} days before the exacerbation day`;
+  const all = ['normal', 'exac'].flatMap(k => [...pr[k].h0, ...pr[k].h1].map(q => q[1]));
+  const lim = Math.max(...all, 1) * 1.05;
+  pdPlot('pd-n', pr.normal, css('--norm'), lim); pdPlot('pd-e', pr.exac, css('--exac'), lim);
+  // loops, averaged within patients
+  const [gn, ge] = v.h1, n = gn.length, dg = gn.map((r, i) => r.map((q, j) => ge[i][j] - q));
+  const mx = Math.max(...gn.flat(), ...ge.flat()), md = Math.max(...dg.flat().map(Math.abs));
+  heat('pd-hn', gn, v.hb, v.hl, false, mx); heat('pd-he', ge, v.hb, v.hl, false, mx); heat('pd-hd', dg, v.hb, v.hl, true, md);
+  const k = Math.round(gn[0].length / 4), lt = k * v.hl / gn[0].length;
+  $('pd-h1h').textContent = `${f(sum2(ge), 0)} loops a day on exacerbation days, ${f(sum2(gn), 0)} on normal days · long loops (living > ${f(lt, 1)} ${unit()}): ${f(longs(ge, k), 1)} vs ${f(longs(gn, k), 1)}`;
+  $('pd-n1').textContent = `${v.n_pat} patients with both kinds of day; ${v.n_days[0].toLocaleString()} normal and ${v.n_days[1]} exacerbation days with a shape. Each patient's days are averaged first, then the patients, so nobody is compared with someone else. Here each loop is drawn by when it is born (across) and how long it lives (up), the same dots as above tipped over. Darker = more loops per day.`;
+  // clusters
+  const [cn, ce] = v.h0, s = $('pd-h0'); clear(s);
+  const m = cn.length, X = i => 50 + (i + .5) / m * 570, cm = Math.max(...cn, ...ce), Y = q => 172 - q / cm * 160;
+  [0, .5, 1].forEach(t => { el('line', { x1: 50, x2: 620, y1: Y(t * cm), y2: Y(t * cm), stroke: css('--line') }, s); el('text', { x: 44, y: Y(t * cm) + 4, 'text-anchor': 'end' }, s, f(t * cm, 1)); });
+  const sx = step(v.hi0); for (let r = 0; r <= v.hi0 + 1e-9; r += sx) el('text', { x: 50 + r / v.hi0 * 570, y: 188, 'text-anchor': 'middle' }, s, +r.toFixed(1));
+  el('text', { x: 335, y: 206, 'text-anchor': 'middle' }, s, `radius where two clusters merge (${unit()})`);
+  el('text', { x: 50, y: 8 }, s, 'clusters merging per day');
+  [[cn, '--norm'], [ce, '--exac']].forEach(([h, c]) => el('path', { d: h.map((q, i) => (i ? 'L' : 'M') + f(X(i)) + ' ' + f(Y(q))).join(''), fill: 'none', stroke: css(c), 'stroke-width': 2 }, s));
+  $('pd-h0h').textContent = `Half the clusters have merged by ${f(wmed(cn, v.hi0), 1)} ${unit()} on normal days, ${f(wmed(ce, v.hi0), 1)} on exacerbation days`;
+}
+function draw() {
+  const r = rOf(+$('r').value);
+  DAYS.forEach(([id, k]) => { cloud('c-' + id, k, r); bars('b-' + id, k, r); });
+  readouts(r);
+}
+function render() {
+  DAYS.forEach(([id, k]) => series('s-' + id, k));
+  const xn = E.normal.x, xe = E.exac.x;
+  $('pt').innerHTML = `${hhmm(K)}, ${hhmm(K + 1)}, ${hhmm(K + 2)} → one point: normal <span class="n">(${xn[K]}, ${xn[K + 1]}, ${xn[K + 2]})</span> · exacerbation <span class="e">(${xe[K]}, ${xe[K + 1]}, ${xe[K + 2]})</span> bpm`;
+  draw(); table(); coverage(); segs(); featTable(); aucPlot(); results(); pd();
+}
+$('r').oninput = draw;
+render();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+</script>

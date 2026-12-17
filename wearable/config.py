@@ -38,6 +38,8 @@ CPD_SETTINGS = {
         "drift":  {"window_start_h": 18, "window_end_h": 12, "baseline_nights": 28,
                    "min_nights": 3, "min_sleep_minutes": 60.0, "direction": -1,
                    "cusum_k": 0.5},
+        "tda":    {"half_min": 1440.0, "stride_min": 60.0, "pair_max_min": 30.0,
+                   "max_points": 96, "min_points": 24},
     },
     "hr": {
         "detect": {"step_min": 1.0, "burn_in_min": 1440.0, "baseline_days": 14.0,
@@ -54,6 +56,9 @@ CPD_SETTINGS = {
         "drift":  {"window_start_h": 18, "window_end_h": 12, "baseline_nights": 28,
                    "min_nights": 3, "min_sleep_minutes": 60.0, "direction": 1,
                    "cusum_k": 0.5},
+        # HR arrives as 5-min bins, so 3 bins is the longest step inside a delay vector
+        "tda":    {"half_min": 1440.0, "stride_min": 60.0, "pair_max_min": 15.0,
+                   "max_points": 96, "min_points": 24},
     },
 }
 # How often the whole detector ensemble may fire on no-change noise built from the
@@ -159,6 +164,20 @@ AIIMS_EXPORT_DIR = Path("./aiims-exports")
 AIIMS_LABEL_CUTOFF = "2026-11-24"
 # The patient sheet (both groups): demographics and every exacerbation episode.
 AIIMS_SHEET = Path("./AIIMS_patients.xlsx")
+# Baseline clinical sheets (`wearable/clinical.py`), one visit per patient, never committed:
+# children — history, examination, medicines and lung function; adults — lung function only.
+AIIMS_CLINICAL_CHILD = Path("./AIIMS_baseline_clinical.xlsx")
+AIIMS_CLINICAL_ADULT = Path("./AIIMS_adult_lft.xlsx")
+# The static block `join` adds to every row (`clinical.STATIC`): "core" (the default),
+# "agesex", "full" (core + FeNO, inhaled-steroid dose, BMI, nose/sinus) or "none".
+STATIC = "core"
+
+# OWN NORMAL (`wearable/baseline.py`): each day against the patient's previous `days` days,
+# as a z-score. Level = median of the valid days; spread = the patient's 1.4826·MAD pooled
+# with the cohort group's typical spread worth `k_pool` days; z widened by √(1 + 1/n). Fewer
+# than `min_days` valid days -> blank. A day with |z| > `outlier_z` stays out of later
+# baselines, so an attack does not become the new normal. No labels are used.
+OWN_NORMAL = {"days": 28, "min_days": 3, "k_pool": 5.0, "outlier_z": 3.0}
 
 # Cleaning rules (`wearable/cleaning.py`). Values outside these go missing; HRV and sleep
 # have no filter. A step chunk counting fewer steps than STEP_GHOST_BELOW is ghost data.

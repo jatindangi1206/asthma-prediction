@@ -47,14 +47,14 @@ import warnings
 import numpy as np
 import pandas as pd
 
-from wearable import store
+from wearable import baseline as own, clinical, store
 from wearable.splits import nested_split, patient_split
 from wearable.windowing import (ID as _WID, day_profile, lag_window,
                                 profile_col)
 from wearable.config import (BURN_IN_N, CHANNELS, DAYS, DEFAULT_CHANNEL,
                              DEFAULT_JOIN_CHANNELS, HORIZON, LABELS_CSV, META_COLS,
                              DURATION_CHANNELS, MIN_SEGMENT_ROWS, PROFILE, SEED,
-                             STATE_CHANNELS,
+                             STATE_CHANNELS, STATIC,
                              TEST_FRACTION, processed_files, processed_pid)
 
 STEP = "join"
@@ -91,7 +91,16 @@ _ID = ["p_id", "date"]
 # is minutes worn for HR; `minute_diff` is the gaps). Patients who exacerbate wear the watch
 # far longer, so a model can learn the habit instead of the physiology. `wear=False` drops
 # them, to measure how much a result leans on wear.
-WEAR = re.compile(r"(^|_)(minute_diff_(mean|std|min|max)|n_rows)(_d\d+)?$")
+WEAR = re.compile(r"(^|_)(minute_diff_(mean|std|min|max)|n_rows)(_d\d+)?$|^watch_")
+# The watch numbers a model gets (join8): three, not one gap summary per channel per
+# statistic. Every channel comes off one watch on one wrist, so the old 40 were one fact
+# ("how long was it worn") spread over 40 columns. These say how much a day's numbers
+# rest on; `wear=False` drops them too.
+WATCH = ("watch_hours", "watch_hrv_n", "watch_sleep_min")
+# What raw channel blocks go in: all (the default), none (only the artifacts handed in),
+# or grid (only their time-of-day slots, `--profile`: blank = not worn), or rel (none, and of
+# the artifacts' features only the change from the patient's own normal: needs `--baseline`).
+BLOCKS = ("all", "none", "grid", "rel")
 # Never aggregated as features: identifiers, strings, and the labels themselves.
 _SKIP = {"p_id", "date", "createdTime", "chunk_id", "label", "sample", "exac_day",
          "episode", "onset_valid", "onset_label", "onset_id", *META_COLS}
@@ -106,10 +115,22 @@ def _day_features(table: pd.DataFrame, prefix: str,
     t = table.copy()
     t["createdTime"] = pd.to_datetime(t["createdTime"])
     t["date"] = t["createdTime"].dt.normalize()
+    # Wear is measured on REAL readings. Ingest writes an empty filler row every 10 min
+    # across a gap of 3 h+, so counting rows would turn a 4-hour watch-off into 24
+    # ordinary 10-minute waits. A filler is a row with no value in any channel column.
+    vals = [c for c in CHANNELS.values() if c in t]
+    real = t[vals].notna().any(axis=1) if vals else pd.Series(True, index=t.index)
+    if "minute_diff" in t:
+        r = t[real].sort_values(["p_id", "createdTime"])
+        t["minute_diff"] = r.groupby("p_id")["createdTime"].diff().dt.total_seconds() / 60.0
 
     num = [c for c in t.columns
            if c not in _SKIP and pd.api.types.is_numeric_dtype(t[c])
-           and not (cpd_schema and (c.endswith("_event_start") or "_threshold_" in c or "_score_" in c))]
+           and not (cpd_schema and (c.endswith("_event_start") or "_threshold_" in c or "_score_" in c
+                                    # the detector's own bookkeeping, not the patient: whether it
+                                    # was armed, its per-patient noise scale (a fingerprint) and
+                                    # the gap before a re-entry (wear)
+                                    or c.endswith(("_available", "armed", "noise_scale", "reentry_gap_min"))))]
     # A 0/1 state is counted, not averaged: total minutes in it, and how many separate
     # bouts. The anomaly flags already worked this way, so they share the path.
     flags = [c for c in num if c.endswith("_anomaly") or c == "anomaly_present"
@@ -160,7 +181,7 @@ def _day_features(table: pd.DataFrame, prefix: str,
                                             (np.r_[0, s.to_numpy()[:-1]] == 0)).sum()))
         ev.columns = [f"{prefix}_{c}_bouts" for c in flags]
         out.extend([fl, ev])
-    n = t.groupby(_ID).size().rename(f"{prefix}_n_rows").to_frame()
+    n = real.groupby([t["p_id"], t["date"]]).sum().rename_axis(_ID).rename(f"{prefix}_n_rows").to_frame()
     out.append(n)
     if profile:
         prof = _profile(t, prefix, int(profile))
@@ -200,32 +221,47 @@ def _shape() -> pd.DataFrame:
     return out.rename_axis(_ID).reset_index()
 
 
+_WATCH_CACHE: dict = {}
+
+
+def _watch() -> pd.DataFrame:
+    """The three watch numbers per patient-day, from REAL readings: hours with heart rate,
+    HRV readings, minutes with a sleep flag recorded. Cached for the process (a sweep runs
+    hundreds of joins)."""
+    if "w" not in _WATCH_CACHE:
+        from wearable.steps.detect import _load_input   # the one allowed cross-step import
+        parts = []
+        for ch, name, scale in (("hr", "watch_hours", 60.0), ("hrv", "watch_hrv_n", 1.0),
+                                ("sleep_active", "watch_sleep_min", 1.0)):
+            if not processed_files(ch):
+                continue
+            d = _load_input(None, "raw", signal=ch)
+            d = d[d[CHANNELS[ch]].notna()]
+            parts.append(d.groupby([d["p_id"].astype(str), d["createdTime"].dt.normalize()])
+                         .size().div(scale).rename(name).rename_axis(_ID))
+        _WATCH_CACHE["w"] = (pd.concat(parts, axis=1).reset_index() if parts
+                             else pd.DataFrame(columns=[*_ID, *WATCH]))
+    return _WATCH_CACHE["w"]
+
+
 def _baseline(feat: pd.DataFrame, days: int) -> pd.DataFrame:
-    """Each column's deviation from the patient's own median over the `days` days BEFORE
-    the day (`<col>_rel`; a profile slot `<prefix>_rel_p<k>` is against the same time of
-    day). Causal: day D never sees day D or later. Blank with fewer than 3 earlier days.
-    Wear columns get none: they are wear, not physiology."""
+    """Each column against the patient's OWN NORMAL over the `days` days before the day, as a
+    z-score (`wearable/baseline.py`: median, spread pooled with the cohort group's, widened
+    when the baseline is thin, |z| > 3 days kept out). `<col>_rel`; a profile slot
+    `<prefix>_rel_p<k>` is against the same time of day. Causal; no labels. Watch columns
+    get none: they are wear, not physiology."""
     cols = [c for c in feat.columns if c not in _ID and not WEAR.search(str(c))]
     rel = {c: (re.sub(r"_p(\d+)$", r"_rel_p\1", c) if re.search(r"_p\d+$", c) else f"{c}_rel")
            for c in cols}
-    out = []
-    for pid, f in feat.groupby("p_id", sort=False):
-        f = f.set_index("date").sort_index()
-        grid = f[cols].reindex(pd.date_range(f.index.min(), f.index.max()))
-        a = grid.to_numpy(float)
-        pad = np.vstack([np.full((days, a.shape[1]), np.nan), a])
-        win = np.lib.stride_tricks.sliding_window_view(pad, days, axis=0)[:len(a)]
-        with np.errstate(all="ignore"), warnings.catch_warnings():
-            warnings.simplefilter("ignore", RuntimeWarning)
-            med = np.where(np.isfinite(win).sum(-1) >= 3, np.nanmedian(win, axis=-1), np.nan)
-        dev = pd.DataFrame(a - med, index=grid.index, columns=[rel[c] for c in cols])
-        out.append(dev.loc[f.index].assign(p_id=pid).rename_axis("date").reset_index())
-    return feat.merge(pd.concat(out, ignore_index=True), on=_ID, how="left")
+    group_of = (_read_labels().groupby("p_id")["group"].first().to_dict()
+                if LABELS_CSV.exists() else {})
+    z = own.per_patient(feat, cols, group_of, rename=rel, days=int(days))
+    return feat.merge(z, on=_ID, how="left")
 
 
 def _features(artifacts, profile: int = 0,
               channels=DEFAULT_JOIN_CHANNELS, days: int = 1,
-              shape: bool = False, baseline: int = 0) -> pd.DataFrame:
+              shape: bool = False, baseline: int = 0, blocks: str = "all") -> pd.DataFrame:
     """Every input's day features side by side, one row per patient-day, windowed.
 
     Built independently of the labels so the window can reach days the target cannot
@@ -233,7 +269,10 @@ def _features(artifacts, profile: int = 0,
     method, never a missing day.
 
     An embedding is NOT lagged: `encode` already embedded the whole `days` window ending
-    on the day, so lagging it would hand the model `days` overlapping copies of it.
+    on the day, so lagging it would hand the model `days` overlapping copies of it. The
+    exception is a ONE-DAY embedding (manifest `one_day`, e.g. `tda`): it describes the
+    day alone, so it is a day feature — lagged by `days` and set against the patient's own
+    normal by `baseline` like every other one.
     """
     parts, embedded = [], []
     for a in artifacts:
@@ -247,7 +286,7 @@ def _features(artifacts, profile: int = 0,
             # `createdTime` these rows do not have, so it would raise, not degrade.
             tbl["date"] = pd.to_datetime(tbl["date"]).dt.normalize()
             cols = [c for c in tbl.columns if c not in _ID]
-            embedded.append(tbl[[*_ID, *cols]].rename(
+            (parts if a.manifest.get("one_day") else embedded).append(tbl[[*_ID, *cols]].rename(
                 columns={c: f"{prefix}_{c}" for c in cols}))
             continue
         parts.append(_day_features(tbl, prefix=prefix, profile=profile,
@@ -260,7 +299,7 @@ def _features(artifacts, profile: int = 0,
     covered = {a.manifest.get("stats", {}).get("signal", DEFAULT_CHANNEL)
                for a in artifacts if a.manifest.get("grain") != "day"}
     from wearable.steps.detect import _load_input   # the one allowed cross-step import
-    for ch in channels:
+    for ch in channels if blocks not in ("none", "rel") else ():
         if ch in covered:
             continue
         if not processed_files(ch):
@@ -270,19 +309,31 @@ def _features(artifacts, profile: int = 0,
         raw["p_id"] = raw["p_id"].astype(str)
         # Every channel is profiled: a slot of a 0/1 state is the share of it spent
         # asleep (or walking), which is the timing a series model needs.
-        parts.append(_day_features(
-            raw, f"raw_{ch}" if ch != DEFAULT_CHANNEL else "raw", profile=profile))
-    if not parts:
+        block = _day_features(raw, f"raw_{ch}" if ch != DEFAULT_CHANNEL else "raw", profile=profile)
+        if blocks == "grid":
+            block = block[[*_ID, *[c for c in block.columns if re.search(r"_p\d+$", str(c))]]]
+        parts.append(block)
+    if not parts and not embedded:
         raise FileNotFoundError(
             f"nothing to join: no artifacts and no ingested files for {list(channels)}")
     if shape:
         parts.append(_shape())
-    feat = parts[0]
-    for part in parts[1:]:
-        feat = feat.merge(part, on=_ID, how="outer")
-    if baseline:
-        feat = _baseline(feat, int(baseline))
-    feat = lag_window(feat, days)
+    if parts:
+        feat = parts[0]
+        for part in parts[1:]:
+            feat = feat.merge(part, on=_ID, how="outer")
+        # join8: the old per-channel gap summaries out, the three watch numbers in
+        feat = feat.drop(columns=[c for c in feat.columns if WEAR.search(str(c))])
+        if blocks == "all":
+            feat = feat.merge(_watch(), on=_ID, how="left")
+        if baseline:
+            feat = _baseline(feat, int(baseline))
+        if blocks == "rel":             # the change only: each `<col>_rel` without its `<col>`
+            rel = {c for c in feat.columns if re.search(r"_rel(_p\d+)?$", str(c))}
+            feat = feat[[c for c in feat.columns if c in _ID or c in rel]]
+        feat = lag_window(feat, days)
+    else:
+        feat = embedded[0][_ID]
     for part in embedded:
         feat = feat.merge(part, on=_ID, how="outer")
     return feat
@@ -437,7 +488,7 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
         days: int = DAYS, horizon: int = HORIZON, profile: int = PROFILE,
         channels=DEFAULT_JOIN_CHANNELS, patients=None, valid: str = "hrv",
         evaluate_on: str | None = None, wear: bool = True, shape: bool = False,
-        baseline: int = 0):
+        baseline: int = 0, blocks: str = "all", static: str = STATIC):
     """`patients` restricts the analysis population — the universe the split is drawn
     from. Use `analysis_set(name)` to name one. Omitted, every patient in the labels is
     analysed, which is the primary design: keep the population fixed, change only the
@@ -462,6 +513,12 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
         raise ValueError(f"evaluate_on must be 'val' or 'external', got {evaluate_on!r}")
     if evaluate_on and patients is not None:
         raise ValueError("the nested design fixes its own patients; drop `patients`")
+    if blocks not in BLOCKS:
+        raise ValueError(f"blocks must be one of {list(BLOCKS)}, got {blocks!r}")
+    if blocks == "rel" and not baseline:
+        raise ValueError("blocks='rel' keeps only the own-normal change columns: pass --baseline N")
+    if static not in clinical.STATIC:
+        raise ValueError(f"static must be one of {list(clinical.STATIC)}, got {static!r}")
     artifacts = list(artifacts)
 
     # The artifact's name describes the combination, so variants sit side by side.
@@ -491,8 +548,12 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
         params = {**params, "shape": True}
     if baseline:
         params = {**params, "baseline": int(baseline)}
+    if blocks != "all":
+        params = {**params, "blocks": blocks}
+    params = {**params, "static": static}
     inputs = [a.ref for a in artifacts]
-    code_hash = "join5" + ("-cpd_candidate_1" if any(a.manifest.get("cpd_schema") for a in artifacts) else "")
+    # join8: own normal as a pooled z-score, 3 watch numbers, the static block
+    code_hash = "join8" + ("-cpd_candidate_1" if any(a.manifest.get("cpd_schema") for a in artifacts) else "")
 
     if not force:
         hit = store.find(STEP, name, params, inputs, code_hash)
@@ -528,9 +589,13 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
 
     # Features first, then the window, then the labels: the lag columns of a scored day
     # may come from days the target cannot score.
-    feat = _features(artifacts, profile, channels, days, shape, baseline)
+    feat = _features(artifacts, profile, channels, days, shape, baseline, blocks)
     if not wear:
         feat = feat.drop(columns=[c for c in feat.columns if WEAR.search(str(c))])
+    # Who the patient is: age, sex, lung function, the children's history — not lagged
+    # (it does not change day to day), and only from the day each value became known.
+    st = clinical.block(feat[_ID], static)
+    feat = feat.merge(st, on=_ID, how="left") if len(st.columns) > 2 else feat
     frame = y.merge(feat, on=_ID, how="left")
     frame = frame.merge(split, on="p_id", how="left")
     frame = frame[frame["split"].notna()]
@@ -549,7 +614,7 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
     art.manifest["feature_cols"] = feature_cols
     art.complete(target=target, days=int(days), horizon=int(horizon),
                  profile=int(profile), channels=list(channels), valid=valid, wear=bool(wear),
-                 shape=bool(shape), baseline=int(baseline),
+                 shape=bool(shape), baseline=int(baseline), blocks=blocks, static=static,
                  n_universe=n_universe,
                  n_features=len(feature_cols),
                  n_train=len(tr), n_test=len(te),

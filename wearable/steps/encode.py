@@ -90,6 +90,16 @@ def run(method: str, signal: str = DEFAULT_CHANNEL, days: int = DAYS,
             f"choose one of {list(SMOOTHABLE)}. The others are ingested and become "
             f"day features in `join`, but have no level to estimate (H1)")
     spec = registry.get("encoders", method)
+    one_day = bool(getattr(spec.load(), "ONE_DAY", False))
+    if one_day:
+        # it reads the classified day alone, so one day is its whole window: one cached
+        # run serves every `--days`, and `join` lags and baselines it like a day feature
+        days = 1
+    slot = (spec.params(**overrides).get("slot_min") or {}).get(signal)
+    if slot:                        # the encoder's own slot size for this channel, in minutes
+        if 1440 % int(slot):
+            raise ValueError(f"slot_min {slot} does not divide a day")
+        profile = 1440 // int(slot)
     name = method if signal == DEFAULT_CHANNEL else f"{method}@{signal}"
     params = {**spec.params(**overrides), "signal": signal,
               "days": int(days), "profile": int(profile)}
@@ -116,7 +126,8 @@ def run(method: str, signal: str = DEFAULT_CHANNEL, days: int = DAYS,
 
     art = store.open_artifact(STEP, name, params, inputs, spec.source_hash,
                               label=spec.label)
-    emb = np.asarray(spec.entry()(series, **spec.params(**overrides)), dtype=np.float32)
+    emb = np.asarray(spec.entry()(series, **spec.params(**overrides), profile=int(profile)),
+                     dtype=np.float32)
     if emb.ndim != 2 or len(emb) != len(index):
         art.fail(f"encoder returned {emb.shape} for {len(index)} windows")
         raise RuntimeError(f"encode/{name}: expected ({len(index)}, d), got {emb.shape}")
@@ -127,6 +138,7 @@ def run(method: str, signal: str = DEFAULT_CHANNEL, days: int = DAYS,
     art.write_table("embedded", table)
     # `grain` is what tells join these rows are already per patient-day.
     art.manifest["grain"] = "day"
+    art.manifest["one_day"] = one_day
     art.complete(grain="day", signal=signal, days=int(days), profile=int(profile),
                  context=ctx, dim=int(emb.shape[1]), n_rows=len(table),
                  n_patients=int(index["p_id"].nunique()),

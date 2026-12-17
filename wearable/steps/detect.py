@@ -192,7 +192,7 @@ def _sts_null(calib, t_cal, first_day, abnormal, seed):
     tw = _whiten.noise_model(ser["stamp"], ser["t"], ser["r"], ser["raw"], ser["chunk"],
                              c2, ser["state"], ser["exposure"])
     worn = float(ser["exposure"][tw["armed"]].sum()) / 1440.0
-    return (ser["t"], tw["z"], ser["chunk"], tw["armed"], worn, tw.get("nu", 200.0)), f
+    return (ser["t"], tw["z"], ser["chunk"], tw["armed"], worn, tw.get("nu", 200.0), ser["r"]), f
 
 
 def _thresholds(modules, settings, nm, ser, cfg, budget, calib=None):
@@ -257,11 +257,11 @@ def _thresholds(modules, settings, nm, ser, cfg, budget, calib=None):
             rows.append({"recal": k, "from": stamp[p0], "calibration": "disabled",
                          "reason": failure or "no eligible null exposure"})
             continue
-        t, z, chunk, armed, worn, _ = null
+        t, z, chunk, armed, worn, _, r = null
         row = {"recal": k, "from": stamp[p0], "calibration": used,
                "null_worn_days": round(float(worn), 2), "fallback_reason": failure,
                "occupancy_cap": cfg["max_null_occupancy"], **_sts.report(fit)}
-        pri = {"chunk": chunk, "step_min": cfg["step_min"],
+        pri = {"chunk": chunk, "step_min": cfg["step_min"], "r": r,
                "nu": float(nm["tail_nu"][p0]) if np.isfinite(nm["tail_nu"][p0]) else 200.0,
                "tail_scale": float(nm["tail_scale"][p0]) if np.isfinite(nm["tail_scale"][p0]) else 1.0}
         combined = np.zeros(len(t), bool)
@@ -350,7 +350,7 @@ def _detect_patient(df: pd.DataFrame, col: str, raw_col: str, method_names, sett
         fits = [{"p_id": pid, **f} for f in nm["fits"]]
         if nm["arm"] is not None:
             thresholds, report = _thresholds(modules, settings, nm, ser, cfg, budget, calib)
-            base = {"chunk": ser["chunk"], "stamp": ser["stamp"], "raw": ser["raw"],
+            base = {"chunk": ser["chunk"], "stamp": ser["stamp"], "raw": ser["raw"], "r": ser["r"],
                     "step_min": cfg["step_min"], "armed": nm["armed"], "state": ser["state"],
                     "nu": np.where(np.isfinite(nm["tail_nu"]), nm["tail_nu"], 200.0),
                     "tail_scale": np.where(np.isfinite(nm["tail_scale"]), nm["tail_scale"], 1.0)}

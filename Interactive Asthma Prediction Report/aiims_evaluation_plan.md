@@ -5,9 +5,9 @@
 - Full cohort (198 patients): Stratified 80:20 patient-level split. Keep the exacerbation proportions. Strata are group (adult, child) × exacerbation, so both groups are in every set.
 - External validation (20%): 39 patients. Completely held out for final independent evaluation. Same exacerbation ratio as the full cohort.
 - Internal cohort (80%): 159 patients. Same exacerbation ratio as the external set. Do a further stratified 80:20 split:
-  - Training: 128 patients. Same ratio.
-  - Validation: 31 patients. Same ratio.
-- Within training (128 patients): Two separate evaluation strategies:
+  - Training: 127 patients. Same ratio.
+  - Validation: 32 patients. Same ratio.
+- Within training (127 patients): Two separate evaluation strategies:
   - Temporal holdout: 80% past data, 20% future data.
   - Random masking: 80% observed values, 20% randomly masked values.
 - Apply both strategies separately to HR, HRV and temperature.
@@ -19,10 +19,10 @@
 | Full cohort | 47 | 151 | 198 | 23.74% |
 | External validation (20%) | 9 | 30 | 39 | 23.08% |
 | Internal cohort (80%) | 38 | 121 | 159 | 23.90% |
-| Training (80% of internal) | 31 | 97 | 128 | 24.22% |
-| Internal validation (20% of internal) | 7 | 24 | 31 | 22.58% |
+| Training (80% of internal) | 31 | 96 | 127 | 24.41% |
+| Internal validation (20% of internal) | 7 | 25 | 32 | 21.88% |
 
-**Real ratios.** Whole patients cannot hit 23.74% exactly in every set. The largest difference from the full cohort is 1.16 percentage points (Internal validation (20% of internal)).
+**Real ratios.** Whole patients cannot hit 23.74% exactly in every set. The largest difference from the full cohort is 1.86 percentage points (Internal validation (20% of internal)).
 
 Every row adds up (Exacerbation + Non-exacerbation = Total), and each pair of child sets adds up to its parent.
 
@@ -33,8 +33,8 @@ Every row adds up (Exacerbation + Non-exacerbation = Total), and each pair of ch
 | Adults | Full cohort | 26 | 101 | 127 | 20.47% |
 | Adults | External validation (20%) | 5 | 20 | 25 | 20.00% |
 | Adults | Internal cohort (80%) | 21 | 81 | 102 | 20.59% |
-| Adults | Training (80% of internal) | 17 | 65 | 82 | 20.73% |
-| Adults | Internal validation (20% of internal) | 4 | 16 | 20 | 20.00% |
+| Adults | Training (80% of internal) | 17 | 64 | 81 | 20.99% |
+| Adults | Internal validation (20% of internal) | 4 | 17 | 21 | 19.05% |
 | Children | Full cohort | 21 | 50 | 71 | 29.58% |
 | Children | External validation (20%) | 4 | 10 | 14 | 28.57% |
 | Children | Internal cohort (80%) | 17 | 40 | 57 | 29.82% |
@@ -70,8 +70,8 @@ Applied independently to HR, HRV and temperature.
 | Full cohort | 198 | 15,786 | 338 | 66 | 2.14 | 152 | 51 |
 | External validation | 39 | 3,321 | 28 | 12 | 0.84 | 20 | 7 |
 | Internal cohort | 159 | 12,465 | 310 | 54 | 2.49 | 132 | 44 |
-| Training | 128 | 9,973 | 280 | 47 | 2.81 | 111 | 37 |
-| Internal validation | 31 | 2,492 | 30 | 7 | 1.2 | 21 | 7 |
+| Training | 127 | 9,436 | 242 | 42 | 2.56 | 102 | 34 |
+| Internal validation | 32 | 3,029 | 68 | 12 | 2.24 | 30 | 10 |
 
 ### Data and cleaning
 
@@ -90,6 +90,6 @@ Readings available for the two holdout strategies in the training patients (the 
 
 | signal | training patients with the signal | patients usable (≥20 readings) | readings | training portion (80%) | held-out portion (20%) |
 |---|---|---|---|---|---|
-| HR | 128 | 116 | 5,339,459 | 4,271,572 | 1,067,887 |
-| HRV | 90 | 80 | 269,411 | 215,530 | 53,881 |
-| Temperature | 80 | 67 | 337,680 | 270,147 | 67,533 |
+| HR | 127 | 116 | 5,243,275 | 4,194,625 | 1,048,650 |
+| HRV | 91 | 77 | 264,608 | 211,688 | 52,920 |
+| Temperature | 77 | 66 | 331,400 | 265,120 | 66,280 |

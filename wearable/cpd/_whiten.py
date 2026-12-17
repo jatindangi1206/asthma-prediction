@@ -436,7 +436,8 @@ def twin(stamp, r, raw, chunk, days, cfg, seed=0, state=None, cutoff=None,
     tt = (st - st[0]).astype("timedelta64[s]").astype(float) / 60.0
     tw = noise_model(st, tt, r[sel], raw[sel], ch, cfg,
                      None if state is None else np.asarray(state)[sel], exposure[sel])
-    return tt, tw["z"], ch, tw["armed"], float(exposure[sel][tw["armed"]].sum()) / 1440.0, tw.get("nu", 200.0)
+    return (tt, tw["z"], ch, tw["armed"], float(exposure[sel][tw["armed"]].sum()) / 1440.0,
+            tw.get("nu", 200.0), r[sel])
 
 
 def pick_threshold(score, armed, worn_days, rate, max_occupancy=DEFAULTS["max_null_occupancy"], time=None, chunk=None):

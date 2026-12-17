@@ -33,9 +33,10 @@ def fit(X, y, seed: int = 42, **params):
     mu, sd = _series.scale(_series.series(X))
     fitted = {"mu": mu, "sd": sd, "mask_only": bool(p["mask_only"]), "cols": list(X.columns)}
     fitted["net"] = _seq.train(_tensor(X, fitted), y, "GRU", seed, p, DEVICE)
+    fitted["static"] = _series.static_prior(X, y, seed)
     return fitted
 
 
 def predict_proba(fitted, X):
-    return _seq.run(fitted["net"], _tensor(X.reindex(columns=fitted["cols"]), fitted),
-                    device=DEVICE)
+    return _series.with_static(fitted.get("static"), X, _seq.run(
+        fitted["net"], _tensor(X.reindex(columns=fitted["cols"]), fitted), device=DEVICE))

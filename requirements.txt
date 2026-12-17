@@ -20,3 +20,11 @@ threadpoolctl==3.5.0
 openpyxl==3.1.5   # reads the AIIMS patient sheet (wearable/sources.py)
 sktime==1.2.0     # MiniRocket for path 10 (wearable/models/minirocket.py); uses numba (installed with particles)
 joblib==1.5.3
+gudhi==3.13.0     # TDA: wearable/cpd/tda.py, wearable/encoders/tda.py
+POT==0.9.7.post1  # exact Wasserstein for gudhi.wasserstein (cpd/tda.py)
+# scripts/gapfill.py round 3 only (the gap-filling test, not the pipeline); installed against the pins above
+pypots==2.1        # saits, brits
+tabpfn==10.3.0     # TabPFN V2 weights (Apache-2.0), run locally, never the cloud client
+celerite2==0.3.2   # per-patient Gaussian process
+jax==0.6.2         # CPU only: TimesFM's covariate (XReg) path
+jaxlib==0.6.2
