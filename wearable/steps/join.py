@@ -66,7 +66,10 @@ TARGETS = {
     # name        -> (label column, validity column, event id column)
     "detection": ("label", "sample", "episode"),
     "onset": ("onset_label", "onset_valid", "onset_id"),
+    # the supervisor's exacerbation (18 Dec): a flagged day +-PM2 days, event = that flag's episode
+    "detection_pm2": ("label_pm2", "sample", "episode_pm2"),
 }
+PM2 = 2
 
 # WHICH DAYS A TASK MAY BE SCORED ON.
 #
@@ -107,7 +110,7 @@ _SKIP = {"p_id", "date", "createdTime", "chunk_id", "label", "sample", "exac_day
 
 
 def _day_features(table: pd.DataFrame, prefix: str,
-                  profile: int = 0, cpd_schema: bool = False) -> pd.DataFrame:
+                  profile: int = 0, cpd_schema: bool = False, slot_stat: str = "mean") -> pd.DataFrame:
     """One row per patient-day. Numeric columns -> mean/std/min/max; `*_anomaly` flags
     -> rows flagged plus distinct events (contiguous runs), which is the honest way to
     count a sustained-regime detector. With `profile` > 0, also that many time-of-day
@@ -184,7 +187,7 @@ def _day_features(table: pd.DataFrame, prefix: str,
     n = real.groupby([t["p_id"], t["date"]]).sum().rename_axis(_ID).rename(f"{prefix}_n_rows").to_frame()
     out.append(n)
     if profile:
-        prof = _profile(t, prefix, int(profile))
+        prof = _profile(t, prefix, int(profile), stat=slot_stat)
         if prof is not None:
             out.append(prof)
     return pd.concat(out, axis=1).reset_index()
@@ -261,7 +264,8 @@ def _baseline(feat: pd.DataFrame, days: int) -> pd.DataFrame:
 
 def _features(artifacts, profile: int = 0,
               channels=DEFAULT_JOIN_CHANNELS, days: int = 1,
-              shape: bool = False, baseline: int = 0, blocks: str = "all") -> pd.DataFrame:
+              shape: bool = False, baseline: int = 0, blocks: str = "all",
+              slot_stat: str = "mean") -> pd.DataFrame:
     """Every input's day features side by side, one row per patient-day, windowed.
 
     Built independently of the labels so the window can reach days the target cannot
@@ -289,7 +293,7 @@ def _features(artifacts, profile: int = 0,
             (parts if a.manifest.get("one_day") else embedded).append(tbl[[*_ID, *cols]].rename(
                 columns={c: f"{prefix}_{c}" for c in cols}))
             continue
-        parts.append(_day_features(tbl, prefix=prefix, profile=profile,
+        parts.append(_day_features(tbl, prefix=prefix, profile=profile, slot_stat=slot_stat,
                                    cpd_schema=a.step == "detect" and bool(a.manifest.get("cpd_schema"))))
     # EVERY MODEL GETS EVERY VARIABLE. A path decides what happens to the channel it
     # processes; every other channel still goes in, raw. So the raw blocks are always
@@ -309,7 +313,8 @@ def _features(artifacts, profile: int = 0,
         raw["p_id"] = raw["p_id"].astype(str)
         # Every channel is profiled: a slot of a 0/1 state is the share of it spent
         # asleep (or walking), which is the timing a series model needs.
-        block = _day_features(raw, f"raw_{ch}" if ch != DEFAULT_CHANNEL else "raw", profile=profile)
+        block = _day_features(raw, f"raw_{ch}" if ch != DEFAULT_CHANNEL else "raw", profile=profile,
+                              slot_stat=slot_stat)
         if blocks == "grid":
             block = block[[*_ID, *[c for c in block.columns if re.search(r"_p\d+$", str(c))]]]
         parts.append(block)
@@ -424,9 +429,21 @@ def _valid_mask(lab: pd.DataFrame, target: str, valid: str) -> pd.Series:
     return any_reading & (lab[valid_col] == 1)
 
 
+def _pm2(lab: pd.DataFrame) -> pd.DataFrame:
+    """label_pm2 = 1 within PM2 days of a flagged day (`label`) of the same patient;
+    episode_pm2 = the nearest flagged day's episode."""
+    lab = lab.sort_values("date")
+    flag = lab.loc[lab["label"] == 1, ["p_id", "date", "episode"]].rename(columns={"date": "flag", "episode": "episode_pm2"})
+    m = pd.merge_asof(lab, flag, left_on="date", right_on="flag", by="p_id", direction="nearest")
+    near = (m["date"] - m["flag"]).abs().dt.days <= PM2
+    return m.assign(label_pm2=near.astype(int), episode_pm2=m["episode_pm2"].where(near)).drop(columns="flag")
+
+
 def _labels(target: str, lab: pd.DataFrame, valid: str = "hrv") -> pd.DataFrame:
     """The days this target can score, with the label, its episode id and the group."""
     y_col, valid_col, event_col = TARGETS[target]
+    if target == "detection_pm2":
+        lab = _pm2(lab)
     out = lab[_valid_mask(lab, target, valid)].copy()
     if valid != "hrv" and target == "detection":
         # `label` is `exac_day` on the study's sample days, so on a widened day set the
@@ -488,7 +505,7 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
         days: int = DAYS, horizon: int = HORIZON, profile: int = PROFILE,
         channels=DEFAULT_JOIN_CHANNELS, patients=None, valid: str = "hrv",
         evaluate_on: str | None = None, wear: bool = True, shape: bool = False,
-        baseline: int = 0, blocks: str = "all", static: str = STATIC):
+        baseline: int = 0, blocks: str = "all", static: str = STATIC, slot_stat: str = "mean"):
     """`patients` restricts the analysis population — the universe the split is drawn
     from. Use `analysis_set(name)` to name one. Omitted, every patient in the labels is
     analysed, which is the primary design: keep the population fixed, change only the
@@ -542,6 +559,10 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
         params = {**params, "valid": valid}
     if evaluate_on:
         params = {**params, "evaluate_on": evaluate_on}
+    if slot_stat not in ("mean", "median"):
+        raise ValueError(f"slot_stat must be 'mean' or 'median', got {slot_stat!r}")
+    if slot_stat != "mean":                      # keyed only off the default: old joins keep their keys
+        params = {**params, "slot_stat": slot_stat}
     if not wear:
         params = {**params, "wear": False}
     if shape:
@@ -589,7 +610,7 @@ def run(artifacts=(), target: str = "detection", seed: int = SEED,
 
     # Features first, then the window, then the labels: the lag columns of a scored day
     # may come from days the target cannot score.
-    feat = _features(artifacts, profile, channels, days, shape, baseline, blocks)
+    feat = _features(artifacts, profile, channels, days, shape, baseline, blocks, slot_stat)
     if not wear:
         feat = feat.drop(columns=[c for c in feat.columns if WEAR.search(str(c))])
     # Who the patient is: age, sex, lung function, the children's history — not lagged

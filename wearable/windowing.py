@@ -48,7 +48,7 @@ def profile_col(t: pd.DataFrame) -> str | None:
 
 
 def day_profile(t: pd.DataFrame, prefix: str, bins: int,
-                col: str | None = None) -> pd.DataFrame | None:
+                col: str | None = None, stat: str = "mean") -> pd.DataFrame | None:
     """Each day's signal binned into `bins` equal time-of-day slots.
 
     This is what turns a day from four summary statistics into an actual time series.
@@ -56,14 +56,15 @@ def day_profile(t: pd.DataFrame, prefix: str, bins: int,
     that accept a mask are told where the holes are, and the ones that do not are the
     ones whose results need reading with suspicion.
 
-    Indexed by (p_id, date), so it concatenates with the other day-feature blocks.
+    Indexed by (p_id, date), so it concatenates with the other day-feature blocks. `stat` is
+    how a slot's readings become one number: "mean" (the default) or "median".
     """
     col = col or profile_col(t)
     if col is None or col not in t.columns or bins <= 0:
         return None
     slot = (t["createdTime"].dt.hour * 60 + t["createdTime"].dt.minute) * bins // 1440
     g = (t.assign(_slot=slot, _v=pd.to_numeric(t[col], errors="coerce"))
-         .groupby([*ID, "_slot"])["_v"].mean()
+         .groupby([*ID, "_slot"])["_v"].agg(stat)
          .unstack("_slot").reindex(columns=range(bins)))
     g.columns = [f"{prefix}_p{k:03d}" for k in range(bins)]
     return g

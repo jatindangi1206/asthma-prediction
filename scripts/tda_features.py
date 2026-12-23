@@ -61,10 +61,10 @@ for v, label in SET:
         pf = df[df.p_id == pid].sort_values("date").reset_index(drop=True)
         d_exac = pf.loc[(pf.label == 1) & pf[hcol].notna(), "date"].iloc[0]
         d_norm = pf.loc[(pf.date <= d_exac - pd.Timedelta(days=7)) & pf[hcol].notna() & (pf.label == 0), "date"].iloc[-1]
-        idx, series = encode._windows("hr", 1, 144)
+        idx, series = encode._windows("hr", 1, 144, stat=tda.DEFAULTS["slot_stat"])
         def day(d):
             xs = series[((idx.p_id == pid) & (idx.date == d)).to_numpy()][0]
-            h0, h1 = tda.diagrams(tda.cloud(xs, 256, 24))
+            h0, h1 = tda.diagrams(tda.cloud(xs, tda.DEFAULTS["points"], tda.min_points(tda.DEFAULTS, len(xs))))
             fin = lambda h: [[round(float(a), 3), round(float(b), 3)] for a, b in h if np.isfinite(b) and b > a]
             return {"x": [None if not np.isfinite(q) else round(float(q), 1) for q in xs], "h0": fin(h0), "h1": fin(h1)}
         out["example"] = {"gap_days": int((d_exac - d_norm).days), "normal": day(d_norm), "exac": day(d_exac)}

@@ -28,7 +28,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--text); overflow-x: clip; }
-.wrap { max-width: 1200px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
+.wrap { max-width: 1480px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
 h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; line-height: 1.15; }
 h1 { font-size: clamp(30px, 5vw, 42px); font-weight: 800; }
 h2 { font-size: clamp(19px, 2.4vw, 23px); font-weight: 700; }
@@ -94,12 +94,37 @@ ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; max-width: 64ch; }
 .panel { display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
 .setnames { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; font-size: 13.5px; color: var(--muted); }
 .setnames code { color: var(--shape); }
+.jd-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 22px; align-items: center; }
+@media (max-width: 760px) { .jd-hero { grid-template-columns: minmax(0, 1fr); } }
+.jd-side { display: grid; gap: 12px; min-width: 0; align-content: center; }
+.jd-big { font: 600 15px/1.5 var(--mono); color: var(--ink); min-height: 3em; }
+#jd-art { touch-action: none; cursor: pointer; }
+#jd-lock[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.jd-btn { font-size: 13.5px !important; }
+.jd-days button { padding: 4px 8px; min-height: 32px; font: 500 12px var(--mono); }
+.jd-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; background: var(--surface); }
+.jd-dh { font: 700 17px var(--display); }
+.jd-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.jd-stats > div { border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px; display: grid; gap: 1px; min-width: 0; }
+.jd-stats b { font: 700 20px var(--display); font-variant-numeric: tabular-nums; color: var(--ink); }
+#jd-spark { touch-action: none; cursor: crosshair; }
+.jd-steps button { min-width: 38px; }
+.jd-say { border-left: 3px solid var(--shape); padding: 4px 0 4px 12px; display: grid; gap: 4px; min-height: 5.2em; }
+.jd-say b { font: 700 16px var(--display); color: var(--ink); }
+.jd-say p { max-width: 90ch; }
 .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { font: 500 13.5px var(--text); color: var(--ink); background: none; border: 0; padding: 7px 11px; min-height: 38px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .seg button:focus-visible { outline: 2px solid var(--shape); outline-offset: -2px; }
+.pdrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.pdrow h3 { font-size: 13px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 500 12.5px var(--mono); color: var(--muted); }
 .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ctl select, .ctl .nav { font: 500 14px var(--text); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-height: 38px; padding: 0 10px; max-width: 100%; }
+.ctl .nav { min-width: 38px; cursor: pointer; font-size: 18px; }
+.ppg { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 10px; }
+.ppc { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; display: grid; gap: 4px; min-width: 0; }
+.ppc .lab { font-size: 11.5px; } .ppc .two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 560px) { .cols3 { grid-template-columns: minmax(0, 1fr); } }
 td.bar { position: relative; min-width: 120px; text-align: left; }
@@ -111,15 +136,30 @@ td.bar span { position: relative; font-weight: 600; } td.bar small { position: r
 <header>
   <h1>The shape of a day</h1>
   <p>Does a day's heart-rate shape change on an exacerbation day?</p>
-  <div class="chips"><span class="chip" style="color:var(--hrv)">features computed · all AIIMS days</span><span class="chip" style="color:var(--shape)">no model trained yet</span></div>
+  <div class="chips"><span class="chip" style="color:var(--hrv)">features computed · all AIIMS days</span><span class="chip" style="color:var(--shape)">22 Dec settings · models re-run</span></div>
 </header>
+
+<section>
+  <div class="q">Settings as of 22 Dec · a first pass, open to change</div>
+  <h2>Five choices, made and run</h2>
+  <figure>
+    <ol class="lab" style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li><b>Stuck heart rate is missing.</b> One exact value for 60+ consecutive minutes is a stuck watch: 6.7 % of raw heart-rate minutes, 114 of 198 patients (median 5.5 % of an affected patient's minutes). Only the heart-rate value goes; the day and its other readings stay. Exacerbators are hit more (38 of 47, against 76 of 151).</li>
+      <li><b>Every point, no thinning.</b> A 10-min slot is the median of its minutes.</li>
+      <li><b>A day needs 4 hours of points</b>, for every signal: 24 points at 10-min slots, 240 at 1-min. Loops only match the whole day's once a stretch covers most of the day (8–12 h), so 4 h keeps days rather than demanding a full one. The model is given each day's point count.</li>
+      <li><b>Radii per signal</b>, log-spaced from the smallest bar to the 99.9th percentile of deaths: HRV 0.25–53 ms, heart rate 0.04–35 bpm. The Betti input reads 128 radii, the 44-number summary 16.</li>
+      <li><b>Alpha complex and Vietoris–Rips</b>, both, in the diagrams and the models. Normal days = outside the ±2-day window of every flag.</li>
+    </ol>
+    <p class="take">The diagrams and the A model results (shape numbers, Betti vector, alpha and Rips) use these settings. Rows marked “· Rips” are Vietoris–Rips; the rest are alpha. The B rows (change against own normal) are still from the 17 Dec run (24-point minimum, shared radii, stuck minutes kept) and have not been re-run.</p>
+  </figure>
+</section>
 
 <section>
   <div class="q">Step 1 · readings → points</div>
   <h2>Three readings in a row make one point</h2>
   <figure>
     <div class="cols">
-      <div class="col n"><h3>Normal day (7 days before)</h3><svg id="s-norm" viewBox="0 0 400 150" role="img" aria-label="Heart rate across the normal day"></svg></div>
+      <div class="col n"><h3>Normal day (one day, a week earlier)</h3><svg id="s-norm" viewBox="0 0 400 150" role="img" aria-label="Heart rate across the normal day"></svg></div>
       <div class="col e"><h3>Exacerbation day</h3><svg id="s-exac" viewBox="0 0 400 150" role="img" aria-label="Heart rate across the exacerbation day"></svg></div>
     </div>
     <div class="read" id="pt"></div>
@@ -127,7 +167,7 @@ td.bar span { position: relative; font-weight: 600; } td.bar small { position: r
       <div class="col"><svg id="c-norm" viewBox="0 0 400 330" role="img" aria-label="Point cloud of the normal day"></svg></div>
       <div class="col"><svg id="c-exac" viewBox="0 0 400 330" role="img" aria-label="Point cloud of the exacerbation day"></svg></div>
     </div>
-    <p class="lab">One patient, real heart rate, 10-min slots. Dots on the diagonal: no change in 10 min. Far from it: a jump. The third reading is depth, used in the maths, not drawn.</p>
+    <p class="lab">One patient, real heart rate, two single days 7 days apart. 10-min slots: each slot is the median of its minute readings; a slot with none stays empty. Dots on the diagonal: no change in 10 min. Far from it: a jump. The third reading is depth, used in the maths, not drawn.</p>
   </figure>
 </section>
 
@@ -147,23 +187,28 @@ td.bar span { position: relative; font-weight: 600; } td.bar small { position: r
 
 
 <section id="pd">
-  <div class="q">Persistence diagrams · real days, saved bar by bar</div>
+  <div class="q">Persistence diagrams · real days, every point, saved bar by bar</div>
   <h2>Each bar becomes one dot: born at x, dies at y</h2>
   <div class="panel">
+    <div class="ctl"><span class="lab">complex</span><div class="seg" id="pd-cx"></div></div>
     <div class="ctl"><span class="lab">setting</span><div class="seg" id="pd-set"></div></div>
     <div class="ctl"><span class="lab">signal</span><div class="seg" id="pd-sig"></div></div>
+    <div class="ctl"><span class="lab">count</span><div class="seg" id="pd-norm"></div></div>
+    <div class="ctl"><span class="lab">normal days</span><div class="seg" id="pd-view"></div></div>
   </div>
   <figure>
-    <div class="ctl"><span class="lab">exacerbator</span><div class="seg" id="pd-ex"></div><span class="lab" id="pd-gap"></span></div>
-    <div class="cols">
-      <div class="col n"><h3>Normal day</h3><svg id="pd-n" viewBox="0 0 320 345" role="img" aria-label="Persistence diagram of the normal day"></svg></div>
-      <div class="col e"><h3>Exacerbation day</h3><svg id="pd-e" viewBox="0 0 320 345" role="img" aria-label="Persistence diagram of the exacerbation day"></svg></div>
+    <div class="ctl"><button class="nav" id="pd-prev" aria-label="Previous patient">‹</button><select id="pd-pat" aria-label="Patient"></select><button class="nav" id="pd-next" aria-label="Next patient">›</button><span class="lab" id="pd-gap"></span></div>
+    <div class="cols" id="pd-two">
+      <div class="col n"><h3 id="pd-nh">Normal days</h3><svg id="pd-n" viewBox="0 0 320 345" role="img" aria-label="Persistence diagram of the normal days"></svg></div>
+      <div class="col e"><h3 id="pd-eh">Exacerbation day</h3><svg id="pd-e" viewBox="0 0 320 345" role="img" aria-label="Persistence diagram of the exacerbation day"></svg></div>
     </div>
-    <div class="legend"><span><i class="sw" style="background:var(--faint);border-radius:50%"></i>H0 cluster</span><span><i class="sw" style="background:var(--shape)"></i>H1 loop</span><span>dashed = born and died at once</span></div>
-    <p class="lab">Far above the dashed line = lived long = real shape. Close to it = noise. Every cluster is born at 0 (each point starts alone), so H0 dots sit on the left edge. The one cluster that never dies is left out.</p>
+    <div class="pdrow" id="pd-row" hidden></div>
+    <div class="legend" id="pd-lg"></div>
+    <p class="lab" id="pd-nl"></p>
+    <p class="lab">Normal = outside the ±2-day window of every flagged day, so the 2 days just before the exacerbation day never count as normal. Vietoris–Rips is drawn in GUDHI's own unit, edge length = 2 × ball radius, so its axes run about twice as far as alpha's. Far above the dashed line = lived long = real shape. Close to it = noise. Every cluster is born at 0 (each point starts alone), so H0 dots sit on the left edge. The one cluster that never dies is left out.</p>
   </figure>
   <figure>
-    <div class="lab">Loops (H1) · each exacerbator's own days, averaged</div>
+    <div class="lab">Loops (H1) · each exacerbator's own days, averaged · exacerbation = within ±2 days of a flag</div>
     <h2 id="pd-h1h"></h2>
     <div class="cols3">
       <div class="col"><h3 style="color:var(--norm)">normal days</h3><svg id="pd-hn" viewBox="0 0 220 225" role="img" aria-label="Average loop diagram, normal days"></svg></div>
@@ -181,6 +226,315 @@ td.bar span { position: relative; font-weight: 600; } td.bar small { position: r
   </figure>
 </section>
 
+<section id="pp">
+  <div class="q">Betti curves, every day of a patient · 1-min heart rate · 3-D</div>
+  <h2 id="pp-gh"></h2>
+  <figure>
+    <svg id="pp-gap" viewBox="0 0 900 90" role="img" aria-label="Days between consecutive exacerbation episodes"></svg>
+    <p class="lab" id="pp-gn"></p>
+  </figure>
+  <h2 id="pp-h"></h2>
+  <figure>
+    <div class="ctl"><button class="nav" id="pp-prev" aria-label="Previous patient">‹</button><select id="pp-sel" aria-label="Patient"></select><button class="nav" id="pp-next" aria-label="Next patient">›</button><button class="nav" id="pp-dprev" aria-label="Previous day">‹</button><select id="pp-day" aria-label="Day"></select><button class="nav" id="pp-dnext" aria-label="Next day">›</button><div class="seg" id="pp-norm"></div></div>
+    <div class="ctl"><div class="seg" id="pp-hk"></div><div class="seg" id="pp-cls"></div></div>
+    <svg id="pp-b" viewBox="0 0 900 340" role="img" aria-label="Betti 0 and Betti 1 curves of this patient's days"></svg>
+    <div class="legend" id="pp-lg"></div>
+    <p class="lab" id="pp-gl"></p>
+  </figure>
+  <h2 id="pp-ah"></h2>
+  <div class="cols">
+    <figure><div class="lab">clusters (H0) per point, median within patient, then over patients</div><svg id="pp-a0" viewBox="0 0 440 260" role="img" aria-label="Mean H0 per point by class"></svg></figure>
+    <figure><div class="lab">loops (H1) per point</div><svg id="pp-a1" viewBox="0 0 440 260" role="img" aria-label="Mean H1 per point by class"></svg></figure>
+  </div>
+  <div class="legend"><span><i class="sw" style="background:var(--exac)"></i>exacerbation (flagged ±2 days)</span><span><i class="sw" style="background:var(--hrv)"></i>clean (midpoint between episodes)</span><span><i class="sw" style="background:var(--norm)"></i>far (≥14 days from a flag)</span></div>
+  <p class="take" id="pp-t3"></p>
+  <p class="lab" id="pp-an"></p>
+</section>
+
+<section id="jd">
+  <div class="q" id="jd-k">Run of 19 Dec, 17:07–18:23 · 160 trainings · time-JEPA, the council's design · medians throughout · verdict: no go</div>
+  <h2>One day of heart rate → learn its shape without labels → is today unusual for this patient?</h2>
+  <figure>
+    <div class="jd-hero">
+      <svg id="jd-art" viewBox="-40 0 680 600" role="img" aria-label="Fifteen days of one patient's heart rate drawn as concentric rings, oldest inside, today outside; each tick is a 5-minute median, pointing out above the patient's normal and in below it"></svg>
+      <div class="jd-side">
+        <div class="seg" id="jd-win" role="group" aria-label="Which window"></div>
+        <div class="seg jd-days" id="jd-days" role="group" aria-label="Day"></div>
+        <div class="ctl"><button class="nav jd-btn" id="jd-lock" aria-pressed="false">🔓 lock this day</button><span class="lab">or click a ring · click again to unlock</span></div>
+        <div class="jd-card">
+          <div class="jd-dh" id="jd-dh"></div>
+          <div class="jd-stats" id="jd-stats"></div>
+          <svg id="jd-spark" viewBox="0 0 420 122" role="img" aria-label="The selected day as a line, own normal dashed; move along it to read each 5 minutes"></svg>
+          <p class="read" id="jd-cur">Move along a ring, or along this line, to read each 5 minutes.</p>
+        </div>
+        <p class="lab">Fifteen days of one patient, a ring per day: oldest inside, today outside, midnight at the top. A tick is the median of 5 minutes, pointing <b style="color:var(--exac)">out</b> above this patient's own normal and <b style="color:var(--hrv)">in</b> below. Gaps: watch off. One row of the 15-day input: 15 × 288 numbers.</p>
+      </div>
+    </div>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 900 430" role="img" aria-label="Input: heart rate in 5-minute median slots for the classified day and up to 14 earlier days, cut into 48 half-hour tokens. Model: a time-JEPA learns the shape of a day without labels, then each day is scored against the patient's own earlier days. Output: a probability per day.">
+      <text x="10" y="18" style="fill:var(--ink)" font-weight="700" font-size="13">INPUT · one row per day</text>
+      <text x="350" y="18" style="fill:var(--ink)" font-weight="700" font-size="13">MODEL · 3 parts</text>
+      <text x="700" y="18" style="fill:var(--ink)" font-weight="700" font-size="13">OUTPUT</text>
+      <rect x="46" y="34" width="250" height="160" rx="8" style="fill:var(--surface);stroke:var(--line)"/>
+      <rect x="34" y="44" width="250" height="160" rx="8" style="fill:var(--surface);stroke:var(--line)"/>
+      <rect x="22" y="54" width="250" height="160" rx="8" style="fill:var(--surface);stroke:var(--exac)" stroke-width="1.5"/>
+      <text x="34" y="76" style="fill:var(--exac)" font-weight="700" font-size="12">the day + up to 14 days before</text>
+      <text x="34" y="100" font-size="12" style="fill:var(--ink)">heart rate only</text>
+      <text x="34" y="120" font-size="12" style="fill:var(--ink)">288 five-minute slots</text>
+      <text x="34" y="138" font-size="11">(median bpm in each 5 min)</text>
+      <g id="jd-ov-tok"></g>
+      <text x="34" y="200" font-size="11">→ 48 half-hour tokens</text>
+      <text x="22" y="240" font-size="11.5" style="fill:var(--ink)">no Betti · no HRV · no age, sex, LFT</text>
+      <text x="22" y="258" font-size="11">the shape of the day alone</text>
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" style="fill:var(--faint)"/></marker></defs>
+      <path d="M300 130 H 344" style="stroke:var(--faint)" stroke-width="2" marker-end="url(#ar2)"/>
+      <rect x="350" y="34" width="320" height="74" rx="10" style="fill:var(--tint);stroke:var(--shape)" stroke-width="1.5"/>
+      <text x="364" y="56" style="fill:var(--shape)" font-weight="700" font-size="12.5">① learn a day's shape · no labels</text>
+      <text x="364" y="76" font-size="12" style="fill:var(--ink)">hide 4 parts of the day, guess them from the rest</text>
+      <text x="364" y="96" font-size="11">training patients only · 0.47 M weights</text>
+      <path d="M510 110 V 126" style="stroke:var(--faint)" stroke-width="2" marker-end="url(#ar2)"/>
+      <rect x="350" y="130" width="320" height="74" rx="10" style="fill:var(--tint);stroke:var(--line)"/>
+      <text x="364" y="152" style="fill:var(--ink)" font-weight="700" font-size="12.5">② score each day against its own patient</text>
+      <text x="364" y="172" font-size="12" style="fill:var(--ink)">today vs the median of their earlier days</text>
+      <text x="364" y="192" font-size="11">no number pooled over other patients</text>
+      <path d="M510 206 V 222" style="stroke:var(--faint)" stroke-width="2" marker-end="url(#ar2)"/>
+      <rect x="350" y="226" width="320" height="54" rx="10" style="fill:var(--tint);stroke:var(--line)"/>
+      <text x="364" y="248" style="fill:var(--ink)" font-weight="700" font-size="12.5">③ a small logistic head on 5 numbers</text>
+      <text x="364" y="268" font-size="11">the only part that ever sees a label</text>
+      <path d="M672 252 C 686 252 686 110 698 100" style="stroke:var(--faint);fill:none" stroke-width="2" marker-end="url(#ar2)"/>
+      <rect x="700" y="34" width="190" height="130" rx="10" style="fill:var(--surface);stroke:var(--exac)" stroke-width="1.5"/>
+      <text x="712" y="58" style="fill:var(--exac)" font-weight="700" font-size="12.5">a probability per day</text>
+      <text x="712" y="82" font-size="12" style="fill:var(--ink)">"is this day within ±2</text>
+      <text x="712" y="100" font-size="12" style="fill:var(--ink)">days of a flagged day?"</text>
+      <text x="712" y="124" font-size="11">same answer key as the</text><text x="712" y="140" font-size="11">Betti run below</text>
+      <rect x="700" y="176" width="190" height="104" rx="10" style="fill:var(--surface);stroke:var(--line)"/>
+      <text x="712" y="200" style="fill:var(--ink)" font-weight="700" font-size="12.5">scored on unseen patients</text>
+      <text x="712" y="222" font-size="12" style="fill:var(--ink)">• AUROC within patient</text>
+      <text x="712" y="242" font-size="12" style="fill:var(--ink)">• AUROC over all days</text>
+      <text x="712" y="264" font-size="11">5 folds, each patient once</text>
+      <text x="10" y="318" style="fill:var(--ink)" font-weight="700" font-size="13">ABLATION · how many days the row holds (own normal = the earlier ones)</text>
+      <g font-size="12" text-anchor="middle" id="jd-abl"></g>
+      <text x="10" y="420" font-size="11">8 windows × 4 arms (J and three controls, part 5) × 5 folds = 160 trainings · 15 days is the council's design</text>
+    </svg>
+  </figure>
+
+  <h2>1 · What goes in: a day cut into 48 half-hour tokens</h2>
+  <figure>
+    <svg id="jd-in" viewBox="0 0 900 230" role="img" aria-label="Today's heart rate from the window above in 5-minute medians, with the 48 half-hour tokens marked below; hover a token to read its six values"></svg>
+    <p class="read" id="jd-inr">Hover a token (a box under the curve).</p>
+    <ul>
+      <li><b>Slot</b>: the median heart rate of 5 minutes (5 one-minute readings). 288 a day. Nothing is filled in; an unworn slot stays empty.</li>
+      <li><b>Token</b>: 6 slots = half an hour. It carries its 6 values, 6 "worn" marks, and its time of day.</li>
+      <li>Why half an hour: half-hour levels hold 73 % of the minute-to-minute variation in heart rate; inside a half hour it is mostly ±1 bpm jitter.</li>
+      <li>A day counts if at least 8 tokens (4 hours) are worn.</li>
+    </ul>
+  </figure>
+
+  <h2>2 · How it learns the shape of a day, with no labels: one training step</h2>
+  <figure>
+    <div class="ctl"><button class="nav" id="jd-sp" aria-label="Previous stage">‹</button><div class="seg jd-steps" id="jd-steps" role="group" aria-label="Stage of one training step"></div><button class="nav" id="jd-sn" aria-label="Next stage">›</button><button class="nav jd-btn" id="jd-mplay" aria-pressed="false">▶ play the step</button><button class="nav jd-btn" id="jd-mnew">hide 4 new blocks</button></div>
+    <svg id="jd-mask" viewBox="0 0 900 430" role="img" aria-label="One training step: today's 48 tokens with 4 hidden blocks; the visible ones go through the context encoder and the predictor to a guess for each hidden token; the whole day goes through the target encoder to the answer; guess and answer are compared; the miss trains the context encoder and predictor, and the target encoder follows as a slow copy"></svg>
+    <div class="jd-say"><b id="jd-st"></b><p id="jd-sx"></p></div>
+    <p class="lab" id="jd-mr"></p>
+  </figure>
+  <figure>
+    <div class="ctl"><label for="jd-m">how slowly the target encoder follows</label><input type="range" id="jd-m" min="0.8" max="0.995" step="0.005" value="0.96"><span id="jd-mv" class="lab"></span></div>
+    <svg id="jd-ema" viewBox="0 0 900 190" role="img" aria-label="One weight of the context encoder over training steps, jittery, and the same weight in the target encoder, a slow average of it"></svg>
+    <ul>
+      <li>Stage 6 up close: one weight over training. <b style="color:var(--shape)">Thin</b>: the context encoder, which jumps at every step. <b style="color:var(--norm)">Thick</b>: the target encoder, an exponential moving average of it. Drag the slider.</li>
+      <li>A steady target is what stops the trivial answer ("every day is the same point"): the model cannot move the goalposts to meet its own guesses.</li>
+      <li>The real run starts at 0.996 and rises to 1 by the end of training (the target then stops moving).</li>
+    </ul>
+  </figure>
+
+  <h2>3 · How a day is scored: against the same patient's own normal</h2>
+  <figure>
+    <div class="ctl"><label for="jd-n">days in the row</label><input type="range" id="jd-n" min="1" max="15" step="1" value="15"><span id="jd-nv" class="lab"></span></div>
+    <svg id="jd-own" viewBox="0 0 900 300" role="img" aria-label="The median heart rate of each of the 15 days; the earlier days inside the window give the patient's own normal, as a median (used) and as a mean (for comparison); today is compared with the median"></svg>
+    <p class="read" id="jd-or"></p>
+    <ul>
+      <li><b>Own normal</b>: the median over the earlier worn days in the same row (at least 4 hours worn), so always this patient and never anyone else. The dashed mean is drawn only for comparison: the readout shows how far the most unusual real day pulls each.</li>
+      <li>The slider is the ablation. At 15 days the normal comes from up to 14 earlier days (the council's design); at 1 day there is none, and the comparison is set to 0 and flagged.</li>
+      <li>The model compares two learned numbers this way, not the bpm shown here:
+        <b>surprise</b>, the median miss over the hidden tokens across 8 fixed maskings, minus the median surprise of the earlier days;
+        and <b>distance</b>, the median |today − own normal| of the day summary (96 numbers, each a median over the worn tokens).</li>
+      <li>C1, the bar to beat, does exactly what this picture shows: today's median bpm minus the own normal.</li>
+    </ul>
+  </figure>
+
+  <h2>4 · The answer: 5 numbers → a probability</h2>
+  <figure>
+    <svg id="jd-head" viewBox="0 0 900 96" role="img" aria-label="Five numbers go into a class-weighted logistic regression, which outputs a probability"></svg>
+    <ul>
+      <li>Class-weighted, because only 4 % of training days have y = 1.</li>
+      <li>So few inputs that the 372 training positives cannot be memorised.</li>
+    </ul>
+  </figure>
+
+  <h2>5 · Four arms: identical except for what the day is scored by</h2>
+  <figure>
+    <div class="scroll"><table>
+      <thead><tr><th>arm</th><th style="text-align:left">the day is described by</th><th style="text-align:left">the question it answers</th></tr></thead>
+      <tbody>
+        <tr><td style="color:var(--m-jepa);font-weight:700">J · jepa_day</td><td style="text-align:left">the trained time-JEPA: surprise + summary</td><td style="text-align:left">does a learned day shape find exacerbations?</td></tr>
+        <tr><td style="color:var(--m-cat);font-weight:700">C1 · day_level</td><td style="text-align:left">the day's median heart rate, today and minus own normal</td><td style="text-align:left">the bar to beat: is it just "heart rate up for this patient"?</td></tr>
+        <tr><td style="color:var(--m-no);font-weight:700">C2 · jepa_day_untrained</td><td style="text-align:left">the same network, random weights</td><td style="text-align:left">does the training matter, or only the architecture?</td></tr>
+        <tr><td style="color:var(--m-xgb);font-weight:700">C3 · day_raw48</td><td style="text-align:left">the 48 half-hour medians, distance to own normal</td><td style="text-align:left">does learning beat simply comparing the raw day?</td></tr>
+      </tbody>
+    </table></div>
+    <p class="lab">Same rows, same window, same own-normal days, same head, same folds. One file each in wearable/models/.</p>
+  </figure>
+
+  <h2>6 · How we decide, fixed before the run</h2>
+  <div class="cols">
+    <figure style="border-color:var(--m-rnn);align-content:start"><div class="lab" style="color:var(--m-rnn)">GO: worth building on, if all hold</div>
+      <ul><li>J within-patient AUROC ≥ 0.60</li><li>J beats C1 by ≥ 0.05, with the 95 % interval above 0</li><li>J beats C2 and C3</li><li>J does not just follow wear time (within-patient correlation with hours worn below 0.2)</li></ul></figure>
+    <figure style="border-color:var(--exac);align-content:start"><div class="lab" style="color:var(--exac)">NO-GO: stop, and report it as a measured negative</div>
+      <ul><li>J does not beat C1, or</li><li>J is within 0.02 of C2 (training adds nothing)</li><li>No re-tuning until something wins by chance.</li></ul></figure>
+  </div>
+  <p class="lab">Within-patient AUROC: each validation patient's own days only, then the mean over patients. Pooled over the 5 folds, so every internal patient counts once. J − C1 is the mean per-patient difference; its interval comes from resampling patients.</p>
+
+  <h2 id="jd-ih">The input file: what the model reads</h2>
+  <figure>
+    <div class="scroll"><table id="jd-t" style="font-size:12px;white-space:nowrap"></table></div>
+    <p class="lab" id="jd-tn"></p>
+  </figure>
+
+  <h2 id="jd-rh">Results: within-patient AUROC, 1 to 15 days of input</h2>
+  <div class="cols">
+    <figure><div class="lab">AUROC within each patient, mean over patients (the GO measure)</div><svg id="jd-r0" viewBox="0 0 440 290" role="img" aria-label="Within-patient AUROC by days of input, one line per arm"></svg></figure>
+    <figure><div class="lab">AUROC over all validation days</div><svg id="jd-r1" viewBox="0 0 440 290" role="img" aria-label="AUROC by days of input, one line per arm"></svg></figure>
+  </div>
+  <div class="legend" id="jd-lg"></div>
+  <div class="scroll"><table id="jd-rt"></table></div>
+  <p class="take" id="jd-v"></p>
+</section>
+
+<section id="next">
+  <div class="q">Run of 19 Dec, 14:13–14:25 · 210 trainings · settings before 22 Dec (32 radii, thinned to 256 points)</div>
+  <h2>Betti per point + age, sex, LFT → model → is this day within ±2 days of a flagged day?</h2>
+  <figure>
+    <svg viewBox="0 0 900 400" role="img" aria-label="Inputs: normalised Betti numbers of heart rate and HRV for N days plus age, sex and three lung-function numbers; six models; output a probability per day">
+      <text x="10" y="18" style="fill:var(--ink)" font-weight="700" font-size="13">INPUT · one row per day</text>
+      <text x="420" y="18" style="fill:var(--ink)" font-weight="700" font-size="13">MODEL</text>
+      <text x="610" y="18" style="fill:var(--ink)" font-weight="700" font-size="13">OUTPUT</text>
+      <!-- day cards, stacked: d6 at the back, d0 (the classified day) at the front -->
+      <g>
+        <rect x="58" y="34" width="300" height="150" rx="8" style="fill:var(--surface);stroke:var(--line)"/>
+        <rect x="46" y="44" width="300" height="150" rx="8" style="fill:var(--surface);stroke:var(--line)"/>
+        <rect x="34" y="54" width="300" height="150" rx="8" style="fill:var(--surface);stroke:var(--line)"/>
+        <rect x="22" y="64" width="300" height="150" rx="8" style="fill:var(--surface);stroke:var(--shape)" stroke-width="1.5"/>
+        <text x="34" y="84" style="fill:var(--shape)" font-weight="700" font-size="12">the day + up to 6 days before</text>
+        <rect x="34" y="96" width="134" height="48" rx="5" style="fill:var(--exac)" fill-opacity=".14"/>
+        <text x="101" y="116" text-anchor="middle" style="fill:var(--ink)" font-size="12">heart rate · H0</text><text x="101" y="134" text-anchor="middle" font-size="11">32 radii ÷ points</text>
+        <rect x="176" y="96" width="134" height="48" rx="5" style="fill:var(--shape)" fill-opacity=".14"/>
+        <text x="243" y="116" text-anchor="middle" style="fill:var(--ink)" font-size="12">heart rate · H1</text><text x="243" y="134" text-anchor="middle" font-size="11">32 radii ÷ points</text>
+        <rect x="34" y="152" width="134" height="48" rx="5" style="fill:var(--exac)" fill-opacity=".14"/>
+        <text x="101" y="172" text-anchor="middle" style="fill:var(--ink)" font-size="12">HRV · H0</text><text x="101" y="190" text-anchor="middle" font-size="11">32 radii ÷ points</text>
+        <rect x="176" y="152" width="134" height="48" rx="5" style="fill:var(--shape)" fill-opacity=".14"/>
+        <text x="243" y="172" text-anchor="middle" style="fill:var(--ink)" font-size="12">HRV · H1</text><text x="243" y="190" text-anchor="middle" font-size="11">32 radii ÷ points</text>
+        <text x="365" y="130" font-size="12" style="fill:var(--ink)">128</text><text x="365" y="146" font-size="11">per day</text>
+      </g>
+      <text x="190" y="236" text-anchor="middle" font-size="18" style="fill:var(--faint)">+</text>
+      <rect x="22" y="250" width="300" height="62" rx="8" style="fill:var(--surface);stroke:var(--hrv)" stroke-width="1.5"/>
+      <text x="34" y="268" style="fill:var(--hrv)" font-weight="700" font-size="12">who the patient is · same every day</text>
+      <text x="34" y="289" font-size="12" style="fill:var(--ink)">age · sex · FEV1 % · FEV1/FVC</text><text x="34" y="304" font-size="12" style="fill:var(--ink)">· change after reliever</text>
+      <text x="365" y="284" font-size="12" style="fill:var(--ink)">5</text>
+      <!-- arrows -->
+      <path d="M392 170 H 418" style="stroke:var(--faint)" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M392 280 C 405 280 405 190 418 180" style="stroke:var(--faint);fill:none" stroke-width="2"/>
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" style="fill:var(--faint)"/></marker></defs>
+      <!-- models -->
+      <rect x="420" y="40" width="160" height="268" rx="10" style="fill:var(--tint);stroke:var(--line)"/>
+      <text x="500" y="70" text-anchor="middle" font-size="12.5" style="fill:var(--ink)">always_no (reference)</text>
+      <text x="500" y="104" text-anchor="middle" font-size="12.5" style="fill:var(--ink)">xgboost</text>
+      <text x="500" y="138" text-anchor="middle" font-size="12.5" style="fill:var(--ink)">catboost</text>
+      <text x="500" y="172" text-anchor="middle" font-size="12.5" style="fill:var(--ink)">rnn</text>
+      <text x="500" y="206" text-anchor="middle" font-size="12.5" style="fill:var(--ink)">lstm</text>
+      <text x="500" y="240" text-anchor="middle" font-size="12.5" style="fill:var(--ink)">jepa</text>
+      <text x="500" y="282" text-anchor="middle" font-size="11">each trained separately</text>
+      <path d="M582 170 H 608" style="stroke:var(--faint)" stroke-width="2" marker-end="url(#ar)"/>
+      <!-- output -->
+      <rect x="610" y="40" width="280" height="110" rx="10" style="fill:var(--surface);stroke:var(--exac)" stroke-width="1.5"/>
+      <text x="624" y="64" style="fill:var(--exac)" font-weight="700" font-size="12.5">a probability for each day</text>
+      <text x="624" y="88" font-size="12" style="fill:var(--ink)">"is this day within ±2 days</text>
+      <text x="624" y="106" font-size="12" style="fill:var(--ink)">of a flagged exacerbation day?"</text>
+      <text x="624" y="132" font-size="11">answer key: y = 1 on 541 days</text>
+      <rect x="610" y="166" width="280" height="142" rx="10" style="fill:var(--surface);stroke:var(--line)"/>
+      <text x="624" y="190" style="fill:var(--ink)" font-weight="700" font-size="12.5">scored on unseen patients</text>
+      <text x="624" y="214" font-size="12" style="fill:var(--ink)">• AUROC over all days</text>
+      <text x="624" y="236" font-size="12" style="fill:var(--ink)">• AUROC within each patient</text>
+      <text x="624" y="258" font-size="12" style="fill:var(--ink)">• episodes caught, false alarms</text>
+      <text x="624" y="284" font-size="11">5 seeds · train 127 patients ·</text><text x="624" y="300" font-size="11">validation 32 · test kept back</text>
+      <!-- ablation strip -->
+      <text x="10" y="340" style="fill:var(--ink)" font-weight="700" font-size="13">ABLATION · how many days the model sees</text>
+      <g font-size="12" text-anchor="middle">
+        <rect x="10" y="352" width="118" height="40" rx="6" style="fill:var(--shape)" fill-opacity=".85"/><text x="69" y="370" style="fill:var(--bg)">7 days</text><text x="69" y="386" style="fill:var(--bg)" font-size="11">901 numbers</text>
+        <rect x="136" y="352" width="118" height="40" rx="6" style="fill:var(--shape)" fill-opacity=".74"/><text x="195" y="370" style="fill:var(--bg)">6 days</text><text x="195" y="386" style="fill:var(--bg)" font-size="11">773</text>
+        <rect x="262" y="352" width="118" height="40" rx="6" style="fill:var(--shape)" fill-opacity=".63"/><text x="321" y="370" style="fill:var(--bg)">5 days</text><text x="321" y="386" style="fill:var(--bg)" font-size="11">645</text>
+        <rect x="388" y="352" width="118" height="40" rx="6" style="fill:var(--shape)" fill-opacity=".52"/><text x="447" y="370" style="fill:var(--bg)">4 days</text><text x="447" y="386" style="fill:var(--bg)" font-size="11">517</text>
+        <rect x="514" y="352" width="118" height="40" rx="6" style="fill:var(--shape)" fill-opacity=".42"/><text x="573" y="370" style="fill:var(--ink)">3 days</text><text x="573" y="386" style="fill:var(--ink)" font-size="11">389</text>
+        <rect x="640" y="352" width="118" height="40" rx="6" style="fill:var(--shape)" fill-opacity=".3"/><text x="699" y="370" style="fill:var(--ink)">2 days</text><text x="699" y="386" style="fill:var(--ink)" font-size="11">261</text>
+        <rect x="766" y="352" width="124" height="40" rx="6" style="fill:var(--shape)" fill-opacity=".18"/><text x="828" y="370" style="fill:var(--ink)">1 day</text><text x="828" y="386" style="fill:var(--ink)" font-size="11">133</text>
+      </g>
+    </svg>
+    <p class="lab">7 windows × 6 models × 5 seeds = 210 trainings. numbers = 128 per day × days + 5.</p>
+  </figure>
+  <h2 id="pm-ih">The input file: what the model reads</h2>
+  <figure>
+    <div class="scroll"><table id="pm-t" style="font-size:12px;white-space:nowrap"></table></div>
+    <p class="lab" id="pm-tn"></p>
+  </figure>
+  <h2 id="pm-rh">Results: how well it finds exacerbation days, 1 to 7 days of input</h2>
+  <div class="cols">
+    <figure><div class="lab">AUROC over all validation days</div><svg id="pm-r0" viewBox="0 0 440 290" role="img" aria-label="AUROC by days of input, one line per model"></svg></figure>
+    <figure><div class="lab">AUROC within each patient (their own days only)</div><svg id="pm-r1" viewBox="0 0 440 290" role="img" aria-label="Within-patient AUROC by days of input"></svg></figure>
+  </div>
+  <div class="legend" id="pm-lg"></div>
+  <div class="scroll"><table id="pm-rt"></table></div>
+  <p class="lab" id="pm-rn"></p>
+</section>
+
+<section id="plan">
+  <div class="q">From the 18 Dec discussion · plan, not yet run</div>
+  <h2>Next: decide which days count as bad and which as clean</h2>
+  <figure>
+    <div class="lab">One patient with two episodes 30 days apart (T and T+30)</div>
+    <svg viewBox="0 0 900 120" role="img" aria-label="Labelling idea: flagged day plus or minus 2 days as exacerbation, the midpoint between episodes as clean">
+      <line x1="30" x2="870" y1="60" y2="60" style="stroke:var(--line)" stroke-width="2"/>
+      <rect x="160" y="40" width="100" height="40" rx="6" style="fill:var(--exac)" fill-opacity=".85"/>
+      <rect x="660" y="40" width="100" height="40" rx="6" style="fill:var(--exac)" fill-opacity=".85"/>
+      <rect x="410" y="40" width="100" height="40" rx="6" style="fill:var(--hrv)" fill-opacity=".85"/>
+      <rect x="270" y="48" width="130" height="24" rx="5" style="fill:var(--faint)" fill-opacity=".35"/>
+      <rect x="520" y="48" width="130" height="24" rx="5" style="fill:var(--faint)" fill-opacity=".35"/>
+      <text x="210" y="30" text-anchor="middle">exacerbation: T−2 … T+2</text>
+      <text x="710" y="30" text-anchor="middle">exacerbation: T+28 … T+32</text>
+      <text x="460" y="30" text-anchor="middle">clean: midpoint T+15 ± 2</text>
+      <text x="335" y="98" text-anchor="middle">in between: unsure</text>
+      <text x="585" y="98" text-anchor="middle">in between: unsure</text>
+      <text x="210" y="116" text-anchor="middle">T</text><text x="460" y="116" text-anchor="middle">T+15</text><text x="710" y="116" text-anchor="middle">T+30</text>
+    </svg>
+    <p class="lab">Works only when the gap is long enough: 15 of the 19 gaps are 14 days or more. Under that, the days between may still be a heightened state (like 99° after a 101° fever). The 35 patients with one episode get clean days only from days ≥ 14 days from the flag.</p>
+  </figure>
+  <div class="stages">
+    <div><b>Done</b> Normalise: each day's Betti curve ÷ the number of points in that day's embedding, so a 20-point day and a 700-point day compare.</div>
+    <div><b>Done</b> Look by eye first: every day's Betti 0 and Betti 1 curve per patient, exacerbation days in red (above). These curves are what the models would be given.</div>
+    <div><b>Idea</b> Exacerbation = flagged day ± 2 days, which also gives more points per episode.</div>
+    <div><b>Idea</b> Clean = halfway between two episodes, widened later if it holds up.</div>
+    <div><b>Note</b> Fewer exacerbation days than normal days is expected in medicine and is fine if the two kinds of day really differ (cat vs dog). It is a problem only when the data is a skewed sample of one population (credit-card data from before the 1970s: men only).</div>
+  </div>
+  <figure>
+    <div class="lab">Open questions</div>
+    <div class="stages">
+      <div><b>1</b> How many days around a flag count as exacerbation: ±1, ±2, more?</div>
+      <div><b>2</b> What to feed in before onset, so the model can warn 1–2 days early?</div>
+      <div><b>3</b> Re-train the models on the normalised Betti vectors from all embedded points? Today they read the unnormalised vectors from 256 thinned points.</div>
+    </div>
+  </figure>
+</section>
+
 <section>
   <div class="q">Step 3 · shape → 44 numbers per day</div>
   <h2>The model's input is read off the bars</h2>
@@ -191,11 +545,22 @@ td.bar span { position: relative; font-weight: 600; } td.bar small { position: r
 </section>
 
 <section>
+  <div class="q">Betti input file · <code>reports/tda/inputs/</code></div>
+  <h2 id="in-h"></h2>
+  <figure>
+    <div class="seg" id="in-f"></div>
+    <div class="scroll"><table id="in-m"></table></div>
+    <div class="scroll"><table id="in-b"></table></div>
+    <p class="lab">First row of the file. Column <code>h0_r&lt;radius&gt;</code> = clusters alive at that radius, <code>h1_r&lt;radius&gt;</code> = loops alive; radius in bpm (heart rate) or ms (HRV). Patient id and date hidden here.</p>
+  </figure>
+</section>
+
+<section>
   <div class="q">All AIIMS days · 15,786 days, 338 exacerbation days</div>
   <h2>1-min heart rate gives a shape on 87 % of days</h2>
   <figure>
     <div class="scroll"><table id="covt"></table></div>
-    <p class="take">At 10 min, exacerbation days have a shape more often (HR 77 % vs 64 %): the watch was worn more, and a model could learn "worn a lot" instead of the shape. At 1-min heart rate that gap closes: 86 % vs 87 %.</p>
+    <p class="take">Exacerbation days have a shape more often (heart rate, 3-D: 76 % vs 60 %, at 10 min and at 1 min alike): the watch was worn more, and a model could learn "worn a lot" instead of the shape. With the 4-hour minimum the 1-min gap no longer closes (on 17 Dec, with a 24-point minimum, it was 86 % vs 87 %).</p>
   </figure>
 </section>
 
@@ -206,7 +571,7 @@ td.bar span { position: relative; font-weight: 600; } td.bar small { position: r
     <div class="ctl"><div class="seg" id="seg-set" role="group" aria-label="Setting"></div><div class="seg" id="seg-ch" role="group" aria-label="Signal"><button data-ch="hr" aria-pressed="true">heart rate</button><button data-ch="hrv" aria-pressed="false">HRV</button></div></div>
     <div class="scroll"><table id="ft"></table></div>
     <p class="lab">Median over all days with a shape. AUROC: how well that one number alone puts exacerbation days above other days (0.5 = coin toss); <span style="color:var(--exac)">red ≥ 0.58</span>, <span style="color:var(--hrv)">teal ≤ 0.42</span>. Change = against the patient's own previous 7 days. Radii in the signal's units.</p>
-    <p class="take">At 10 min, "H0 bars" is the number of points minus one, so it mostly counts how long the watch was worn. At 1 min nearly every day is thinned to 256 points, so counts there describe shape: 636 vs 564 loops on exacerbation vs other days.</p>
+    <p class="take">Nothing is thinned now, so at every setting "H0 bars" is the number of distinct points minus one: it counts how long the watch was worn. Exacerbation days carry more readings (1-min heart rate: median 852 against 709 points) and their loop counts rise with them (1,362 against 1,124; AUROC 0.60 for both). Raw counts mostly measure wear; the per-point view further down divides that out.</p>
   </figure>
 </section>
 
@@ -229,13 +594,13 @@ td.bar span { position: relative; font-weight: 600; } td.bar small { position: r
     <div class="grid4">
       <span></span><b>3-D points (x<sub>t</sub>, x<sub>t+1</sub>, x<sub>t+2</sub>)</b><b>2-D points (x<sub>t</sub>, x<sub>t+1</sub>)</b>
       <b>10-min slots</b>
-      <div class="cell"><i style="--p:63.8%"></i><span>64 %</span><small>259 exac.</small></div>
-      <div class="cell"><i style="--p:67.8%"></i><span>68 %</span><small>265 exac.</small></div>
+      <div class="cell"><i style="--p:60.8%"></i><span>61 %</span><small>256 exac.</small></div>
+      <div class="cell"><i style="--p:65.0%"></i><span>65 %</span><small>261 exac.</small></div>
       <b>1-min slots</b>
-      <div class="cell"><i style="--p:87.0%"></i><span>87 %</span><small>292 exac.</small></div>
-      <div class="cell"><i style="--p:87.1%"></i><span>87 %</span><small>292 exac.</small></div>
+      <div class="cell"><i style="--p:60.7%"></i><span>61 %</span><small>256 exac.</small></div>
+      <div class="cell"><i style="--p:61.3%"></i><span>61 %</span><small>259 exac.</small></div>
     </div>
-    <p class="lab">HRV stays at 10 min in all four (it arrives every 10 min): 34 % of days in 3-D, 37 % in 2-D. Minimum stays 24 points.</p>
+    <p class="lab">HRV stays at 10 min in all four (it arrives every 10 min): 34 % of days in 3-D, 37 % in 2-D. Minimum 4 hours of points: 24 at 10-min slots, 240 at 1-min (22 Dec; it was 24 points everywhere, i.e. 24 minutes at 1-min).</p>
   </figure>
   <figure>
     <div class="lab">2 · What the model is given</div>
@@ -299,17 +664,21 @@ done</pre></details>
   <div class="q">Results · 5 validation folds, the main report's protocol</div>
   <h2 id="res-h">Not run yet</h2>
   <p class="lab" id="res-sub"></p>
-  <div class="take"><b>Stage 1 verdict (A: shape numbers only).</b>
-    <br>· <b>Exacerbation today:</b> shapes alone stay below the day numbers: best 0.63 (1-min · 3-D) against 0.67. Within each patient they are near chance (about 0.51 against 0.58): the shapes mostly tell patients apart, not a patient's bad days from good ones.
-    <br>· <b>Onset within 3 days:</b> the best shape runs beat the day numbers (0.63 against 0.56), but the medians sit near chance (0.52–0.55, fold SD about 0.06): not a reliable win yet.
-    <br>· <b>1-min beats 10-min</b> for today (median 0.60 against 0.54–0.58). 2-D and 3-D are about equal.
-    <br>· <b>Recurrent networks read shapes best</b> (LSTM, RNN median 0.60); JEPA is in between (0.57); trees lowest (0.54–0.56).
-    <br>· <b>More days help today's question</b> up to about 5 (median 0.55 at 1 day, 0.60 at 5), and do not help onset.</div>
-  <div class="take"><b>Stage 2 verdict (B: change from the patient's own normal, 1-min · 3-D).</b>
+  <div class="take"><b>Stage 1 verdict (A: shape numbers only) · 22 Dec settings, alpha and Rips.</b>
+    <br>· <b>Exacerbation today:</b> shapes alone stay below the day numbers: best 0.63 (Betti 10-min 3-D, LSTM, 5 days; alpha and Rips both) against 0.67. Medians 0.53–0.59 against 0.65. Within each patient they are at chance (0.48–0.54 against 0.58): the shapes tell patients apart, not a patient's bad days from good ones.
+    <br>· <b>Onset within 3 days:</b> the best shape runs beat the day numbers (0.64 against 0.56), but the medians sit at chance (0.50–0.54, fold SD about 0.06): not a reliable win.
+    <br>· <b>Alpha and Rips give the same answer</b>: every setting within about 0.02 of the other complex.
+    <br>· <b>10-min now edges 1-min</b> (median 0.56–0.57 against 0.53–0.55). On 17 Dec, with thinning, it was the other way round. 2-D and 3-D are about equal.
+    <br>· <b>Recurrent networks read shapes best</b> (RNN, LSTM median 0.59–0.60); JEPA 0.55; trees are at chance (0.50; 0.54–0.56 on 17 Dec).
+    <br>· <b>More days help a little</b> (median 0.54 at 1 day, 0.56–0.57 at 7) for today's question, and not for onset.</div>
+  <div class="take"><b>Stage 2 verdict (B: change from the patient's own normal, 1-min · 3-D) · still the 17 Dec run, not re-run on the new settings.</b>
     <br>· <b>The change does worse than the shape itself.</b> Today: median 0.54–0.56 for every N, against 0.60 for A and 0.65 for the day numbers. Onset: 0.48–0.52, chance.
     <br>· <b>It does not lift the within-patient score either</b> (0.49–0.52), the one place it should have helped: a patient's exacerbation-day shape is not clearly unlike that patient's previous days.
     <br>· <b>No N stands out</b> (3, 7, 14 and 28 days all within noise), and more days of input do not help.
     <br>· So far the hypothesis is not supported at this resolution: the shape of one day's heart rate, alone or against the person's normal, separates exacerbation days less well than the plain day numbers.</div>
+  <div class="take"><b>Betti vector only (256 numbers a day: clusters and loops alive at 128 radii, one day = one token).</b>
+    <br>· <b>Same as the 44 numbers.</b> Today: best 0.61–0.63, median 0.54–0.57, against 0.53–0.59 for the 44; day numbers 0.65. Onset: median 0.51–0.54, chance.
+    <br>· <b>Within patient still chance</b> (0.49–0.52, day numbers 0.58). 128 radii add nothing over 16; the 6 bar statistics were not hiding anything either.</div>
   <div class="panel" id="res-ctl">
     <div class="ctl"><span class="lab">question</span><div class="seg" id="q-task"><button data-v="detection" aria-pressed="true">exacerbation today?</button><button data-v="onset" aria-pressed="false">onset within 3 days?</button></div></div>
     <div class="ctl"><span class="lab">score</span><div class="seg" id="q-score"><button data-v="auc" aria-pressed="true">pooled</button><button data-v="win" aria-pressed="false">within patient</button></div></div>
@@ -333,6 +702,25 @@ done</pre></details>
     <p class="lab">Mean of the 5 folds ± SD; underneath, the difference from the day numbers with the same model and days. Read differences under about 0.05 as noise: each fold scores about 32 patients.</p>
   </figure>
 </section>
+
+<section id="trace">
+  <div class="q">One patient, start to finish · Betti · 1-min · 3-D · RNN · 7 days · detection</div>
+  <h2 id="tr-h"></h2>
+  <p id="tr-p" class="lab"></p>
+  <div class="cols">
+    <figure><div class="lab">1 · Raw watch export</div><div class="lab" id="tr-rawp"></div><div class="scroll"><table id="tr-raw"></table></div><p class="lab" id="tr-rawn"></p></figure>
+    <figure><div class="lab">2 · Processed minutes (ingest)</div><div class="lab" id="tr-procp"></div><div class="scroll"><table id="tr-proc"></table></div><p class="lab" id="tr-procn"></p></figure>
+  </div>
+  <figure><div class="lab" id="tr-dayl"></div><svg id="tr-day" viewBox="0 0 900 170" role="img" aria-label="Heart rate, minute by minute, on the traced exacerbation day"></svg></figure>
+  <div class="cols3">
+    <figure><div class="lab" id="tr-cl"></div><svg id="tr-cloud" viewBox="0 0 320 320" role="img" aria-label="Point cloud of the day"></svg></figure>
+    <figure><div class="lab">5 · Persistence diagram (GUDHI alpha complex)</div><svg id="tr-pd" viewBox="0 0 320 345" role="img" aria-label="Persistence diagram of the day"></svg></figure>
+    <figure><div class="lab">6 · Betti vector = one row of the input file</div><svg id="tr-bv" viewBox="0 0 320 300" role="img" aria-label="Betti curves"></svg><div class="legend"><span><i class="sw" style="background:var(--exac)"></i>H0 clusters</span><span><i class="sw" style="background:var(--shape)"></i>H1 loops</span></div></figure>
+  </div>
+  <figure><div class="lab" id="tr-inl"></div><div class="scroll"><svg id="tr-in" viewBox="0 0 900 330" role="img" aria-label="The model's input row as a grid"></svg></div><p class="lab" id="tr-inn"></p></figure>
+  <figure><div class="lab" id="tr-tll"></div><svg id="tr-tl" viewBox="0 0 900 200" role="img" aria-label="Predicted probability for each of the patient's days"></svg><div class="legend"><span><i class="sw" style="background:var(--norm)"></i>normal day</span><span><i class="sw" style="background:var(--exac)"></i>exacerbation day</span><span><i class="sw" style="background:var(--shape)"></i>traced day</span></div></figure>
+  <figure><div class="lab">10 · Into the results table</div><svg id="tr-res" viewBox="0 0 900 150" role="img" aria-label="Fold AUROCs and per-patient AUROCs"></svg><p class="lab" id="tr-resn"></p></figure>
+</section>
 </div>
 
 <script id="data" type="application/json">/*__DATA__*/null</script>
@@ -349,7 +737,7 @@ const triples = x => { const o = []; for (let t = 0; t + 2 < x.length; t++) if (
 const hhmm = s => String(Math.floor(s / 6)).padStart(2, '0') + ':' + String(s % 6 * 10).padStart(2, '0');
 const vals = [...E.normal.x, ...E.exac.x].filter(v => v != null);
 const LO = Math.floor(Math.min(...vals) / 10) * 10, HI = Math.ceil(Math.max(...vals) / 10) * 10;
-const RMAX = 13, rOf = v => v <= 0 ? 0 : 0.1 * Math.pow(RMAX / 0.1, (v - 1) / 99);
+const RMAX = Math.max(...['normal', 'exac'].flatMap(k => [...E[k].h0, ...E[k].h1].map(z => z[1]))), rOf = v => v <= 0 ? 0 : 0.1 * Math.pow(RMAX / 0.1, (v - 1) / 99);
 // the example triple: the same clock slot on both days where both have one
 const both = triples(E.normal.x).filter(t => triples(E.exac.x).includes(t));
 const K = both[Math.floor(both.length / 2)];
@@ -380,7 +768,7 @@ function bars(id, key, r) {
   const s = $(id); clear(s);
   const X = v => 40 + Math.min(v, RMAX) / RMAX * 350;
   const bands = [['H0', 'clusters', E[key].h0, 16, 118], ['H1', 'loops', E[key].h1, 168, 118]];
-  for (let v = 0; v <= 12; v += 2) { el('line', { x1: X(v), x2: X(v), y1: 14, y2: 286, stroke: css('--line') }, s); el('text', { x: X(v), y: 298, 'text-anchor': 'middle' }, s, v); }
+  for (let v = 0; v <= RMAX; v += 2) { el('line', { x1: X(v), x2: X(v), y1: 14, y2: 286, stroke: css('--line') }, s); el('text', { x: X(v), y: 298, 'text-anchor': 'middle' }, s, v); }
   bands.forEach(([h, name, dg, y0, hgt]) => {
     const life = dg.map(([b, d]) => [b, d]).sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]));
     const bh = hgt / Math.max(life.length, 1);
@@ -412,7 +800,7 @@ function table() {
   rows.forEach(([nm, i]) => h += `<tr><td>${nm}</td><td>${cell(a0[i], i)}</td><td>${cell(b0[i], i)}</td><td>${cell(a1[i], i)}</td><td>${cell(b1[i], i)}</td></tr>`);
   const R = [1, 2, 4, 8].map(v => D.radii.reduce((p, q) => Math.abs(q - v) < Math.abs(p - v) ? q : p));
   R.forEach((r, j) => h += `<tr><td>bars alive at ${f(r, 1)} bpm${j === 0 ? '' : ''}</td><td>${alive(E.normal.h0, r)}</td><td>${alive(E.exac.h0, r)}</td><td>${alive(E.normal.h1, r)}</td><td>${alive(E.exac.h1, r)}</td></tr>`);
-  h += `<tr><td colspan="5" class="lab" style="text-align:left">… 16 radii in all, 0.25 to 45 bpm → 6 + 16 = 22 numbers per bar chart</td></tr></tbody>`;
+  h += `<tr><td colspan="5" class="lab" style="text-align:left">… 16 radii in all, 0.04 to 35 bpm (heart rate; HRV 0.25 to 53 ms) → 6 + 16 = 22 numbers per bar chart</td></tr></tbody>`;
   $('t').innerHTML = h;
 }
 let SI = 0, CH = 'hr';
@@ -532,7 +920,8 @@ function results() { r1(); r2(); r3(); }
   $(id).querySelectorAll('button').forEach(b => b.onclick = () => { set(b.dataset.v); $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); results(); }));
 
 // ---------- persistence diagrams ----------
-const PDD = D.diag || {}; let PS = 'tda-1m', PG = 'hr', PX = 0;
+let PM = 'alpha', PDD = (D.diag || {}).alpha || {}; let PS = 'tda-1m', PG = 'hr', PX = 0, PDN = 0, PV = 'pool';
+const PDC = {}, pdLoad = (f, i) => (PDC[PM + f] || (PDC[PM + f] = fetch(`diag/${PM}/${f}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))).then(a => a[i]);
 const PSET = [['tda', '10-min · 3-D'], ['tda-2d', '10-min · 2-D'], ['tda-1m', '1-min · 3-D'], ['tda-2d-1m', '1-min · 2-D']];
 const unit = () => PG === 'hr' ? 'bpm' : 'ms';
 const step = hi => [0.5, 1, 2, 5, 10, 20, 50].find(q => hi / q <= 6) || 100;
@@ -540,7 +929,9 @@ function segFill(id, opts, cur, on) {
   $(id).innerHTML = opts.map(([v, l]) => `<button data-v="${v}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join('');
   $(id).querySelectorAll('button').forEach(b => b.onclick = () => on(b.dataset.v));
 }
-function pdPlot(id, day, col, lim) {
+// norm: shade each cell by bars in it ÷ points in the day (mx = shared top per homology); else one dot per bar
+// layers (overlay): [{day, col, op}] drawn as dots on one plot; norm then scales each day's opacity by 1 / its points
+function pdPlot(id, day, col, lim, u = unit(), norm = false, mx = null, layers = null) {
   const s = $(id); clear(s);
   const L = 40, T = 10, W = 270, X = v => L + Math.min(v, lim) / lim * W, Y = v => T + W - Math.min(v, lim) / lim * W, st = step(lim);
   for (let v = 0; v <= lim + 1e-9; v += st) {
@@ -548,12 +939,41 @@ function pdPlot(id, day, col, lim) {
     el('text', { x: X(v), y: T + W + 14, 'text-anchor': 'middle' }, s, +v.toFixed(1)); el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, s, +v.toFixed(1));
   }
   el('line', { x1: X(0), y1: Y(0), x2: X(lim), y2: Y(lim), stroke: css('--faint'), 'stroke-dasharray': '4 4' }, s);
-  el('text', { x: L + W / 2, y: T + W + 30, 'text-anchor': 'middle' }, s, `born at radius (${unit()}) →`);
+  el('text', { x: L + W / 2, y: T + W + 30, 'text-anchor': 'middle' }, s, (PM === 'rips' ? `born at edge length (${u}) →` : `born at radius (${u}) →`));
   el('text', { x: L + 6, y: T + 12 }, s, '↑ dies at');
-  day.h0.forEach(([b, d]) => el('circle', { cx: X(b), cy: Y(d), r: 2.6, fill: col, 'fill-opacity': .5 }, s));
-  day.h1.forEach(([b, d]) => { const x = X(b), y = Y(d); el('path', { d: `M${f(x)} ${f(y - 3.4)}L${f(x + 3)} ${f(y + 2)}L${f(x - 3)} ${f(y + 2)}Z`, fill: css('--shape'), 'fill-opacity': .7 }, s); });
-  el('text', { x: L + W, y: T + W - 22, 'text-anchor': 'end', style: 'fill:' + col }, s, `${day.h0.length} clusters`);
-  el('text', { x: L + W, y: T + W - 8, 'text-anchor': 'end', style: 'fill:' + css('--shape') }, s, `${day.h1.length} loops`);
+  if (layers) {
+    const n0 = Math.min(...layers.map(q => q.day.n));
+    layers.forEach(({ day: q, col: c }) => {
+      const op = norm ? .55 * n0 / q.n : .45;
+      q.h0.forEach(([b, d]) => el('circle', { cx: X(b), cy: Y(d), r: 2.4, fill: c, 'fill-opacity': op }, s));
+      q.h1.forEach(([b, d]) => { const x = X(b), y = Y(d); el('path', { d: `M${f(x)} ${f(y - 3.4)}L${f(x + 3)} ${f(y + 2)}L${f(x - 3)} ${f(y + 2)}Z`, fill: c, 'fill-opacity': Math.min(1, op * 1.4) }, s); });
+    });
+    const tp = layers.reduce((a, q) => a + q.day.n_all, 0);
+    el('text', { x: L + W, y: T + W - 22, 'text-anchor': 'end' }, s, `${layers.length} days, ${tp.toLocaleString()} points`);
+    el('text', { x: L + W, y: T + W - 8, 'text-anchor': 'end' }, s, norm ? 'opacity ∝ 1 ÷ points of the day' : 'one dot per bar');
+    return;
+  }
+  const n = day.n || 1;
+  if (norm) {
+    const G = PDG, c = W / G;
+    [[day.h0, mx[0], css('--ink')], [day.h1, mx[1], css('--shape')]].forEach(([bars, top, fill]) => {
+      Object.entries(pdCells(bars, lim)).forEach(([k, q]) => { const [i, j] = k.split(',').map(Number);
+        el('rect', { x: L + i * c, y: T + W - (j + 1) * c, width: c + .3, height: c + .3, fill, 'fill-opacity': Math.min(1, Math.sqrt(q / n / top)) }, s); });
+    });
+  } else {
+    day.h0.forEach(([b, d]) => el('circle', { cx: X(b), cy: Y(d), r: 2.6, fill: col, 'fill-opacity': .5 }, s));
+    day.h1.forEach(([b, d]) => { const x = X(b), y = Y(d); el('path', { d: `M${f(x)} ${f(y - 3.4)}L${f(x + 3)} ${f(y + 2)}L${f(x - 3)} ${f(y + 2)}Z`, fill: css('--shape'), 'fill-opacity': .7 }, s); });
+  }
+  const per = (k, dp) => norm ? f(k / n, dp) + ' per point' : k;
+  el('text', { x: L + W, y: T + W - 36, 'text-anchor': 'end' }, s, day.n ? `${(day.n_all ?? day.n).toLocaleString()} points` + (day.n_all && day.n_all !== day.n ? ` (${day.n.toLocaleString()} distinct)` : '') : '');
+  el('text', { x: L + W, y: T + W - 22, 'text-anchor': 'end', style: 'fill:' + col }, s, `${per(day.h0.length, 3)} clusters`);
+  el('text', { x: L + W, y: T + W - 8, 'text-anchor': 'end', style: 'fill:' + css('--shape') }, s, `${per(day.h1.length, 2)} loops`);
+}
+const PDG = 30;
+function pdCells(bars, lim) {               // {"i,j": bars in that cell of a PDG x PDG grid over [0, lim]}
+  const o = {}, k = v => Math.min(PDG - 1, Math.floor(v / lim * PDG));
+  bars.forEach(([b, d]) => { const key = k(b) + ',' + k(d); o[key] = (o[key] || 0) + 1; });
+  return o;
 }
 function heat(id, g, hb, hl, diff, mx) {
   const s = $(id); clear(s);
@@ -569,35 +989,72 @@ function heat(id, g, hb, hl, diff, mx) {
   el('text', { x: L + W / 2, y: T + W + 14, 'text-anchor': 'middle' }, s, 'born →');
   el('text', { x: L - 5, y: T + W / 2, 'text-anchor': 'end' }, s, 'lives');
 }
-const sum2 = g => g.reduce((a, r) => a + r.reduce((p, q) => p + q, 0), 0);
-const longs = (g, k) => g.reduce((a, r) => a + r.reduce((p, q, j) => p + (j >= k ? q : 0), 0), 0);
 function wmed(h, hi) { const T = h.reduce((a, v) => a + v, 0); let c = 0; for (let k = 0; k < h.length; k++) { c += h[k]; if (c >= T / 2) return (k + .5) / h.length * hi; } return hi; }
+function pdPair(j, pr, N) {
+  const dec = q => q && ({ n: q.n, n_all: q.n_all, h0: q.h0.map(d => [0, d / 100]), h1: q.h1.filter((_, i) => i % 2 === 0).map((b, i) => [b / 100, q.h1[2 * i + 1] / 100]) });
+  const de = dec(j.exac), dn = j.normal.map(dec), pool = dec(j.pooled), off = j.offsets;
+  const shown = PV === 'pool' ? [pool, de] : [...dn, de];
+  const lim = Math.max(1, ...shown.filter(Boolean).flatMap(q => [...q.h0, ...q.h1].map(z => z[1]))) * 1.05;
+  const top = h => Math.max(1e-9, ...shown.filter(Boolean).flatMap(q => Object.values(pdCells(q[h], lim)).map(c => c / q.n))), mx = [top('h0'), top('h1')];
+  const ecol = css(pr.n_ex ? '--exac' : '--norm'), dcol = i => `color-mix(in srgb, ${css('--norm')} ${Math.round(35 + 65 * (i + 1) / dn.length)}%, ${css('--bg')})`;
+  const span = off.length ? `days ${off[0]} to ${off[off.length - 1]}` : '';
+  $('pd-two').hidden = PV === 'row'; $('pd-row').hidden = PV !== 'row';
+  if (PV === 'row') {
+    const R = $('pd-row'); R.innerHTML = '';
+    [...dn.map((q, i) => [q, `normal · day ${off[i]}`, css('--norm')]), [de, pr.n_ex ? 'exacerbation day' : 'last day', ecol]].forEach(([q, t, c], i) => {
+      const box = document.createElement('div'); box.className = 'col'; box.innerHTML = `<h3 style="color:${c}">${t}</h3>`;
+      const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', '0 0 320 345'); sv.id = 'pd-r' + i; box.appendChild(sv); R.appendChild(box);
+      pdPlot(sv.id, q, c, lim, unit(), N, mx);
+    });
+  } else {
+    $('pd-nh').textContent = !dn.length ? 'No normal day with a shape in the 7 days before'
+      : PV === 'pool' ? `Normal ${span}, pooled into one cloud` : `Normal ${span}, ${dn.length} days overlaid`;
+    if (!dn.length) clear($('pd-n'));
+    else if (PV === 'pool') pool ? pdPlot('pd-n', pool, css('--norm'), lim, unit(), N, mx) : clear($('pd-n'));
+    else pdPlot('pd-n', null, null, lim, unit(), N, mx, dn.map((q, i) => ({ day: q, col: dcol(i) })));
+    pdPlot('pd-e', de, ecol, lim, unit(), N, mx);
+  }
+  const days = PV === 'over' ? dn.map((q, i) => `<span><i class="sw" style="background:${dcol(i)};border-radius:50%"></i>day ${off[i]}</span>`).join('') : '';
+  $('pd-lg').innerHTML = (N && PV !== 'over') ? '<span><i class="sw" style="background:var(--ink)"></i>H0 clusters</span><span><i class="sw" style="background:var(--shape)"></i>H1 loops</span><span>darker = more bars per point in that cell, same scale on every diagram</span>'
+    : `<span>● H0 cluster</span><span>▲ H1 loop</span>${days}<span>dashed = born and died at once</span>`;
+  const pts = q => `${q.n.toLocaleString()} distinct points`;
+  $('pd-nl').textContent = !dn.length ? `This patient has no normal day with a shape in the 7 days before; only the exacerbation day (${pts(de)}) is shown.`
+    : PV === 'pool' ? `Pooled: every normal day keeps its own points (no point joins two days), then all go into one cloud and one diagram: ${pool ? pts(pool) : 'no diagram'} from ${dn.length} day${dn.length === 1 ? '' : 's'}, against ${pts(de)} on the exacerbation day.` + (N ? ' Normalised: every bar counts 1 ÷ the distinct points of its own cloud.' : ' Not normalised: more points means more dots.')
+    : PV === 'row' ? `Each day its own cloud and diagram, same axes: ${dn.map((q, i) => `day ${off[i]} ${q.n}`).join(', ')}, exacerbation day ${de.n} distinct points.` + (N ? ' Normalised: every bar counts 1 ÷ the distinct points of its own day.' : '')
+    : `Each normal day its own cloud and diagram, all drawn on one plot (lighter = earlier). ${N ? 'Normalised: a day with more points is drawn fainter, by 1 ÷ its points.' : 'Not normalised: a day with more points adds more dots.'}`;
+}
 function pd() {
   const avail = PSET.filter(([k]) => PDD[k + '|' + PG]);
   if (!avail.length) { $('pd').hidden = true; return; }
+  segFill('pd-cx', [['alpha', 'alpha complex'], ['rips', 'Vietoris–Rips']].filter(([k]) => (D.diag || {})[k]), PM, v => { PM = v; PDD = D.diag[v]; PX = 0; pd(); });
   segFill('pd-set', PSET, PS, v => { PS = v; PX = 0; pd(); });
   segFill('pd-sig', [['hr', 'heart rate'], ['hrv', 'HRV']], PG, v => { PG = v; PX = 0; pd(); });
-  const v = PDD[PS + '|' + PG], P = v.pairs;
-  segFill('pd-ex', P.map((_, i) => [i, i + 1]), PX, x => { PX = +x; pd(); });
-  const pr = P[PX];
-  $('pd-gap').textContent = `normal day = ${pr.gap} days before the exacerbation day`;
-  const all = ['normal', 'exac'].flatMap(k => [...pr[k].h0, ...pr[k].h1].map(q => q[1]));
-  const lim = Math.max(...all, 1) * 1.05;
-  pdPlot('pd-n', pr.normal, css('--norm'), lim); pdPlot('pd-e', pr.exac, css('--exac'), lim);
+  segFill('pd-norm', [[0, 'not normalised'], [1, 'normalised (÷ points)']], PDN, v => { PDN = +v; pd(); });
+  const v = PDD[PS + '|' + PG], P = v.pats, N = !!PDN;
+  const lbl = (p, i) => `${i + 1} · ${p.group === 'p' ? 'child' : 'adult'} · ` + (p.n_ex ? `${p.n_ex} exacerbation days` : 'no exacerbation day');
+  $('pd-pat').innerHTML = P.map((p, i) => `<option value="${i}">${lbl(p, i)}</option>`).join(''); $('pd-pat').value = PX;
+  $('pd-pat').onchange = e => { PX = +e.target.value; pd(); };
+  $('pd-prev').onclick = () => { PX = (PX + P.length - 1) % P.length; pd(); };
+  $('pd-next').onclick = () => { PX = (PX + 1) % P.length; pd(); };
+  segFill('pd-view', [['pool', 'pooled into one cloud'], ['row', 'one by one'], ['over', 'overlaid']], PV, v => { PV = v; pd(); });
+  const pr = P[PX], who = pr.n_ex ? `their ${pr.flag === 1 ? 'first' : 'flagged day no. ' + pr.flag} flagged day` : 'no flagged day: their last day with a shape';
+  $('pd-gap').textContent = `Patient ${PX + 1} of ${P.length} · exacerbation day = ${who} · ${pr.n_norm} normal day${pr.n_norm === 1 ? '' : 's'} with a shape in the 7 days before`;
+  $('pd-eh').textContent = pr.n_ex ? 'Exacerbation day' : 'Last day with a shape';
+  pdLoad(`${PS}__${PG}`, PX).then(j => pdPair(j, pr, N)).catch(e => { $('pd-nl').textContent = `Could not load this patient's diagrams (${e.message}).`; });
   // loops, averaged within patients
-  const [gn, ge] = v.h1, n = gn.length, dg = gn.map((r, i) => r.map((q, j) => ge[i][j] - q));
-  const mx = Math.max(...gn.flat(), ...ge.flat()), md = Math.max(...dg.flat().map(Math.abs));
-  heat('pd-hn', gn, v.hb, v.hl, false, mx); heat('pd-he', ge, v.hb, v.hl, false, mx); heat('pd-hd', dg, v.hb, v.hl, true, md);
-  const k = Math.round(gn[0].length / 4), lt = k * v.hl / gn[0].length;
-  $('pd-h1h').textContent = `${f(sum2(ge), 0)} loops a day on exacerbation days, ${f(sum2(gn), 0)} on normal days · long loops (living > ${f(lt, 1)} ${unit()}): ${f(longs(ge, k), 1)} vs ${f(longs(gn, k), 1)}`;
-  $('pd-n1').textContent = `${v.n_pat} patients with both kinds of day; ${v.n_days[0].toLocaleString()} normal and ${v.n_days[1]} exacerbation days with a shape. Each patient's days are averaged first, then the patients, so nobody is compared with someone else. Here each loop is drawn by when it is born (across) and how long it lives (up), the same dots as above tipped over. Darker = more loops per day.`;
+  const [gn, ge] = N ? v.h1n : v.h1, dg = gn.map((r, i) => r.map((q, j) => ge[i][j] - q)), dp = N ? 3 : 0;
+  const mxh = Math.max(...gn.flat(), ...ge.flat()), md = Math.max(...dg.flat().map(Math.abs));
+  heat('pd-hn', gn, v.hb, v.hl, false, mxh); heat('pd-he', ge, v.hb, v.hl, false, mxh); heat('pd-hd', dg, v.hb, v.hl, true, md);
+  const per = N ? ' per point' : '';
+  $('pd-h1h').textContent = `Loops${per} per day: normal vs exacerbation days, median over ${v.n_pat} patients`;
+  $('pd-n1').textContent = `${v.n_pat} patients with both kinds of day; ${v.n_days[0].toLocaleString()} normal and ${v.n_days[1]} exacerbation days with a shape. Each patient's days are averaged first (mean per day), then the median is taken over patients, so nobody is compared with someone else. Axes run from 0 to the largest value of any bar (nothing cut), in 24 × 24 bins. Here each loop is drawn by when it is born (across) and how long it lives (up), the same dots as above tipped over. Darker = more loops${per} per day.`;
   // clusters
-  const [cn, ce] = v.h0, s = $('pd-h0'); clear(s);
+  const [cn, ce] = N ? v.h0n : v.h0, s = $('pd-h0'); clear(s);
   const m = cn.length, X = i => 50 + (i + .5) / m * 570, cm = Math.max(...cn, ...ce), Y = q => 172 - q / cm * 160;
-  [0, .5, 1].forEach(t => { el('line', { x1: 50, x2: 620, y1: Y(t * cm), y2: Y(t * cm), stroke: css('--line') }, s); el('text', { x: 44, y: Y(t * cm) + 4, 'text-anchor': 'end' }, s, f(t * cm, 1)); });
+  [0, .5, 1].forEach(t => { el('line', { x1: 50, x2: 620, y1: Y(t * cm), y2: Y(t * cm), stroke: css('--line') }, s); el('text', { x: 44, y: Y(t * cm) + 4, 'text-anchor': 'end' }, s, f(t * cm, N ? 3 : 1)); });
   const sx = step(v.hi0); for (let r = 0; r <= v.hi0 + 1e-9; r += sx) el('text', { x: 50 + r / v.hi0 * 570, y: 188, 'text-anchor': 'middle' }, s, +r.toFixed(1));
   el('text', { x: 335, y: 206, 'text-anchor': 'middle' }, s, `radius where two clusters merge (${unit()})`);
-  el('text', { x: 50, y: 8 }, s, 'clusters merging per day');
+  el('text', { x: 50, y: 8 }, s, N ? 'clusters merging per day, per point' : 'clusters merging per day');
   [[cn, '--norm'], [ce, '--exac']].forEach(([h, c]) => el('path', { d: h.map((q, i) => (i ? 'L' : 'M') + f(X(i)) + ' ' + f(Y(q))).join(''), fill: 'none', stroke: css(c), 'stroke-width': 2 }, s));
   $('pd-h0h').textContent = `Half the clusters have merged by ${f(wmed(cn, v.hi0), 1)} ${unit()} on normal days, ${f(wmed(ce, v.hi0), 1)} on exacerbation days`;
 }
@@ -606,11 +1063,521 @@ function draw() {
   DAYS.forEach(([id, k]) => { cloud('c-' + id, k, r); bars('b-' + id, k, r); });
   readouts(r);
 }
+let IF = 'betti-1m__hr.csv.gz';
+function inputs() {
+  const I = D.inputs || {}, v = I[IF];
+  if (!v) return;
+  segFill('in-f', Object.keys(I).map(k => [k, k.replace('.csv.gz', '')]), IF, k => { IF = k; inputs(); });
+  $('in-h').textContent = `${v.cols.length} columns; ${v.n_vec.toLocaleString()} of ${v.n.toLocaleString()} rows have a Betti vector`;
+  $('in-m').innerHTML = '<tr>' + v.cols.slice(0, 6).map(c => `<th>${c}</th>`).join('') + '</tr><tr>' + v.row.slice(0, 6).map(x => `<td>${x ?? ''}</td>`).join('') + '</tr>';
+  const K = (v.cols.length - 6) / 2, r = v.cols.slice(6, 6 + K).map(c => c.split('_r')[1]);
+  $('in-b').innerHTML = '<tr><th>radius →</th>' + r.map(x => `<th>${x}</th>`).join('') + '</tr>' +
+    [['h0_r… clusters', 6], ['h1_r… loops', 6 + K]].map(([l, o]) => `<tr><th>${l}</th>` + v.row.slice(o, o + K).map(x => `<td>${x ?? '–'}</td>`).join('') + '</tr>').join('');
+}
+function trace() {
+  const T = D.trace; if (!T) { $('trace').hidden = true; return; }
+  const who = T.group === 'aiims_paed' ? 'child' : 'adult', ex = T.timeline.filter(r => r[1]).length;
+  $('tr-h').textContent = `One ${who}: day ${T.day} is an exacerbation day; the model gives it ${f(T.prob * 100, 0)} %, and ${T.rank - 1} of their ${T.n_mine} days score higher`;
+  $('tr-p').textContent = `Picked because their own AUROC (${T.auc_me}) is near the median of the ${T.strip.length} validation exacerbators. Patient id and dates hidden; days counted from their first day.`;
+  const tab = (id, v, n) => { $(id).innerHTML = '<tr>' + v.cols.map(c => `<th>${c}</th>`).join('') + '</tr><tr>' + v.cols.map(c => `<td>${v.first[c] ?? ''}</td>`).join('') + '</tr>'; };
+  $('tr-rawp').textContent = T.raw.path; tab('tr-raw', T.raw); $('tr-rawn').textContent = `${T.raw.n.toLocaleString()} rows, one per heart-rate reading (first row shown, time of day only).`;
+  $('tr-procp').textContent = T.proc.path; tab('tr-proc', T.proc); $('tr-procn').textContent = `${T.proc.n.toLocaleString()} rows, one per minute, over ${T.proc.n_days} days.`;
+  // 3 the day
+  const x = T.series, s = $('tr-day'); clear(s); const v = x.filter(q => q != null), lo = Math.floor(Math.min(...v) / 10) * 10, hi = Math.ceil(Math.max(...v) / 10) * 10;
+  const X = i => 40 + i / 1439 * 850, Y = q => 150 - (q - lo) / (hi - lo) * 140;
+  for (let q = lo; q <= hi; q += 20) { el('line', { x1: 40, x2: 890, y1: Y(q), y2: Y(q), stroke: css('--line') }, s); el('text', { x: 34, y: Y(q) + 4, 'text-anchor': 'end' }, s, q); }
+  for (let h = 0; h <= 24; h += 6) el('text', { x: X(h * 60), y: 166, 'text-anchor': 'middle' }, s, String(h).padStart(2, '0') + ':00');
+  let d = ''; x.forEach((q, i) => { if (q == null) return; d += (i && x[i - 1] != null ? 'L' : 'M') + f(X(i)) + ' ' + f(Y(q)); });
+  el('path', { d, fill: 'none', stroke: css('--exac'), 'stroke-width': 1 }, s);
+  $('tr-dayl').textContent = `3 · Day ${T.day}, an exacerbation day: ${T.n_read.toLocaleString()} of 1,440 minutes have a heart rate (bpm)`;
+  // 4 cloud, projected on (x_t, x_t+1)
+  const c = $('tr-cloud'); clear(c); const P = T.cloud.pts, a = Math.min(...P.flat()), b = Math.max(...P.flat()), S = q => 30 + (q - a) / (b - a) * 280, Sy = q => 290 - (q - a) / (b - a) * 280;
+  el('text', { x: 170, y: 316, 'text-anchor': 'middle' }, c, 'heart rate at minute t →'); el('text', { x: 34, y: 18 }, c, '↑ at t+1');
+  P.forEach(([p, q]) => el('circle', { cx: S(p), cy: Sy(q), r: 2.4, fill: css('--shape'), 'fill-opacity': .55 }, c));
+  $('tr-cl').textContent = `4 · Point cloud: ${T.cloud.n.toLocaleString()} 3-D points (x_t, x_t+1, x_t+2), ${P.length} kept`;
+  // 5 diagram
+  const lim = Math.max(...T.diag.h0.map(r => r[1]), ...T.diag.h1.map(r => r[1])) * 1.05;
+  pdPlot('tr-pd', T.diag, css('--exac'), lim, 'bpm');
+  // 6 Betti curves on log radius
+  const g = $('tr-bv'); clear(g); const R = T.radii, B = T.betti, ymax = Math.max(...B), lx = r => 40 + Math.log(r / R[0]) / Math.log(R[R.length - 1] / R[0]) * 270, ly = q => 260 - q / ymax * 245;
+  [0.04, 0.25, 1, 4, 16, 35].filter(r => r >= R[0] && r <= R[R.length - 1]).forEach(r => el('text', { x: lx(r), y: 276, 'text-anchor': 'middle' }, g, r));
+  el('text', { x: 175, y: 294, 'text-anchor': 'middle' }, g, 'ball radius (bpm, log) →'); [0, ymax].forEach(q => el('text', { x: 34, y: ly(q) + 4, 'text-anchor': 'end' }, g, q));
+  [[0, '--exac'], [R.length, '--shape']].forEach(([o, k]) => el('polyline', { points: R.map((r, i) => f(lx(r)) + ',' + f(ly(B[o + i]))).join(' '), fill: 'none', stroke: css(k), 'stroke-width': 2 }, g));
+  // 7 input grid: 14 rows (HRV d0-d6, HR d0-d6) x 64
+  const m = $('tr-in'); clear(m); const M = T.input.mat, K = T.radii.length, cw = 800 / (2 * K), rh = 20, L0 = 90;
+  const mx = [0, K].map(o => Math.max(1, ...M.flatMap(r => r.slice(o, o + K).filter(q => q != null))));
+  M.forEach((r, i) => {
+    el('text', { x: L0 - 6, y: 30 + i * rh + 14, 'text-anchor': 'end' }, m, `${i < 7 ? 'HRV' : 'HR'} d${i % 7}`);
+    r.forEach((q, j) => el('rect', { x: L0 + j * cw, y: 30 + i * rh, width: cw - 1, height: rh - 2, rx: 2, fill: q == null ? css('--tint') : css(j < K ? '--exac' : '--shape'), 'fill-opacity': q == null ? 1 : .08 + .92 * Math.log1p(q) / Math.log1p(mx[j < K ? 0 : 1]) }, m));
+  });
+  el('text', { x: L0 + K / 2 * cw, y: 20, 'text-anchor': 'middle' }, m, `H0 at ${K} radii →`); el('text', { x: L0 + 1.5 * K * cw, y: 20, 'text-anchor': 'middle' }, m, `H1 at ${K} radii →`);
+  el('text', { x: L0, y: 322 }, m, 'empty = no shape that day (too few readings)');
+  $('tr-inl').textContent = `7 · The model's input row for day ${T.day}: ${T.input.n_cols} numbers, label y = ${T.input.y}`;
+  $('tr-inn').textContent = `Columns ${T.input.first} … ${T.input.last}: the first ${T.radii.length} = H0, the next ${T.radii.length} = H1; d0 = this day, d6 = six days before. Row HR d0 is exactly the Betti vector in panel 6 (checked).`;
+  // 8-9 timeline
+  const tl = $('tr-tl'); clear(tl); const TL = T.timeline, dmax = TL[TL.length - 1][0], tx = q => 40 + q / dmax * 850, ty = q => 170 - q * 160;
+  [0, .5, 1].forEach(q => { el('line', { x1: 40, x2: 890, y1: ty(q), y2: ty(q), stroke: css('--line') }, tl); el('text', { x: 34, y: ty(q) + 4, 'text-anchor': 'end' }, tl, q); });
+  el('text', { x: 465, y: 194, 'text-anchor': 'middle' }, tl, `day (counted from their first day) →`);
+  TL.filter(r => !r[1]).forEach(([q, , p]) => el('circle', { cx: tx(q), cy: ty(p), r: 2.4, fill: css('--norm'), 'fill-opacity': .7 }, tl));
+  TL.filter(r => r[1]).forEach(([q, , p]) => el('circle', { cx: tx(q), cy: ty(p), r: 4, fill: css('--exac') }, tl));
+  el('circle', { cx: tx(T.day), cy: ty(T.prob), r: 7, fill: 'none', stroke: css('--shape'), 'stroke-width': 2.5 }, tl);
+  $('tr-tll').textContent = `8–9 · RNN (fold ${T.seed + 1}, trained on ${T.model.n_train.toLocaleString()} days of ${T.model.n_train_patients} other patients, ${T.model.train_positives} exacerbation days): predicted probability for each of this ${who}'s ${T.n_mine} days. Own AUROC ${T.auc_me}: their ${ex} exacerbation days score no higher than the rest`;
+  // 10 results
+  const r = $('tr-res'); clear(r); const rx = q => 120 + q * 760;
+  [['5 folds', 40], [`${T.strip.length} patients`, 105]].forEach(([l, y]) => el('text', { x: 110, y: y + 4, 'text-anchor': 'end' }, r, l));
+  [0, .25, .5, .75, 1].forEach(q => { el('line', { x1: rx(q), x2: rx(q), y1: 20, y2: 125, stroke: css(q === .5 ? '--faint' : '--line'), 'stroke-dasharray': q === .5 ? '3 3' : null }, r); el('text', { x: rx(q), y: 142, 'text-anchor': 'middle' }, r, q); });
+  Object.entries(T.fold).forEach(([k, q]) => el('circle', { cx: rx(q), cy: 40, r: +k === T.seed ? 7 : 5, fill: css('--m-rnn'), stroke: +k === T.seed ? css('--shape') : 'none', 'stroke-width': 2.5 }, r));
+  el('line', { x1: rx(T.mean), x2: rx(T.mean), y1: 26, y2: 54, stroke: css('--ink'), 'stroke-width': 2 }, r); el('text', { x: rx(T.mean) + 6, y: 28 }, r, `mean ${T.mean}`);
+  T.strip.forEach((q, i) => el('circle', { cx: rx(q.auc), cy: 105 + ((i * 7) % 15) - 7, r: q.me ? 7 : 3.5, fill: q.me ? 'none' : css('--norm'), 'fill-opacity': .7, stroke: q.me ? css('--shape') : 'none', 'stroke-width': 2.5 }, r));
+  $('tr-resn').textContent = `Top: each fold's AUROC over all its validation days (ringed = this ${who}'s fold, ${T.fold[T.seed]}); their mean, ${T.mean}, is the "Betti · 1-min · 3-D, rnn, 7 days" cell in the results above. Bottom: each validation exacerbator's own AUROC (ringed = this ${who}). Dashed = chance.`;
+}
+const PP = D.perpoint; let PPI = 0, PPN = 1, PPD = -1, PPK = 'b'; const PPS = new Set(['x', 'm', 'f']);
+const PPC = { x: '--exac', m: '--hrv', f: '--norm' };
+const PPL = { x: 'exacerbation (flagged ±2 days)', m: 'clean (midpoint between episodes)', f: 'far (≥14 days from a flag)' };
+// grid on both axes; tips = [[name, values, colour]] shown at the radius under the pointer
+function curvePlot(sv, R, lines, W, H, ymax, tips, ylab) {
+  clear(sv); const L = 54, B = H - 34, lx = r => L + Math.log(r / R[0]) / Math.log(R[R.length - 1] / R[0]) * (W - L - 10), ly = q => B - q / ymax * (B - 10);
+  const e = 10 ** Math.floor(Math.log10(ymax / 5)), s = [1, 2, 5, 10].map(k => k * e).find(q => ymax / q <= 10), dp = Math.max(0, -Math.floor(Math.log10(s)));
+  for (let q = 0; q <= ymax + 1e-12; q += s) { el('line', { x1: L, x2: W - 10, y1: ly(q), y2: ly(q), stroke: css('--line') }, sv); el('text', { x: L - 6, y: ly(q) + 4, 'text-anchor': 'end' }, sv, f(q, dp)); }
+  [0.25, 0.5, 1, 2, 4, 8, 16, 45].forEach(r => { el('line', { x1: lx(r), x2: lx(r), y1: 10, y2: B, stroke: css('--line') }, sv); el('text', { x: lx(r), y: B + 15, 'text-anchor': 'middle' }, sv, r); });
+  el('text', { x: (L + W) / 2, y: H - 3, 'text-anchor': 'middle' }, sv, 'radius (bpm, log scale) →');
+  if (ylab) el('text', { x: 12, y: (B + 10) / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${(B + 10) / 2})` }, sv, ylab);
+  lines.forEach(([y, col, w, op]) => el('polyline', { points: R.map((r, i) => f(lx(r)) + ',' + f(ly(y[i]))).join(' '), fill: 'none', stroke: col, 'stroke-width': w, 'stroke-opacity': op }, sv));
+  if (!tips || !tips.length) return;
+  const hv = el('g', { 'pointer-events': 'none' }, sv), hit = el('rect', { x: L, y: 10, width: W - 10 - L, height: B - 10, fill: 'transparent' }, sv);
+  const show = ev => {
+    clear(hv); const p = sv.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const x = p.matrixTransform(sv.getScreenCTM().inverse()).x;
+    const i = R.reduce((b, r, j) => Math.abs(lx(r) - x) < Math.abs(lx(R[b]) - x) ? j : b, 0), X = lx(R[i]);
+    el('line', { x1: X, x2: X, y1: 10, y2: B, stroke: css('--ink'), 'stroke-dasharray': '3 3' }, hv);
+    tips.forEach(([, y, c]) => el('circle', { cx: X, cy: ly(y[i]), r: 4, fill: c }, hv));
+    const bx = el('rect', { rx: 6, fill: css('--surface'), stroke: css('--line') }, hv), tx = el('text', {}, hv);
+    [[`radius ${f(R[i], 2)} bpm`, css('--ink')], ...tips.map(([n, y, c]) => [`${n}: ${f(y[i], ymax > 5 ? 0 : 3)}`, c])].forEach(([t, c], k) => el('tspan', { x: 0, dy: k ? 16 : 0, fill: c, 'font-size': 12 }, tx, t));
+    const bb = tx.getBBox(), left = X + 12 + bb.width + 16 > W ? X - 12 - bb.width - 16 : X + 12;
+    tx.setAttribute('transform', `translate(${left + 8},${24 - bb.y - 4})`);
+    Object.entries({ x: left, y: 16, width: bb.width + 16, height: bb.height + 12 }).forEach(([k, v]) => bx.setAttribute(k, v));
+  };
+  hit.addEventListener('pointermove', show); hit.addEventListener('pointerleave', () => clear(hv));
+}
+function perpoint() {
+  if (!PP) { $('pp').hidden = true; return; }
+  // gaps
+  const G = PP.gaps, ok = G.filter(g => g >= PP.far).length, med = [...G].sort((a, b) => a - b)[Math.floor(G.length / 2)], gmax = Math.max(...G);
+  $('pp-gh').textContent = `${PP.multi} of ${PP.n_pat} exacerbators have 2+ episodes; ${ok} of their ${G.length} gaps are ${PP.far} days or more (median ${med})`;
+  const g = $('pp-gap'); clear(g); const gx = q => 20 + q / gmax * 860;
+  el('rect', { x: gx(0), y: 10, width: gx(PP.far) - gx(0), height: 44, fill: css('--exac'), 'fill-opacity': .08 }, g);
+  [0, 30, 60, 90, 120, 180, 240].filter(q => q <= gmax).forEach(q => el('text', { x: gx(q), y: 72, 'text-anchor': 'middle' }, g, q));
+  el('text', { x: 450, y: 88, 'text-anchor': 'middle' }, g, 'days from the end of one episode to the start of the next →');
+  G.forEach((q, i) => el('circle', { cx: gx(q), cy: 22 + (i % 3) * 12, r: 5, fill: css(q >= PP.far ? '--hrv' : '--exac') }, g));
+  $('pp-gn').textContent = `Shaded: under ${PP.far} days, too close to call the days between clean.`;
+  // one patient at a time, days chosen by the discussion's labels
+  const R = PP.radii, O = PP.o, pats = PP.patients, P = pats[PPI];
+  const lbl = (p, i) => `${i + 1} · ${p.group === 'p' ? 'child' : 'adult'} · ` + (p.ex ? `${p.days.filter(r => r[3]).length} flagged days` : 'no flagged day') + ` · ${p.days.length} days`;
+  const vis = () => pats[PPI].days.map((r, i) => i).filter(i => PPS.has(pats[PPI].days[i][1]));
+  if (!$('pp-sel').options.length) {
+    $('pp-sel').innerHTML = pats.map((p, i) => `<option value="${i}">${lbl(p, i)}</option>`).join('');
+    const go = i => { PPI = i; PPD = -1; perpoint(); }, day = i => { PPD = i; perpoint(); };
+    const nb = d => { const v = vis(), k = v.indexOf(PPD); return k < 0 ? (d > 0 ? v[0] : v[v.length - 1]) : (v[k + d] ?? -1); };
+    $('pp-sel').onchange = e => go(+e.target.value);
+    $('pp-prev').onclick = () => go((PPI + pats.length - 1) % pats.length);
+    $('pp-next').onclick = () => go((PPI + 1) % pats.length);
+    $('pp-day').onchange = e => day(+e.target.value);
+    $('pp-dprev').onclick = () => day(nb(-1) ?? -1);
+    $('pp-dnext').onclick = () => day(nb(1) ?? -1);
+  }
+  $('pp-sel').value = PPI;
+  if (PPD >= 0 && !PPS.has(P.days[PPD][1])) PPD = -1;
+  $('pp-day').innerHTML = '<option value="-1">all days</option>' + vis().map(i => { const r = P.days[i]; return `<option value="${i}">day ${r[0]} · ${PPL[r[1]].split(' (')[0]} · ${r[O] + 1} points</option>`; }).join('');
+  $('pp-day').value = PPD;
+  $('pp-cls').innerHTML = [...'xmf'].map(c => `<button data-c="${c}" aria-pressed="${PPS.has(c)}"><i class="sw" style="background:var(${PPC[c]})"></i> ${PPL[c]}</button>`).join('');
+  $('pp-cls').querySelectorAll('button').forEach(b => b.onclick = () => { const c = b.dataset.c; PPS.has(c) ? PPS.delete(c) : PPS.add(c); perpoint(); });
+  segFill('pp-norm', [[1, 'normalised'], [0, 'not normalised']], PPN, v => { PPN = +v; perpoint(); });
+  segFill('pp-hk', [['b', 'H0 + H1'], [0, 'H0 clusters'], [1, 'H1 loops']], PPK, v => { PPK = v; perpoint(); });
+  const KS = PPK === 'b' ? [0, 1] : [+PPK];
+  // a day's points n0…nn: not normalised = the Betti numbers as counted; normalised = ÷ the number of points
+  const curve = (r, k) => { const o = O + R.length * k, n = r[O] + 1; return r.slice(o, o + R.length).map(q => PPN ? q / n : q); };   // n = points in the cloud (GUDHI merges repeated readings) = Betti 0 at the smallest radius + 1
+  const median = a => R.map((_, i) => { const v = a.map(r => r[i]).sort((p, q) => p - q), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; });
+  const sw = (c, t) => `<span><i class="sw" style="background:var(${c})"></i>${t}</span>`;
+  let lines = [], tips = [];
+  if (PPD >= 0) {                                   // one day: H0 red, H1 purple, as the input-file panel
+    const r = P.days[PPD], h0 = curve(r, 0), h1 = curve(r, 1);
+    const hs = [[h0, '--exac', 'H0'], [h1, '--shape', 'H1']].filter((_, k) => KS.includes(k));
+    lines = hs.map(([y, c]) => [y, css(c), 3, 1]); tips = hs.map(([y, c, n]) => [n, y, css(c)]);
+    $('pp-lg').innerHTML = hs.map(([, c, n]) => sw(c, n === 'H0' ? 'H0 clusters' : 'H1 loops')).join('');
+    $('pp-h').textContent = `Patient ${PPI + 1} · day ${r[0]} · ` + (r[1] === 'x' ? (r[3] ? 'flagged exacerbation day' : 'within 2 days of a flagged day') : PPL[r[1]]) + ` · ${r[O] + 1} points`;
+  } else {                                          // every day of the chosen labels, thick = median
+    const cs = 'fmx'.split('').filter(c => PPS.has(c) && P.days.some(r => r[1] === c));
+    KS.forEach(k => cs.forEach(c => { const ys = P.days.filter(r => r[1] === c).map(r => curve(r, k)); lines.push(...ys.map(y => [y, css(PPC[c]), 1, c === 'f' ? .12 : .4])); }));
+    KS.forEach(k => cs.forEach(c => { const m = median(P.days.filter(r => r[1] === c).map(r => curve(r, k))); lines.push([m, css(PPC[c]), 3.5, 1]); tips.push([`H${k} ${PPL[c].split(' (')[0]}`, m, css(PPC[c])]); }));
+    $('pp-lg').innerHTML = '<span>thin = one day · thick = median · ' + (PPK === 'b' ? 'falling curve = H0 clusters · bump = H1 loops' : PPK === '0' ? 'H0 clusters only' : 'H1 loops only') + '</span>';
+    $('pp-h').textContent = `Patient ${PPI + 1} of ${pats.length}: ` + (cs.length ? cs.map(c => `${P.days.filter(r => r[1] === c).length} ${PPL[c].split(' (')[0]}`).join(' · ') + ' days' : 'no day with the chosen labels');
+  }
+  let top = 0; lines.forEach(l => l[0].forEach(q => { if (q > top) top = q; }));
+  curvePlot($('pp-b'), R, lines, 900, 340, Math.max(top, .01) * 1.05, tips, PPN ? 'Betti number ÷ points' : 'Betti number');
+  $('pp-gl').textContent = PPN ? 'Normalised: each Betti number ÷ the number of points in that day’s cloud.' : 'Not normalised: the Betti numbers as counted.';
+  // cohort, within patient
+  const A = PP.pair;
+  [0, 1].forEach(k => { const cs = ['f', 'm', 'x'].filter(c => A[c].curve), ls = cs.map(c => [A[c].curve.slice(k * R.length, (k + 1) * R.length), css(PPC[c]), 3, 1]); curvePlot($('pp-a' + k), R, ls, 440, 260, Math.max(...ls.flatMap(l => l[0])) * 1.08, cs.map((c, j) => [PPL[c].split(' (')[0], ls[j][0], ls[j][1]]), 'per point'); });
+  const x1 = A.x.curve.slice(R.length), f1 = A.f.curve.slice(R.length), m1 = A.m.curve ? A.m.curve.slice(R.length) : null, i = x1.reduce((b, q, j) => Math.abs(q - f1[j]) > Math.abs(x1[b] - f1[b]) ? j : b, 0);
+  const T3 = PP.trio, t3 = T3 && [T3.x[R.length + i], T3.m[R.length + i], T3.f[R.length + i]];
+  $('pp-ah').textContent = `Median within patient: exacerbation windows have more loops per point than far days (${f(x1[i], 3)} vs ${f(f1[i], 3)} at ${R[i]} bpm)`;
+  $('pp-t3').textContent = t3 ? `Same radius, only the ${PP.n_trio} patients who have all three kinds of day: window ${f(t3[0], 3)}, midpoint ${f(t3[1], 3)}, far ${f(t3[2], 3)}. ` + (Math.abs(t3[1] - t3[0]) < Math.abs(t3[1] - t3[2]) ? 'The clean midpoint days sit with the exacerbation windows, not with the far days, so the gap may be about when in the recording a day falls rather than about illness. Too few patients to tell.' : 'The clean midpoint days sit with the far days, as a real illness signal would. Only ' + PP.n_trio + ' patients.') : '';
+  $('pp-an').textContent = '';
+}
+function pm2() {
+  const Q = D.pm2; if (!Q) { $('next').hidden = true; return; }
+  // input file: answer, then every column the model gets
+  const g = [['HRV · H0 clusters', 0, 32, '--exac'], ['HRV · H1 loops', 32, 32, '--shape'], ['heart rate · H0 clusters', 64, 32, '--exac'], ['heart rate · H1 loops', 96, 32, '--shape'], ['who the patient is', 128, 5, '--hrv']];
+  const rad = PP ? PP.radii : [];
+  let h = '<thead><tr><th rowspan="3">patient</th><th rowspan="3">day</th><th rowspan="3" style="color:var(--exac)">y (answer)</th>' + g.map(([l, , n, c]) => `<th colspan="${n}" style="color:var(${c});text-align:left">${l}</th>`).join('') + '</tr>';
+  h += '<tr>' + Q.cols.map((c, i) => `<th class="lab">${i < 128 ? 'r ' + rad[i % 32] : ''}</th>`).join('') + '</tr>';
+  h += '<tr>' + Q.cols.map(c => `<th class="lab" style="font-weight:400">${c}</th>`).join('') + '</tr></thead><tbody>';
+  Q.rows.forEach((r, k) => { h += `<tr><td class="lab">patient ${k + 1}</td><td class="lab">(hidden)</td><td style="color:var(${r[0] ? '--exac' : '--ink'});font-weight:700">${r[0]}</td>` + r.slice(1).map(v => `<td>${v ?? '–'}</td>`).join('') + '</tr>'; });
+  $('pm-t').innerHTML = h + '</tbody>';
+  $('pm-tn').textContent = `The 1-day file: ${Q.cols.length} input columns, one row per day (${(Q.n_train + Q.n_test).toLocaleString()} days, ${Q.pos} with y = 1). y = 1 on a flagged day ±2 days. – = no shape that day. For N days the 128 Betti columns repeat for each earlier day (_d1 … _d6): 7 days = 901 columns.`;
+  // results by days of input
+  const R = Q.res, ms = Object.keys(MCOL).filter(m => R.some(r => r.model === m));
+  [['auc', 'pm-r0'], ['win', 'pm-r1']].forEach(([k, id]) => {
+    const s = $(id); clear(s);
+    const X = d => 50 + (d - 1) / 6 * 370, Y = v => 250 - (v - .35) / .45 * 235;
+    [.4, .5, .6, .7, .8].forEach(v => { el('line', { x1: 50, x2: 420, y1: Y(v), y2: Y(v), stroke: css('--line') }, s); el('text', { x: 42, y: Y(v) + 4, 'text-anchor': 'end' }, s, v); });
+    for (let d = 1; d <= 7; d++) { el('line', { x1: X(d), x2: X(d), y1: Y(.8), y2: 250, stroke: css('--line') }, s); el('text', { x: X(d), y: 268, 'text-anchor': 'middle' }, s, d); }
+    el('text', { x: 235, y: 286, 'text-anchor': 'middle' }, s, 'days of input →');
+    el('line', { x1: 50, x2: 420, y1: Y(.5), y2: Y(.5), stroke: css('--faint'), 'stroke-dasharray': '5 4' }, s);
+    ms.forEach(m => {
+      const pts = R.filter(r => r.model === m && r[k] != null).sort((a, b) => a.days - b.days), c = css(MCOL[m]), cl = v => Math.max(.35, Math.min(.8, v));
+      if (pts.length) el('path', { d: pts.map((r, i) => (i ? 'L' : 'M') + f(X(r.days)) + ' ' + f(Y(cl(r[k])))).join(''), fill: 'none', stroke: c, 'stroke-width': 2 }, s);
+      pts.forEach(r => el('title', {}, el('circle', { cx: X(r.days), cy: Y(cl(r[k])), r: 3.5, fill: c }, s), `${m}, ${r.days} d: ${f(r[k], 3)}`));
+    });
+  });
+  $('pm-lg').innerHTML = ms.map(m => `<span><i class="sw" style="background:var(${MCOL[m]})"></i>${m}</span>`).join('') + '<span>dashed = 0.5, a coin toss</span>';
+  const best = R.filter(r => r.model !== 'always_no' && r.auc != null).sort((a, b) => b.auc - a.auc)[0];
+  $('pm-rh').textContent = best ? `Results: best ${f(best.auc, 2)} AUROC (${best.model}, ${best.days} day${best.days > 1 ? 's' : ''} of input)` : 'Results: running now, they appear here when the trainings finish';
+  if (!R.length) { $('pm-rt').innerHTML = ''; $('pm-rn').textContent = ''; return; }
+  let t = '<thead><tr><th>model</th>' + [1, 2, 3, 4, 5, 6, 7].map(d => `<th>${d} day${d > 1 ? 's' : ''}</th>`).join('') + '</tr></thead><tbody>';
+  ms.forEach(m => { t += `<tr><td style="color:var(${MCOL[m]});font-weight:600">${m}</td>` + [1, 2, 3, 4, 5, 6, 7].map(d => { const r = R.find(q => q.model === m && q.days === d); return r && r.auc != null ? `<td>${f(r.auc, 2)} <span class="lab">± ${f(r.sd || 0, 2)}</span><br><small class="lab">within ${r.win == null ? '–' : f(r.win, 2)}</small></td>` : '<td class="lab">–</td>'; }).join('') + '</tr>'; });
+  $('pm-rt').innerHTML = t + '</tbody>';
+  $('pm-rn').textContent = `Each cell: AUROC over all validation days, mean ± sd of ${Math.max(...R.map(r => r.seeds))} seeds; "within" = AUROC inside each patient, averaged.`;
+}
+let JW = 0, JSEL = 14, JLOCK = false, JN = 15, JSTEP = 0, JBL = null, JTIMER = null, JRAF = null;
+function jd() {
+  const Q = D.jd; if (!Q) { $('jd').hidden = true; return; }
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const med = a => { const v = a.filter(q => q != null).sort((x, y) => x - y), n = v.length; return n ? (n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2) : null; };
+  const mean = a => { const v = a.filter(q => q != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+  const hh = t => String(Math.floor(t / 2) % 24).padStart(2, '0') + ':' + (t % 2 ? '30' : '00');
+  const Ws = Q.windows.length ? Q.windows : [{ y: Q.rows[3][0], days: [...Array(14)].map(() => Array(288).fill(null)).concat([Q.rows[3].slice(1)]) }];
+  const win = () => Ws[Math.min(JW, Ws.length - 1)], today = () => win().days[14];
+  const tokOf = d => [...Array(48)].map((_, t) => d.slice(t * 6, t * 6 + 6));
+  const worn = d => tokOf(d).map(v => v.some(q => q != null));
+  const dayMed = d => (d.filter(q => q != null).length >= 48 ? med(d) : null);
+  const pt = (s, e) => { const p = s.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(s.getScreenCTM().inverse()); };
+  const arc = (cx, cy, r0, r1, a0, a1) => { const P = (r, a) => `${f(cx + r * Math.cos(a), 2)} ${f(cy + r * Math.sin(a), 2)}`; return `M${P(r0, a0)} L${P(r1, a0)} A${r1} ${r1} 0 0 1 ${P(r1, a1)} L${P(r0, a1)} A${r0} ${r0} 0 0 0 ${P(r0, a0)}Z`; };
+  segFill('jd-win', Ws.map((w, i) => [i, w.y ? 'exacerbation window (y = 1)' : 'normal window (y = 0)']), JW, v => { JW = +v; JSEL = 14; JLOCK = false; jd(); });
+
+  // ---- hero: 15 rings; the ring under the cursor lifts, its numbers stay, the cursor reads each 5 min ----
+  let s = $('jd-art'); clear(s);
+  const art = s;                                  // `s` is reused for later charts; handlers keep this one
+  const W = win(), base = med(W.days.slice(0, 14).flat()) ?? med(W.days.flat()), all = W.days.flat().filter(q => q != null);
+  const sc = 1.4826 * med(all.map(q => Math.abs(q - base))) || 5, cx = 300, cy = 300, R0 = 66, DR = 14.6;
+  const fl = el('filter', { id: 'jd-lift', x: '-30%', y: '-30%', width: '160%', height: '160%' }, el('defs', {}, s));
+  el('feDropShadow', { dx: 0, dy: 3, stdDeviation: 4, 'flood-color': css('--ink'), 'flood-opacity': .35 }, fl);
+  const ang = k => (k + .5) / 288 * 2 * Math.PI - Math.PI / 2, zOf = q => Math.max(-1.8, Math.min(1.8, (q - base) / sc));
+  const P = (r, a) => [f(cx + r * Math.cos(a), 2), f(cy + r * Math.sin(a), 2)];
+  const hm = k => `${String(Math.floor(k / 12)).padStart(2, '0')}:${String(k % 12 * 5).padStart(2, '0')}`;
+  const dayName = i => i === 14 ? 'today (the classified day)' : `${14 - i} day${i === 13 ? '' : 's'} before`;
+  for (let h = 0; h < 24; h++) {
+    const a = h / 24 * 2 * Math.PI - Math.PI / 2, big = h % 6 === 0, [x1, y1] = P(58, a), [x2, y2] = P(286, a);
+    el('line', { x1, y1, x2, y2, stroke: css('--line'), 'stroke-width': big ? 1.2 : .6 }, s);
+    if (big) el('text', { x: cx + 292 * Math.cos(a), y: cy + 292 * Math.sin(a) + (h === 12 ? 12 : h === 0 ? -4 : 4), 'text-anchor': h === 6 ? 'start' : h === 18 ? 'end' : 'middle' }, s, String(h).padStart(2, '0') + ':00');
+  }
+  const ticks = (g, d, r0, amp, wdt, now) => d.forEach((q, k) => {
+    if (q == null) return;
+    const z = zOf(q), [x1, y1] = P(r0, ang(k)), [x2, y2] = P(r0 + z * amp, ang(k));
+    el('line', { x1, y1, x2, y2, stroke: css(z > 0 ? '--exac' : '--hrv'), 'stroke-opacity': f(.18 + .82 * Math.min(1, Math.abs(z) / 1.8), 2), 'stroke-width': wdt, 'stroke-linecap': 'round' }, g);
+  });
+  const rings = W.days.map((d, i) => {
+    const g = el('g', { style: 'transition:opacity .25s' }, s), r0 = R0 + i * DR, now = i === 14;
+    el('circle', { cx, cy, r: r0, fill: 'none', stroke: css(now ? '--ink' : '--line'), 'stroke-width': now ? .9 : .5, 'stroke-opacity': now ? .6 : 1 }, g);
+    ticks(g, d, r0, 7.5, now ? 2.2 : 1.3);
+    return g;
+  });
+  const lift = el('g', { filter: 'url(#jd-lift)', 'pointer-events': 'none' }, s);
+  const cur = el('g', { 'pointer-events': 'none', visibility: 'hidden' }, s);
+  const cLine = el('line', { stroke: css('--ink'), 'stroke-width': 1, 'stroke-dasharray': '3 3', 'stroke-opacity': .6 }, cur);
+  const cDot = el('circle', { r: 5, fill: css('--surface'), stroke: css('--ink'), 'stroke-width': 2 }, cur);
+  const cBox = el('rect', { rx: 6, height: 22, fill: css('--ink') }, cur), cTxt = el('text', { 'font-size': 12, style: 'fill:var(--bg)', 'font-weight': 600 }, cur);
+  const cT = el('text', { x: cx, y: cy - 4, 'text-anchor': 'middle', style: 'fill:var(--ink)', 'font-size': 15, 'font-weight': 700 }, s);
+  const cS = el('text', { x: cx, y: cy + 16, 'text-anchor': 'middle', 'font-size': 11 }, s);
+  segFill('jd-days', W.days.map((_, i) => [i, i === 14 ? 'today' : `−${14 - i}`]), JSEL, v => pick(+v));
+  const sp = $('jd-spark');
+  const pick = i => {
+    JSEL = i;
+    $('jd-days').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === i));
+    rings.forEach((g, j) => g.setAttribute('opacity', j === i ? .15 : .28));
+    clear(lift);
+    const d = W.days[i], r0 = R0 + i * DR, v = d.filter(q => q != null), m = med(d), now = i === 14;
+    el('circle', { cx, cy, r: r0, fill: 'none', stroke: css('--surface'), 'stroke-width': 26, 'stroke-opacity': .92 }, lift);
+    el('circle', { cx, cy, r: r0, fill: 'none', stroke: css(now ? '--exac' : '--shape'), 'stroke-width': 1.2 }, lift);
+    ticks(lift, d, r0, 16, 2.6);
+    cT.textContent = m == null ? 'not worn' : `${f(m, 0)} bpm`; cS.textContent = i === 14 ? 'today' : `${14 - i} day${i === 13 ? '' : 's'} before`;
+    const night = med(d.slice(0, 72)), daytime = med(d.slice(96, 240)), nw = worn(d).filter(Boolean).length;
+    $('jd-dh').innerHTML = (JLOCK ? '🔒 ' : '') + `<span style="color:var(${now ? '--exac' : '--shape'})">${dayName(i)}</span>` + (now ? ` · y = ${W.y}` : '');
+    $('jd-lock').setAttribute('aria-pressed', JLOCK); $('jd-lock').textContent = JLOCK ? `🔒 locked on ${i === 14 ? 'today' : '−' + (14 - i)} · unlock` : '🔓 lock this day';
+    const cell = (b, l) => `<div><b>${b}</b><span class="lab">${l}</span></div>`;
+    $('jd-stats').innerHTML = !v.length ? cell('–', 'not worn') :
+      cell(f(m, 0), 'median bpm') + cell(`${Math.min(...v)}–${Math.max(...v)}`, 'lowest–highest 5 min') +
+      cell(`${m >= base ? '+' : ''}${f(m - base, 1)}`, `vs own normal ${f(base, 0)}`) +
+      cell(night == null ? '–' : f(night, 0), 'night 00–06') + cell(daytime == null ? '–' : f(daytime, 0), 'day 08–20') +
+      cell(`${f(v.length * 5 / 60, 1)} h`, `worn · ${nw}/48 half hours`);
+    // the day as a strip, own normal dashed
+    clear(sp);
+    if (v.length) {
+      const lo = Math.min(...v, base) - 3, hi = Math.max(...v, base) + 3, X = k => 34 + k / 288 * 380, Y = q => 100 - (q - lo) / (hi - lo) * 88;
+      [0, 72, 144, 216, 288].forEach(k => { el('line', { x1: X(k), x2: X(k), y1: 10, y2: 100, stroke: css('--line') }, sp); el('text', { x: X(k), y: 116, 'text-anchor': 'middle', 'font-size': 10 }, sp, k === 288 ? '24:00' : hm(k)); });
+      el('text', { x: 28, y: Y(hi - 3) + 4, 'text-anchor': 'end', 'font-size': 10 }, sp, f(hi - 3, 0));
+      el('text', { x: 28, y: Y(lo + 3) + 4, 'text-anchor': 'end', 'font-size': 10 }, sp, f(lo + 3, 0));
+      el('line', { x1: 34, x2: 414, y1: Y(base), y2: Y(base), stroke: css('--norm'), 'stroke-dasharray': '4 3' }, sp);
+      let dd = '', up = false; d.forEach((q, k) => { if (q == null) { up = false; return; } dd += (up ? 'L' : 'M') + f(X(k + .5)) + ' ' + f(Y(q)); up = true; });
+      el('path', { d: dd, fill: 'none', stroke: css(now ? '--exac' : '--shape'), 'stroke-width': 1.4 }, sp);
+      sp._x = X; sp._y = Y;
+      sp._cur = el('g', { visibility: 'hidden' }, sp);
+      el('line', { y1: 10, y2: 100, stroke: css('--ink'), 'stroke-dasharray': '3 3' }, sp._cur); el('circle', { r: 3.5, fill: css('--ink') }, sp._cur);
+    } else sp._cur = null;
+  };
+  const readAt = k => {
+    const d = W.days[JSEL], q = d[k], r0 = R0 + JSEL * DR, a = ang(k), t = Math.floor(k / 6);
+    const [lx1, ly1] = P(R0 - 10, a), [lx2, ly2] = P(286, a), [dx, dy] = P(q == null ? r0 : r0 + zOf(q) * 16, a);
+    cLine.setAttribute('x1', lx1); cLine.setAttribute('y1', ly1); cLine.setAttribute('x2', lx2); cLine.setAttribute('y2', ly2);
+    cDot.setAttribute('cx', dx); cDot.setAttribute('cy', dy);
+    const lab = q == null ? `${hm(k)} · off` : `${hm(k)} · ${q} bpm · ${q >= base ? '+' : ''}${q - base}`;
+    cTxt.textContent = lab; const tw = lab.length * 7 + 14, bx = Math.min(590 - tw, Math.max(10, +dx + 12)), by = Math.max(10, +dy - 30);
+    cBox.setAttribute('x', bx); cBox.setAttribute('y', by); cBox.setAttribute('width', tw); cTxt.setAttribute('x', bx + 7); cTxt.setAttribute('y', by + 15);
+    cur.setAttribute('visibility', 'visible');
+    const tk = d.slice(t * 6, t * 6 + 6);
+    $('jd-cur').innerHTML = `<b>${hm(k)}–${hm(k + 1)}</b> · ` + (q == null ? 'watch off' : `<b>${q} bpm</b> · <span style="color:var(${q >= base ? '--exac' : '--hrv'})">${q >= base ? '+' : ''}${q - base} vs own normal</span>`) +
+      ` · half hour ${hh(t)}–${hh(t + 1)}: median ${med(tk) == null ? '–' : f(med(tk), 0)}`;
+    if (sp._cur) { const x = sp._x(k + .5); sp._cur.setAttribute('visibility', 'visible'); sp._cur.children[0].setAttribute('x1', x); sp._cur.children[0].setAttribute('x2', x);
+      sp._cur.children[1].setAttribute('cx', x); sp._cur.children[1].setAttribute('cy', q == null ? 55 : sp._y(q)); sp._cur.children[1].setAttribute('r', q == null ? 0 : 3.5); }
+  };
+  s.onpointermove = e => {
+    const p = pt(art, e), r = Math.hypot(p.x - cx, p.y - cy), i = Math.round((r - R0) / DR);
+    if (r > R0 + 14 * DR + 14 || (!JLOCK && r < R0 - 10)) { cur.setAttribute('visibility', 'hidden'); return; }
+    if (!JLOCK && i >= 0 && i < 15 && i !== JSEL) pick(i);           // locked: keep the day, read it all the way round
+    readAt(Math.floor((((Math.atan2(p.y - cy, p.x - cx) + Math.PI / 2) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * 288) % 288);
+  };
+  art.onclick = e => { const p = pt(art, e), i = Math.round((Math.hypot(p.x - cx, p.y - cy) - R0) / DR); if (i < 0 || i > 14) return;
+    JLOCK = !(JLOCK && i === JSEL); pick(i); };
+  $('jd-lock').onclick = () => { JLOCK = !JLOCK; pick(JSEL); };
+  s.onpointerleave = () => { cur.setAttribute('visibility', 'hidden'); if (sp._cur) sp._cur.setAttribute('visibility', 'hidden'); };
+  sp.onpointermove = e => { const p = pt(sp, e), k = Math.floor((p.x - 34) / 380 * 288); if (k >= 0 && k < 288) readAt(k); };
+  pick(JSEL);
+
+  // ---- overview tokens + ablation strip ---------------------------------------------
+  const wt = worn(today()), tv = tokOf(today()).map(med), tlo = Math.min(...tv.filter(q => q != null)), thi = Math.max(...tv.filter(q => q != null));
+  const cells = (g, x0, y, w, h, col) => wt.forEach((ok, t) => el('rect', { x: x0 + t * w, y, width: w - 1, height: h, rx: 1.5, fill: ok ? css(col(t)) : css('--line'), 'data-t': t }, g));
+  const og = $('jd-ov-tok'); clear(og); cells(og, 34, 150, 4.75, 22, () => '--shape');
+  const ab = $('jd-abl'); clear(ab);
+  [15, 7, 6, 5, 4, 3, 2, 1].forEach((d, i) => {
+    const x = 10 + i * 110, dark = d >= 5, fc = dark ? '--bg' : '--ink';
+    el('rect', { x, y: 330, width: 104, height: 62, rx: 6, fill: css('--shape'), 'fill-opacity': d === 15 ? 1 : .18 + d * .095, stroke: d === 15 ? css('--exac') : 'none', 'stroke-width': 2 }, ab);
+    el('text', { x: x + 52, y: 348, style: `fill:var(${fc})` }, ab, `${d} day${d > 1 ? 's' : ''}`);
+    el('text', { x: x + 52, y: 365, style: `fill:var(${fc})`, 'font-size': 11 }, ab, `${(288 * d).toLocaleString()} columns`);
+    el('text', { x: x + 52, y: 382, style: `fill:var(${fc})`, 'font-size': 11 }, ab, d > 1 ? `normal from ${d - 1}` : 'no own normal');
+  });
+
+  // ---- 1 · today as slots and tokens ---------------------------------------------------
+  s = $('jd-in'); clear(s);
+  const day = today(), v = day.filter(q => q != null), lo = Math.floor(Math.min(...v) / 10) * 10, hi = Math.ceil(Math.max(...v) / 10) * 10;
+  const X = k => 50 + k / 288 * 830, Y = q => 150 - (q - lo) / (hi - lo) * 130, st = hi - lo > 60 ? 20 : 10;
+  day.forEach((q, k) => { if (q == null) el('rect', { x: X(k), y: 20, width: 830 / 288 + .2, height: 130, fill: css('--line'), 'fill-opacity': .6 }, s); });
+  for (let q = lo; q <= hi; q += st) { el('line', { x1: 50, x2: 880, y1: Y(q), y2: Y(q), stroke: css('--line') }, s); el('text', { x: 44, y: Y(q) + 4, 'text-anchor': 'end' }, s, q); }
+  el('text', { x: 12, y: 14 }, s, 'bpm');
+  const hl = el('rect', { x: 0, y: 18, width: 830 / 48, height: 168, rx: 3, fill: css('--shape'), 'fill-opacity': .12, visibility: 'hidden' }, s);
+  let dd = '', up = false; day.forEach((q, k) => { if (q == null) { up = false; return; } dd += (up ? 'L' : 'M') + f(X(k + .5)) + ' ' + f(Y(q)); up = true; });
+  el('path', { d: dd, fill: 'none', stroke: css('--norm'), 'stroke-width': 1.4 }, s);
+  const tg = el('g', {}, s); cells(tg, 50, 162, 830 / 48, 22, () => '--shape');
+  for (let t = 0; t <= 48; t += 6) el('text', { x: 50 + t * 830 / 48, y: 202, 'text-anchor': 'middle' }, s, hh(t));
+  el('text', { x: 50, y: 224 }, s, 'each box = one token (30 min = 6 slots) · grey = not worn · today, from the window above');
+  s.onpointermove = e => { const p = pt(s, e), t = Math.floor((p.x - 50) / (830 / 48)); if (t < 0 || t > 47) return;
+    hl.setAttribute('x', 50 + t * 830 / 48); hl.setAttribute('visibility', 'visible');
+    const six = day.slice(t * 6, t * 6 + 6);
+    $('jd-inr').innerHTML = `token ${t + 1} · <b>${hh(t)}–${hh(t + 1)}</b> · six 5-minute medians: ${six.map(q => q == null ? '–' : q).join(' · ')} bpm · worn marks ${six.map(q => q == null ? 0 : 1).join('')}`; };
+
+  // ---- 2 · one training step, stage by stage ---------------------------------------------------
+  const newBlocks = () => { const h = Array(48).fill(false); for (let b = 0; b < 4; b++) { const L = 7 + Math.floor(Math.random() * 4), s0 = Math.floor(Math.random() * (49 - L)); for (let t = s0; t < s0 + L; t++) h[t] = true; } return h.map((x, t) => x && wt[t]); };
+  if (!JBL) JBL = newBlocks();
+  const STG = [
+    ['① Hide', 'Pick 4 blocks of the day at random, each 15–20 % (3.5–5 hours). Amber = hidden. A new choice at every step, so over training every part of the day gets hidden many times.'],
+    ['② Read the rest', 'The context encoder (a 4-layer transformer, 96 numbers per token) reads only the purple tokens: each one\'s 6 five-minute medians, 6 worn marks and its time of day. Hidden tokens are masked out of its attention, so it cannot peek.'],
+    ['③ Ask by time', 'The predictor (2 layers) takes what the context encoder made of the visible day, plus, for each hidden token, only its time of day. It never gets the hidden level: that would give away most of the answer. It outputs a guess of 96 numbers per hidden token.'],
+    ['④ The answer', 'The target encoder reads the whole day, hidden blocks included. Its 96 numbers for each hidden token (normalised, averaged over its last 2 layers) are the answer. The loss never trains it directly.'],
+    ['⑤ Compare and learn', 'Miss = Smooth-L1 between guess and answer, over the hidden tokens of the 256 days in the batch. Its gradient adjusts the context encoder and the predictor. No label anywhere: an exacerbation day is just another day here.'],
+    ['⑥ Slow copy', 'The target encoder then moves a fraction of the way toward the context encoder (0.4 % at the start, falling to 0 by the end). Repeat: 3,000 steps × 256 days ≈ 100 passes over the 7,772 training days of a fold (fold 0, ≥ 4 h worn).']];
+  segFill('jd-steps', STG.map((x, i) => [i, String(i + 1)]), JSTEP, v => { JSTEP = +v; drawMask(); });
+  const drawMask = () => {
+    const m = $('jd-mask'); clear(m);
+    $('jd-steps').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === JSTEP));
+    const on = (...k) => k.includes(JSTEP) ? 1 : .22;
+    const runs = []; JBL.forEach((x, t) => { if (x && !JBL[t - 1]) runs.push([t, t]); if (x) runs[runs.length - 1][1] = t + 1; });
+    const wheel = (wx, wy, rin, rout, fillOf, op) => { const g = el('g', { opacity: op }, m); for (let t = 0; t < 48; t++) {
+      const a0 = t / 48 * 2 * Math.PI - Math.PI / 2 + .012, a1 = (t + 1) / 48 * 2 * Math.PI - Math.PI / 2 - .012, val = tv[t] == null ? 0 : (tv[t] - tlo) / ((thi - tlo) || 1);
+      const a = fillOf(t, val, (r) => arc(wx, wy, rin, r ?? rin + (rout - rin) * (.35 + .65 * val), a0, a1)); if (a) el('path', a, g); } return g; };
+    const box = (x, y, w, h, t1, t2, c, op) => { const g = el('g', { opacity: op }, m); el('rect', { x, y, width: w, height: h, rx: 9, fill: css('--tint'), stroke: css(c), 'stroke-width': 1.6 }, g);
+      el('text', { x: x + w / 2, y: y + 22, 'text-anchor': 'middle', style: `fill:var(${c})`, 'font-weight': 700, 'font-size': 12.5 }, g, t1);
+      el('text', { x: x + w / 2, y: y + 40, 'text-anchor': 'middle', 'font-size': 11, style: 'fill:var(--ink)' }, g, t2); return g; };
+    const arw = (d, op, c = '--faint', dash) => el('path', { d, fill: 'none', stroke: css(c), 'stroke-width': 2, 'marker-end': 'url(#ar2)', opacity: op, ...(dash ? { 'stroke-dasharray': dash } : {}) }, m);
+    // today's tokens, hidden blocks in amber
+    wheel(120, 215, 40, 108, (t, v, d) => !wt[t] ? { d: d(), fill: css('--line') } : { d: d(), fill: css(JBL[t] ? '--m-cat' : '--shape'), 'fill-opacity': .35 + .6 * v }, 1);
+    el('text', { x: 120, y: 211, 'text-anchor': 'middle', style: 'fill:var(--ink)', 'font-size': 12, 'font-weight': 700 }, m, 'today');
+    el('text', { x: 120, y: 226, 'text-anchor': 'middle', 'font-size': 10 }, m, '48 tokens');
+    if (JSTEP === 0) runs.forEach(([a, b]) => { const am = (a + b) / 2 / 48 * 2 * Math.PI - Math.PI / 2; el('text', { x: 120 + 122 * Math.cos(am), y: 219 + 122 * Math.sin(am), 'text-anchor': 'middle', 'font-size': 10, style: 'fill:var(--m-cat)', 'font-weight': 700 }, m, hh(a)); });
+    // top path: visible -> context encoder -> predictor -> guess
+    arw('M222 160 C 240 110 250 100 262 100', on(1), '--shape'); el('text', { x: 150, y: 88, 'font-size': 10, style: 'fill:var(--shape)', opacity: on(1) }, m, 'visible only');
+    box(266, 72, 190, 56, 'context encoder', 'reads the purple tokens', '--shape', on(1, 4, 5));
+    arw('M458 100 H 492', on(2)); box(496, 72, 190, 56, 'predictor', '+ "when?" for each hidden', '--shape', on(2, 4));
+    arw('M688 100 H 722', on(2));
+    wheel(790, 100, 24, 58, (t, v, d) => JBL[t] ? { d: d(58), fill: 'none', stroke: css('--m-cat'), 'stroke-dasharray': '2 2' } : null, on(2, 4));
+    el('text', { x: 790, y: 104, 'text-anchor': 'middle', 'font-size': 11, style: 'fill:var(--m-cat)', 'font-weight': 700, opacity: on(2, 4) }, m, 'guess');
+    // bottom path: whole day -> target encoder -> answer
+    arw('M222 270 C 240 320 250 330 262 330', on(3), '--norm'); el('text', { x: 160, y: 352, 'font-size': 10, opacity: on(3) }, m, 'whole day');
+    box(266, 302, 190, 56, 'target encoder', 'reads everything', '--norm', on(3, 5));
+    arw('M458 330 H 722', on(3));
+    wheel(790, 330, 24, 58, (t, v, d) => JBL[t] ? { d: d(), fill: css('--m-cat'), 'fill-opacity': .35 + .6 * v } : null, on(3, 4));
+    el('text', { x: 790, y: 334, 'text-anchor': 'middle', 'font-size': 11, style: 'fill:var(--m-cat)', 'font-weight': 700, opacity: on(3, 4) }, m, 'answer');
+    // compare and learn
+    box(716, 190, 148, 50, 'compare', 'Smooth-L1 = the miss', '--exac', on(4));
+    arw('M790 160 V 186', on(4)); arw('M790 270 V 244', on(4));
+    arw('M716 215 C 600 215 600 150 590 132', on(4), '--exac', '5 4'); arw('M716 215 C 420 215 380 160 362 132', on(4), '--exac', '5 4');
+    el('text', { x: 560, y: 228, 'font-size': 10.5, style: 'fill:var(--exac)', opacity: on(4) }, m, 'learn: adjust these two');
+    // slow copy
+    arw('M361 130 V 298', on(5), '--norm', '3 4'); el('text', { x: 370, y: 220, 'font-size': 10.5, style: 'fill:var(--norm)', opacity: on(5) }, m, 'slow copy (EMA)');
+    el('text', { x: 450, y: 420, 'text-anchor': 'middle', 'font-size': 11 }, m, 'bar height = the token\'s median bpm · the predictor is never given it');
+    $('jd-st').textContent = STG[JSTEP][0]; $('jd-sx').textContent = STG[JSTEP][1];
+    $('jd-mr').innerHTML = `hidden now: <b style="color:var(--m-cat)">${runs.map(([a, b]) => hh(a) + '–' + hh(b)).join(' · ')}</b> · ${JBL.filter(Boolean).length} of ${wt.filter(Boolean).length} worn tokens (overlapping blocks merge)`;
+  };
+  drawMask();
+  $('jd-mnew').onclick = () => { JBL = newBlocks(); JSTEP = 0; drawMask(); };
+  $('jd-sp').onclick = () => { JSTEP = (JSTEP + 5) % 6; drawMask(); };
+  $('jd-sn').onclick = () => { JSTEP = (JSTEP + 1) % 6; if (JSTEP === 0) JBL = newBlocks(); drawMask(); };
+  $('jd-mplay').onclick = () => {
+    if (JTIMER) { clearInterval(JTIMER); JTIMER = null; } else JTIMER = setInterval(() => { JSTEP = (JSTEP + 1) % 6; if (JSTEP === 0) JBL = newBlocks(); drawMask(); }, 2600);
+    $('jd-mplay').setAttribute('aria-pressed', !!JTIMER); $('jd-mplay').textContent = JTIMER ? '❚❚ pause' : '▶ play the step';
+  };
+
+  // ---- 2b · the slow copy (EMA) ------------------------------------------------------------
+  const e = $('jd-ema'), N = 260; let stu = [], tea = [], w0 = 0, tq = 0, tick = 0;
+  const step = () => { tick++; const goal = Math.sin(tick / 40) * .6 + Math.sin(tick / 13) * .25; w0 += (goal - w0) * .25 + (Math.random() - .5) * .55; const m = +$('jd-m').value; tq = tea.length ? m * tq + (1 - m) * w0 : w0; stu.push(w0); tea.push(tq); if (stu.length > N) { stu.shift(); tea.shift(); } };
+  const drawEma = () => {
+    clear(e); const Ye = q => 95 - q * 55, Xe = i => 40 + i / (N - 1) * 840;
+    [-1, 0, 1].forEach(q => el('line', { x1: 40, x2: 880, y1: Ye(q), y2: Ye(q), stroke: css('--line') }, e));
+    el('text', { x: 40, y: 182 }, e, 'training steps →');
+    el('path', { d: stu.map((q, i) => (i ? 'L' : 'M') + f(Xe(i)) + ' ' + f(Ye(q))).join(''), fill: 'none', stroke: css('--shape'), 'stroke-width': 1, 'stroke-opacity': .7 }, e);
+    el('path', { d: tea.map((q, i) => (i ? 'L' : 'M') + f(Xe(i)) + ' ' + f(Ye(q))).join(''), fill: 'none', stroke: css('--norm'), 'stroke-width': 3 }, e);
+  };
+  const refill = () => { stu = []; tea = []; w0 = 0; tick = 0; for (let i = 0; i < N; i++) step(); drawEma(); };
+  $('jd-mv').textContent = $('jd-m').value; $('jd-m').oninput = () => { $('jd-mv').textContent = $('jd-m').value; if (RM) refill(); };
+  refill();
+  if (JRAF) cancelAnimationFrame(JRAF);
+  if (!RM) { let last = 0; const loop = ts => { if (ts - last > 50) { step(); drawEma(); last = ts; } JRAF = requestAnimationFrame(loop); }; JRAF = requestAnimationFrame(loop); }
+
+  // ---- 3 · own normal (real days only) --------------------------------------------------------
+  const own = () => {
+    const o = $('jd-own'); clear(o);
+    const dm = W.days.map(dayMed);
+    const inw = i => i >= 15 - JN, early = dm.map((q, i) => (i < 14 && inw(i) ? q : null)), ref = med(early), avg = mean(early);
+    const vals = dm.filter(q => q != null), ylo = Math.floor((Math.min(...vals) - 4) / 5) * 5, yhi = Math.ceil((Math.max(...vals) + 4) / 5) * 5;
+    const Xo = i => 70 + i * 56, Yo = q => 250 - (q - ylo) / (yhi - ylo) * 220;
+    el('rect', { x: Xo(15 - JN) - 24, y: 20, width: Xo(14) - Xo(15 - JN) + 48, height: 236, rx: 10, fill: css('--shape'), 'fill-opacity': .07 }, o);
+    for (let q = ylo; q <= yhi; q += (yhi - ylo > 40 ? 10 : 5)) { el('line', { x1: 50, x2: 880, y1: Yo(q), y2: Yo(q), stroke: css('--line') }, o); el('text', { x: 44, y: Yo(q) + 4, 'text-anchor': 'end' }, o, q); }
+    el('text', { x: 12, y: 14 }, o, 'day median bpm');
+    dm.forEach((q, i) => { el('text', { x: Xo(i), y: 276, 'text-anchor': 'middle', 'font-size': 10, style: i === 14 ? 'fill:var(--exac)' : '' }, o, i === 14 ? 'today' : `−${14 - i}`); });
+    el('text', { x: 475, y: 294, 'text-anchor': 'middle', 'font-size': 10 }, o, 'days before today');
+    if (ref != null && JN > 1) {
+      el('line', { x1: Xo(15 - JN) - 16, x2: Xo(14) + 16, y1: Yo(avg), y2: Yo(avg), stroke: css('--muted'), 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, o);
+      el('line', { x1: Xo(15 - JN) - 16, x2: Xo(14) + 16, y1: Yo(ref), y2: Yo(ref), stroke: css('--norm'), 'stroke-width': 2.5 }, o);
+      const up = ref >= avg;
+      el('text', { x: Xo(15 - JN) - 16, y: Yo(ref) + (up ? -8 : 16), style: 'fill:var(--norm)', 'font-size': 11, 'font-weight': 700 }, o, `own normal = median ${f(ref, 1)}`);
+      el('text', { x: Xo(15 - JN) - 16, y: Yo(avg) + (up ? 16 : -8), 'font-size': 10.5 }, o, `mean ${f(avg, 1)} (not used)`);
+    }
+    dm.forEach((q, i) => { if (q == null) { el('text', { x: Xo(i), y: 240, 'text-anchor': 'middle', 'font-size': 10 }, o, '< 4 h'); return; }
+      el('circle', { cx: Xo(i), cy: Yo(q), r: i === 14 ? 8 : 6, fill: css(i === 14 ? '--exac' : '--ink'), 'fill-opacity': inw(i) ? 1 : .18 }, o); });
+    const t0 = dm[14];
+    let msg;
+    if (t0 == null) msg = 'today was not worn enough to count';
+    else if (JN === 1 || ref == null) msg = `<b>1 day in the row</b>: no earlier day, so there is no own normal. The comparison is 0 and flagged; only today's own score is left.`;
+    else {
+      el('path', { d: `M${Xo(14) + 22} ${f(Yo(ref))} V ${f(Yo(t0))}`, stroke: css('--exac'), 'stroke-width': 2, 'marker-end': 'url(#ar2)' }, o);
+      const ids = early.map((q, i) => q == null ? -1 : i).filter(i => i >= 0), n = ids.length;
+      let pull = '';
+      if (n >= 3) {   // the real day farthest from the others: how much does it move each?
+        const far = ids.reduce((b, i) => Math.abs(early[i] - ref) > Math.abs(early[b] - ref) ? i : b, ids[0]), rest = early.map((q, i) => i === far ? null : q);
+        pull = ` · the most unusual day (−${14 - far}, ${f(early[far], 0)} bpm) moves the median by ${f(Math.abs(ref - med(rest)), 1)} and the mean by ${f(Math.abs(avg - mean(rest)), 1)}`;
+      }
+      msg = `<b>${JN} days in the row</b> → own normal = median of ${n} earlier day${n > 1 ? 's' : ''} worn ≥ 4 h = <b>${f(ref, 1)}</b> bpm · today <b style="color:var(--exac)">${f(t0, 0)}</b> · today − own normal = <b>${t0 - ref >= 0 ? '+' : ''}${f(t0 - ref, 1)}</b> bpm${pull}`;
+    }
+    $('jd-or').innerHTML = msg;
+  };
+  $('jd-n').value = JN; $('jd-nv').textContent = `${JN} day${JN > 1 ? 's' : ''}`;
+  $('jd-n').oninput = () => { JN = +$('jd-n').value; $('jd-nv').textContent = `${JN} day${JN > 1 ? 's' : ''}`; own(); };
+  own();
+
+  // ---- 4 · head -----------------------------------------------------------------------------
+  s = $('jd-head'); clear(s);
+  const arr = dd => el('path', { d: dd, fill: 'none', stroke: css('--faint'), 'stroke-width': 2, 'marker-end': 'url(#ar2)' }, s);
+  ['worn ≥ 4 h?', 'earlier day?', 'surprise', 'surprise − own', 'distance to own'].forEach((t, i) => {
+    el('rect', { x: 10 + i * 116, y: 36, width: 108, height: 44, rx: 8, fill: css('--surface'), stroke: css(i < 2 ? '--line' : '--shape') }, s);
+    el('text', { x: 64 + i * 116, y: 62, 'text-anchor': 'middle', 'font-size': 11, style: 'fill:var(--ink)' }, s, t);
+  });
+  el('text', { x: 10, y: 24, 'font-size': 11 }, s, 'two flags + three scores (C1 gives its level numbers here, C3 its distance)');
+  arr('M592 58 H 616'); el('rect', { x: 620, y: 30, width: 140, height: 56, rx: 9, fill: css('--tint'), stroke: css('--line') }, s);
+  el('text', { x: 690, y: 54, 'text-anchor': 'middle', 'font-size': 12, style: 'fill:var(--ink)', 'font-weight': 700 }, s, 'logistic');
+  el('text', { x: 690, y: 72, 'text-anchor': 'middle', 'font-size': 11 }, s, 'regression');
+  arr('M762 58 H 786'); el('rect', { x: 790, y: 30, width: 100, height: 56, rx: 9, fill: css('--surface'), stroke: css('--exac'), 'stroke-width': 1.5 }, s);
+  el('text', { x: 840, y: 63, 'text-anchor': 'middle', 'font-size': 12, style: 'fill:var(--exac)', 'font-weight': 700 }, s, 'probability');
+
+  // ---- input file ------------------------------------------------------------------------
+  let h = '<thead><tr><th rowspan="2">patient</th><th rowspan="2">day</th><th rowspan="2" style="color:var(--exac)">y (answer)</th>' + [...Array(24)].map((_, k) => `<th colspan="12" style="text-align:left;color:var(--shape)">${String(k).padStart(2, '0')}:00 · tokens ${2 * k + 1}–${2 * k + 2}</th>`).join('') + '</tr>';
+  h += '<tr>' + Q.cols.map(c => `<th class="lab" style="font-weight:400">${c}</th>`).join('') + '</tr></thead><tbody>';
+  Q.rows.forEach((r, k) => { h += `<tr><td class="lab">patient ${k + 1}</td><td class="lab">(hidden)</td><td style="color:var(${r[0] ? '--exac' : '--ink'});font-weight:700">${r[0]}</td>` + r.slice(1).map(q => `<td>${q ?? '–'}</td>`).join('') + '</tr>'; });
+  $('jd-t').innerHTML = h + '</tbody>';
+  $('jd-tn').textContent = `The 1-day file: ${Q.cols.length} columns of median bpm per 5 minutes (raw_hr_p000 = 00:00–00:05 … p287 = 23:55–24:00), one row per day (${Q.n.toLocaleString()} days, ${Q.pos} with y = 1). – = not worn. For N days the 288 repeat for each earlier day (_d1 … _d14): 15 days = 4,320 columns. Nothing else goes in.`;
+
+  // ---- results ----------------------------------------------------------------------------
+  const DL = [1, 2, 3, 4, 5, 6, 7, 15];
+  const JC = { jepa_day: ['--m-jepa', 'J · jepa_day'], day_level: ['--m-cat', 'C1 · day_level'], day_raw48: ['--m-xgb', 'C3 · day_raw48'], jepa_day_untrained: ['--m-no', 'C2 · untrained'] };
+  const R = Q.res, ms = Object.keys(JC).filter(m => R.some(r => r.model === m));
+  [['win', 'jd-r0'], ['auc', 'jd-r1']].forEach(([k, id]) => {
+    const g = $(id); clear(g);
+    const Xr = d => 50 + DL.indexOf(d) / 7 * 370, Yr = q => 250 - (q - .35) / .45 * 235, cl = q => Math.max(.35, Math.min(.8, q));
+    [.4, .5, .6, .7, .8].forEach(q => { el('line', { x1: 50, x2: 420, y1: Yr(q), y2: Yr(q), stroke: css('--line') }, g); el('text', { x: 42, y: Yr(q) + 4, 'text-anchor': 'end' }, g, q); });
+    DL.forEach(d => { el('line', { x1: Xr(d), x2: Xr(d), y1: Yr(.8), y2: 250, stroke: css('--line') }, g); el('text', { x: Xr(d), y: 268, 'text-anchor': 'middle', style: d === 15 ? 'fill:var(--exac)' : '' }, g, d); });
+    el('text', { x: 235, y: 286, 'text-anchor': 'middle' }, g, 'days of input →');
+    el('line', { x1: 50, x2: 420, y1: Yr(.5), y2: Yr(.5), stroke: css('--faint'), 'stroke-dasharray': '5 4' }, g);
+    if (k === 'win') el('line', { x1: 50, x2: 420, y1: Yr(.6), y2: Yr(.6), stroke: css('--m-rnn'), 'stroke-dasharray': '2 3' }, g);
+    ms.forEach(m => {
+      const pts = R.filter(r => r.model === m && DL.includes(r.days)).sort((a, b) => a.days - b.days), c = css(JC[m][0]);
+      if (pts.length) el('path', { d: pts.map((r, i) => (i ? 'L' : 'M') + f(Xr(r.days)) + ' ' + f(Yr(cl(r[k])))).join(''), fill: 'none', stroke: c, 'stroke-width': m === 'jepa_day' ? 3 : 2 }, g);
+      pts.forEach(r => el('title', {}, el('circle', { cx: Xr(r.days), cy: Yr(cl(r[k])), r: 3.5, fill: c }, g), `${JC[m][1]}, ${r.days} d: ${f(r[k], 3)}`));
+    });
+  });
+  $('jd-lg').innerHTML = ms.map(m => `<span><i class="sw" style="background:var(${JC[m][0]})"></i>${JC[m][1]}</span>`).join('') + '<span>dashed = 0.5 · green dots = 0.60, the GO bar</span>';
+  if (!R.length) { $('jd-rh').textContent = 'Results: they appear here when the 160 trainings finish'; $('jd-rt').innerHTML = ''; $('jd-v').textContent = ''; return; }
+  let t = '<thead><tr><th>arm</th>' + DL.map(d => `<th>${d} day${d > 1 ? 's' : ''}</th>`).join('') + '</tr></thead><tbody>';
+  ms.forEach(m => { t += `<tr><td style="color:var(${JC[m][0]});font-weight:600">${JC[m][1]}</td>` + DL.map(d => { const r = R.find(q => q.model === m && q.days === d); return r ? `<td>${f(r.win, 2)}<br><small class="lab">all days ${f(r.auc, 2)} · wear ${f(r.wear, 2)}</small></td>` : '<td class="lab">–</td>'; }).join('') + '</tr>'; });
+  t += '<tr><td style="font-weight:600">J − C1</td>' + DL.map(d => { const q = Q.diff.find(z => z.days === d); return q ? `<td style="color:var(${q.lo > 0 ? '--m-rnn' : '--ink'})">${q.diff > 0 ? '+' : ''}${f(q.diff, 3)}<br><small class="lab">[${f(q.lo, 3)}, ${f(q.hi, 3)}]</small></td>` : '<td class="lab">–</td>'; }).join('') + '</tr>';
+  $('jd-rt').innerHTML = t + '</tbody>';
+  const at = (m, d) => R.find(r => r.model === m && r.days === d);
+  const verdict = DL.map(d => { const j = at('jepa_day', d), c2 = at('jepa_day_untrained', d), c3 = at('day_raw48', d), q = Q.diff.find(z => z.days === d); if (!j || !c2 || !c3 || !q) return null;
+    return { d, go: j.win >= .6 && q.diff >= .05 && q.lo > 0 && j.win > c2.win && j.win > c3.win && Math.abs(j.wear) < .2, j, q }; }).filter(Boolean);
+  const go = verdict.filter(z => z.go), best = verdict.sort((a, b) => b.j.win - a.j.win)[0];
+  $('jd-rh').textContent = go.length ? `Results: GO at ${go.map(z => z.d).join(', ')} days of input` : best ? `Results: NO GO. Best J ${f(best.j.win, 2)} within patient (${best.d} days), J − C1 ${f(best.q.diff, 3)}` : 'Results: partial, still running';
+  $('jd-v').textContent = `Each cell: within-patient AUROC pooled over the 5 validation folds, mean over the ${R[0].n_pat} patients with both kinds of day; below it, AUROC over all days and the median within-patient correlation with hours worn. J − C1: mean per-patient difference, 95 % interval from 2,000 patient resamples.`;
+}
 function render() {
   DAYS.forEach(([id, k]) => series('s-' + id, k));
   const xn = E.normal.x, xe = E.exac.x;
   $('pt').innerHTML = `${hhmm(K)}, ${hhmm(K + 1)}, ${hhmm(K + 2)} → one point: normal <span class="n">(${xn[K]}, ${xn[K + 1]}, ${xn[K + 2]})</span> · exacerbation <span class="e">(${xe[K]}, ${xe[K + 1]}, ${xe[K + 2]})</span> bpm`;
-  draw(); table(); coverage(); segs(); featTable(); aucPlot(); results(); pd();
+  draw(); table(); coverage(); segs(); featTable(); aucPlot(); results(); pd(); inputs(); trace(); perpoint(); pm2(); jd();
 }
 $('r').oninput = draw;
 render();

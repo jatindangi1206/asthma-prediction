@@ -41,11 +41,12 @@ from wearable.windowing import day_profile, lag_window, ordered_series
 STEP = "encode"
 
 
-def _windows(signal: str, days: int, profile: int, input_artifact=None):
+def _windows(signal: str, days: int, profile: int, input_artifact=None, stat: str = "mean"):
     """-> (the (p_id, date) index, the (n, days*profile) window matrix).
 
     One row per patient-day that has any reading, with the preceding `days-1` days of
     history beside it — the same window rule `join` uses, imported, not re-implemented.
+    `stat` is how a slot's readings become one number ("mean" or "median").
     """
     if input_artifact is None:
         frames = []
@@ -66,7 +67,7 @@ def _windows(signal: str, days: int, profile: int, input_artifact=None):
     table["createdTime"] = pd.to_datetime(table["createdTime"])
     table["date"] = table["createdTime"].dt.normalize()
 
-    prof = day_profile(table, prefix, int(profile))
+    prof = day_profile(table, prefix, int(profile), stat=stat)
     if prof is None:
         raise ValueError(f"nothing to profile in the input for signal={signal!r}")
     windowed = lag_window(prof.reset_index(), int(days))
@@ -120,13 +121,14 @@ def run(method: str, signal: str = DEFAULT_CHANNEL, days: int = DAYS,
     print(f"  window  {days} days x {profile} slots = {ctx} points"
           + (f"; model takes {ceiling} (mode={params.get('mode')})" if ceiling else ""))
 
-    index, series = _windows(signal, days, profile, input_artifact)
+    index, series = _windows(signal, days, profile, input_artifact,
+                             stat=params.get("slot_stat", "mean"))   # an encoder's own choice, keyed
     print(f"  input   {len(index):,} patient-days, "
           f"{100 * np.isfinite(series).mean():.1f}% of slots observed")
 
     art = store.open_artifact(STEP, name, params, inputs, spec.source_hash,
                               label=spec.label)
-    emb = np.asarray(spec.entry()(series, **spec.params(**overrides), profile=int(profile)),
+    emb = np.asarray(spec.entry()(series, **spec.params(**overrides), profile=int(profile), signal=signal),
                      dtype=np.float32)
     if emb.ndim != 2 or len(emb) != len(index):
         art.fail(f"encoder returned {emb.shape} for {len(index)} windows")

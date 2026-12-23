@@ -16,7 +16,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from wearable.config import HR_VALID, STEP_GHOST_BELOW, TEMP_VALID
+from wearable.config import HR_STUCK_MIN, HR_VALID, STEP_GHOST_BELOW, TEMP_VALID
 
 LEVELS = ("hr", "hrv", "temp", "spo2")
 STAGES = ("deep_sleep", "light_sleep", "almost_awake")
@@ -80,6 +80,16 @@ def apply_thresholds(d: pd.DataFrame, steps: pd.DataFrame) -> pd.DataFrame:
         d.loc[hit, "steps"] = real["count"].reindex(d.index[hit]).to_numpy()
         d.loc[hit, "steps_active"] = 1.0
     return d
+
+
+def stuck_hr(time: pd.Series, hr: pd.Series, min_run: int = HR_STUCK_MIN) -> pd.Series:
+    """Step 4, after the labels are taken. HR holding one exact value for >= `min_run`
+    consecutive clock minutes -> missing. Only `hr` changes; the rows stay."""
+    t, x = time.to_numpy("datetime64[m]"), hr.to_numpy(float)
+    new = np.r_[True, (np.diff(t) != np.timedelta64(1, "m")) | (np.diff(x) != 0) | np.isnan(x[1:])]
+    rid = np.cumsum(new)
+    size = np.bincount(rid)[rid]
+    return hr.where(~((size >= min_run) & ~np.isnan(x)))
 
 
 def hr_filter(d: pd.DataFrame) -> pd.DataFrame:

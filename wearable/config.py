@@ -182,6 +182,10 @@ OWN_NORMAL = {"days": 28, "min_days": 3, "k_pool": 5.0, "outlier_z": 3.0}
 # Cleaning rules (`wearable/cleaning.py`). Values outside these go missing; HRV and sleep
 # have no filter. A step chunk counting fewer steps than STEP_GHOST_BELOW is ghost data.
 HR_VALID = (48.0, 210.0)
+# heart rate repeating one exact value for this many consecutive minutes or more = a stuck
+# watch, not a heart: those HR values become missing (the minute and its other channels stay).
+# 6.7 % of raw AIIMS HR minutes, 114 of 198 patients (scripts/stuck_hr.py); the user, 22 Dec 2026.
+HR_STUCK_MIN = 60
 TEMP_VALID = (95.0, 104.0)
 STEP_GHOST_BELOW = 100
 

@@ -34,12 +34,12 @@
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--text); }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
-.wrap { max-width: 1060px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1800px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
 h1 { font-size: clamp(2.2rem, 6vw, 4rem); font-weight: 800; line-height: 1.02; }
 h2 { font-size: clamp(1.6rem, 3.6vw, 2.4rem); font-weight: 800; line-height: 1.1; }
 h3 { font-size: 1.2rem; font-weight: 700; }
-p { margin: 0; max-width: 68ch; }
+p { margin: 0; max-width: 110ch; }
 .muted { color: var(--muted); }
 .mono, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .eyebrow { font: 500 .78rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -71,7 +71,7 @@ figure > h3 { font-size: 1.05rem; }
 .fig-note { font-size: .88rem; color: var(--muted); }
 svg { display: block; width: 100%; height: auto; overflow: visible; }
 .scroll { overflow-x: auto; }
-.scroll > svg { min-width: 620px; }
+.scroll > svg { min-width: 620px; max-width: 1250px; margin-inline: auto; }
 
 .scene { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
 .scene figcaption { display: grid; gap: 12px; }
@@ -110,7 +110,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .px { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 @media (max-width: 760px) { .px { grid-template-columns: minmax(0, 1fr); } }
 .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
-.flow .fstep { flex: 1 1 170px; min-width: 0; max-width: 260px; display: grid; gap: 6px; align-content: start; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); animation: pop .45s ease both; }
+.flow .fstep { flex: 1 1 170px; min-width: 0; display: grid; gap: 6px; align-content: start; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); animation: pop .45s ease both; }
 .flow .fstep.method { border-color: var(--series); } .flow .fstep.clf { border-color: var(--attack); }
 .flow .fstep svg { height: 34px; width: 80px; }
 .flow .arrow { align-self: center; color: var(--faint); font-size: 1.4rem; animation: pop .45s ease both; }
@@ -118,6 +118,43 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .flow .io span { font: 600 .7rem var(--mono); text-transform: uppercase; color: var(--muted); padding-top: 3px; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .flow .fstep, .flow .arrow { animation: none; } }
+
+/* model-input flows: one card per path / method — input boxes → models → output */
+.fl { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 18px; display: grid; gap: 12px; min-width: 0; }
+.fl .q { font: 600 .72rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.fl h3 { margin: 0; font: 700 1.12rem/1.35 var(--display); }
+.fl .chain { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .8rem; color: var(--muted); }
+.fl .chain .c { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; background: var(--bg); color: var(--ink); }
+.fl .g { display: grid; grid-template-columns: minmax(0, 2.8fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr); gap: 10px; align-items: start; }
+.fl .g > .ar { align-self: center; }
+.fl .ar { color: var(--faint); font-size: 1.4rem; text-align: center; }
+.fl .lab { font: 700 .74rem var(--mono); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 8px; color: var(--ink); }
+.fl .stack { border: 1.5px solid var(--m7); border-radius: 10px; padding: 10px; margin: 16px 16px 0 0; background: var(--surface);
+  box-shadow: 8px -8px 0 -1px var(--surface), 8px -8px 0 0 var(--line), 16px -16px 0 -1px var(--surface), 16px -16px 0 0 var(--line); }
+.fl .stack > .h { font: 700 .8rem var(--mono); color: var(--m7); margin-bottom: 8px; }
+.fl .boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.fl .bx .cl { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; } .fl .bx .cl code { font: .68rem var(--mono); background: var(--surface); border-radius: 4px; padding: 0 5px; overflow-wrap: anywhere; }
+.fl .bx { --k: var(--series); border-radius: 8px; padding: 8px 10px; border-left: 3px solid var(--k); background: var(--tint); background: color-mix(in srgb, var(--k) 13%, var(--surface)); display: grid; gap: 3px; align-content: start; font-size: .8rem; }
+.fl .bx b { font-size: .84rem; } .fl .bx .s { color: var(--muted); }
+.fl .bx .n { font: 600 .8rem var(--mono); color: var(--ink); }
+.fl .bx .w { font-size: .74rem; color: var(--muted); line-height: 1.35; }
+.fl .tot { font: 600 .82rem var(--mono); margin: 8px 0 0; } .fl .plus { text-align: center; color: var(--faint); font-size: 1.1rem; margin: 4px 0; }
+.fl .side { display: grid; gap: 8px; margin-top: 8px; }
+.fl .mods { border: 1px solid var(--line); border-radius: 10px; background: var(--tint); padding: 10px 12px; display: grid; gap: 8px; }
+.fl .mods .m b { font: 600 .84rem var(--mono); display: block; } .fl .mods .m span { font-size: .74rem; color: var(--muted); line-height: 1.35; display: block; }
+.fl .out { display: grid; gap: 10px; }
+.fl .ob { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: .82rem; display: grid; gap: 4px; }
+.fl .ob.p { border-color: var(--attack); } .fl .ob.p > b:first-child { color: var(--attack); } .fl .ob .s { color: var(--muted); font-size: .76rem; }
+.fl .abl { display: flex; gap: 6px; flex-wrap: wrap; } .fl .abl div { flex: 1 1 80px; border-radius: 6px; padding: 6px 4px; text-align: center; font-size: .78rem; background: color-mix(in srgb, var(--m7) var(--a), var(--surface)); }
+.fl .abl div b { display: block; font: 600 .78rem var(--mono); }
+.fl .note { font-size: .78rem; color: var(--muted); margin: 0; }
+.fl .bx[data-b] { cursor: pointer; } .fl .bx[data-b]:hover, .fl .bx[aria-pressed="true"] { outline: 2px solid var(--k); outline-offset: 1px; }
+.fl .cd { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--bg); font-size: .82rem; display: grid; gap: 6px; }
+.fl .cd .s { color: var(--muted); margin: 0; } .fl .cd ul { margin: 0; padding-left: 18px; }
+.fl .cd .cl { display: flex; flex-wrap: wrap; gap: 4px; } .fl .cd code { font: .74rem var(--mono); background: var(--tint); border-radius: 4px; padding: 1px 6px; overflow-wrap: anywhere; }
+.fl .seg { flex-wrap: wrap; }
+.fl dl.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 0; font-size: .76rem; } .fl dl.kv dt { font-family: var(--mono); color: var(--muted); } .fl dl.kv dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }
+@media (max-width: 760px) { .fl .g { grid-template-columns: minmax(0, 1fr); } .fl .ar { transform: rotate(90deg); } .fl .stack { margin-right: 10px; } }
 @media (max-width: 640px) { .flow { flex-direction: column; } .flow .fstep { max-width: none; } .flow .arrow { transform: rotate(90deg); } }
 .pxrow { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); align-items: start; }
 .pxrow div { display: grid; gap: 2px; } .pxrow .kind { width: 14px; height: 14px; margin-top: 4px; }
@@ -462,6 +499,14 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .85rem; }
   </figure>
     <p class="fig-note">Paths 6–8 explained: <a href="https://claude.ai/artifact/K8BNYvSQELCsp4NpdVFhrX" style="color:var(--body)">TDA and Foundation Models</a>.</p>
 </div></details>
+</section>
+
+<section id="flows">
+  <header><span class="eyebrow">Model inputs</span><h2>What each model is actually handed</h2></header>
+  <p class="fig-note">One card per path, then one per method inside the paths. Every box is a group of columns in the table the model trains on, counted from that table's own column list. A box inside the purple stack is repeated for every day of the window, and a box outside it is given once. "vs own normal" means the same numbers as a z-score against the patient's own previous 28 days. Nothing on these cards is typed by hand: they are rebuilt from the tables each time the report is built.</p>
+  <div id="fl-paths" style="display:grid;gap:28px;margin-top:16px"></div>
+  <header style="margin-top:36px"><span class="eyebrow">Inside the paths</span><h2>The smoothers and the foundation models: what goes in, what comes out</h2></header>
+  <div id="fl-methods" style="display:grid;gap:28px;margin-top:16px"></div>
 </section>
 
 <section id="evaluation">
@@ -1414,7 +1459,7 @@ gapDist('gd', { ink: 'var(--ink)', mute: 'var(--muted)', line: 'var(--line)', go
   const TABLE = (what) => S('Day table', 'step', what, 'one row per patient-day: day D and up to 6 days before', 'grid', 'every window from 1 to 7 days is tried');
   const CLF = S('Classifier', 'clf', 'one row of the day table', 'a probability: is day D an exacerbation day? (or: will one start soon?)', 'prob', 'trained on training patients · xgboost, catboost, rnn, lstm, and always_no as the floor');
   const SMOOTH = S('Smoother', 'method', 'HRV and heart rate readings', 'the level at each reading, and the residual (reading − level)', 'line', 'one of the 10 smoothers; paths 4 and 5 use gammadglm');
-  const DET = (on) => S('5 change detectors', 'method', on, 'at each reading: did a sudden change happen here, and how strong?', 'flags', 'bocpd, kcpd, kalman, hmm, drift; tuned on the patient’s own past, no labels');
+  const DET = (on) => S('6 change detectors', 'method', on, 'at each reading: did a sudden change happen here, and how strong?', 'flags', 'bocpd, kcpd, kalman, hmm, drift, tda; tuned on the patient’s own past, no labels');
   const PATHS = [
     { k: '1', name: 'Raw day numbers', s: [WATCH, SUM('every channel’s readings, as recorded', 'run twice: with the watch-use numbers, and without them'), TABLE('the day numbers'), CLF] },
     { k: '2', name: 'Smoothed', s: [WATCH, SMOOTH, SUM('the level and the residual of HRV and heart rate; other channels as recorded'), TABLE('the day numbers'), CLF] },
@@ -1450,6 +1495,209 @@ gapDist('gd', { ink: 'var(--ink)', mute: 'var(--muted)', line: 'var(--line)', go
   }
   document.querySelectorAll('#px-path button').forEach(b => b.onclick = () => { document.querySelectorAll('#px-path button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.v); });
   draw('1');
+})();
+
+/* ── Model inputs: one flow card per path, then smoother / forecaster / encoder ── */
+(function () {
+  const F = D.flows || [], NT = D.notes || {}, AK = D.answer || {}, P = (NT.pools || {});
+  const host = document.getElementById('fl-paths'), mhost = document.getElementById('fl-methods');
+  if (!host || !F.length) return;
+  const e = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  const CHN = { hrv: 'HRV', hr: 'heart rate', temp: 'temperature', steps: 'walking', sleep: 'sleep' };
+  const ORD = { hrv: 0, hr: 1, temp: 2, steps: 3, sleep: 4 };
+  const KC = { raw: '--series', slots: '--m1', shape: '--m1', sm: '--m3', de: '--m2', fo: '--m5', en: '--m7', watch: '--wear', st: '--body' };
+  const NAME = { 1: 'Day numbers', 2: 'Smoothed', 3: 'Raw + sudden changes', 4: 'Smoothed + sudden changes', 5: 'Residual + sudden changes',
+    6: 'Forecast surprise + sudden changes', 7: 'AI summary (embedding)', 8: 'MantisV2 reads the series', 9: 'Hour by hour + own normal', 10: 'Every 5-minute reading' };
+  const STAT = 'Each ×4 is the day’s average, spread, lowest and highest.', FLAGS = ' A flags ×2 is the number of flagged readings and their share of the day.';
+  const READS = {
+    always_no: 'answers 0 every day: the floor every other row must beat',
+    xgboost: '400 boosted trees · reads every number in the row as one flat list; a blank stays blank',
+    catboost: '400 boosted trees, depth 4 · every number as one flat list',
+    rnn: 'one step per day, oldest first · a number without a day (patient, embedding) enters at day D only',
+    lstm: 'as rnn, with gates that can hold state longer',
+    mantis_clf: 'MantisV2, fine-tuned end to end · reads ONLY the slot series, one per channel (here 6: three channels and their own-normal copies)',
+    minirocket: '~10,000 fixed random convolutions on the slot series + logistic regression · slots and their present-masks only',
+    minirocket_mask: 'the same, on the masks alone: was each slot filled?',
+    gru_series: 'GRU, one step per 5-minute slot: value, present flag, minutes since the last reading · slots only',
+    gru_series_mask: 'the same without the values',
+    tcn_series: 'causal dilated convolutions over the whole week of slots · slots only',
+    gassm_series: 'gap-aware state space: memory fades with the real minutes that passed · slots only',
+    gast_series: 'one token per hour: that memory + attention · slots only' };
+  const STATIC = { age: 'age', sex: 'sex', fev1_pct: 'FEV1 %', fev1fvc: 'FEV1/FVC', fev1_rev: 'change after reliever',
+    prior_episodes: 'past attacks (children)', prior_hosp: 'past hospital stays (children)', control: 'asthma control (children)' };
+  const detOn = f => { const d = f.chain.filter(c => c.step === 'detect')[0]; return d ? d.params.on : ''; };
+  const chOf = b => b.key[b.key.length - 1];
+  function head(b, f) {
+    const k = b.key, ch = CHN[chOf(b)] || '';
+    if (k[0] === 'raw') return [cap(ch), 'day numbers'];
+    if (k[0] === 'slots') {
+      const parts = Object.keys(b.what).length, per = b.n / parts;
+      return [cap(ch), per + ' time-of-day slots of ' + Math.round(1440 / per) + ' min' + (parts > 1 ? ', for each of ' + parts + ' stages' : '')];
+    }
+    if (k[0] === 'shape') return [cap(ch), 'by state and time of day'];
+    if (k[0] === 'sm') return [cap(ch), 'smoother ' + k[1]];
+    if (k[0] === 'de') return [cap(ch), '6 change detectors on the ' + (detOn(f) || 'signal')];
+    if (k[0] === 'fo') return [cap(ch), 'forecaster ' + k[1] + ', frozen'];
+    if (k[0] === 'en') return [cap(ch), k[1] + ' embedding of the window'];
+    if (k[0] === 'watch') return ['Watch use', 'how much the watch was worn'];
+    if (k[0] === 'st') return ['Who the patient is', 'the same every day'];
+    return [k.join(' '), ''];
+  }
+  function what(b) {
+    const ks = Object.keys(b.what);
+    if (b.key[0] === 'st') return ks.map(k => STATIC[k] || k).join(' · ');
+    if (b.key[0] === 'slots') return 'one number per slot: the mean of the readings in it; blank if none';
+    if (b.key[0] === 'en') return b.n + ' numbers from a frozen model, one vector per patient-day';
+    return ks.map(k => k + (b.what[k] > 1 ? ' ×' + b.what[k] : '')).join(' · ');
+  }
+  function box(b, f) {
+    const h = head(b, f);
+    return '<div class="bx" role="button" tabindex="0" data-b="' + f.boxes.indexOf(b) + '" style="--k:var(' + KC[b.key[0]] + ')"><b>' + e(h[0]) + ' <span class="s">· ' + e(h[1]) + '</span></b>' +
+      '<span class="n">' + b.n + (b.rel ? ' + ' + b.rel + ' vs own normal' : '') + '</span><span class="w">' + e(what(b)) + '</span><span class="cl">' + b.cols.map(c => '<code>' + e(c) + '</code>').join('') + '</span></div>';
+  }
+  const sortB = bs => bs.slice().sort((a, b) => (ORD[chOf(a)] === undefined ? 9 : ORD[chOf(a)]) - (ORD[chOf(b)] === undefined ? 9 : ORD[chOf(b)]));
+  const tag = b => ({ raw: 'day numbers', slots: 'time-of-day slots', shape: 'day pattern', sm: b.key[1] + ' level', de: 'change flags',
+    fo: b.key[1] + ' surprise', en: b.key[1] + ' embedding', watch: 'watch use', st: 'age, sex, lung function' })[b.key[0]];
+  function chain(f) {
+    const bySig = {};
+    f.chain.forEach(c => { const sig = c.params.signal || (c.method.indexOf('@hr') >= 0 ? 'hr' : 'hrv'); (bySig[sig] = bySig[sig] || []).push(c); });
+    const step = c => c.step === 'smooth' ? 'smoother ' + c.method.split('@')[0] + ' → level, residual'
+      : c.step === 'detect' ? '6 detectors on the ' + c.params.on + ' → flags, strength'
+      : c.step === 'forecast' ? c.method.split('@')[0] + ' forecast → surprise, tail'
+      : c.step === 'encode' ? c.method.split('@')[0] + ' → the table’s own window of days → one vector per day' : c.step + ' ' + c.method;
+    const sigs = Object.keys(bySig).map(s => '<span class="c">' + e(CHN[s] || s) + ': ' + bySig[s].map(c => e(step(c))).join(' → ') + '</span>').join(' ');
+    const pr = f.params || {};
+    return '<div class="chain">made by <span class="c">watch export → cleaned → one file per channel</span>→' + (sigs ? sigs + '→' : '') +
+      '<span class="c">join: each day summarised' + (pr.profile ? ', ' + pr.profile + ' slots a day' : '') + (pr.baseline ? ', own normal = previous ' + pr.baseline + ' days' : '') + '</span></div>';
+  }
+  function card(f, all) {
+    const lag = sortB(f.boxes.filter(b => b.key[0] !== 'st' && b.key[0] !== 'en'));
+    const once = f.boxes.filter(b => b.key[0] === 'en').concat(f.boxes.filter(b => b.key[0] === 'st'));
+    const perDay = lag.reduce((a, b) => a + b.n + b.rel, 0), fixed = once.reduce((a, b) => a + b.n + b.rel, 0);
+    const days = Object.keys(f.windows).map(Number).sort((a, b) => b - a), maxD = days.length ? days[0] : 1;
+    const tags = []; f.boxes.forEach(b => { const t = tag(b); if (tags.indexOf(t) < 0) tags.push(t); });
+    const sp = f.split || {};
+    const fits = days.every(d => f.windows[d] === perDay * d + fixed);
+    const vars = all.length > 1 ? '<div class="seg">' + all.map(x => '<button aria-pressed="' + (x === f) + '" data-v="' + e(x.dir) + '">' + e(x.method) + '</button>').join('') + '</div>' : '';
+    return '<div class="q">Path ' + f.path + ' · ' + e(NAME[f.path] || '') + (f.method ? ' · ' + e(f.method) : '') + '</div>' +
+      '<h3>' + e(tags.join(' + ')) + ' → model → a probability for each day</h3>' + vars + chain(f) +
+      '<div class="g"><div><p class="lab">Input · one row per day</p>' +
+        '<div class="stack"><div class="h">the day' + (maxD > 1 ? (days.length > 1 ? ' + up to ' : ' + ') + (maxD - 1) + ' days before' : '') + '</div><div class="boxes">' + lag.map(b => box(b, f)).join('') + '</div></div>' +
+        '<p class="tot">' + perDay + ' per day</p>' +
+        (once.length ? '<div class="plus">+</div><div class="boxes side">' + once.map(b => box(b, f)).join('') + '</div><p class="tot">' + fixed + ' once, not repeated per day</p>' : '') +
+      '</div><div class="ar" aria-hidden="true">→</div>' +
+      '<div><p class="lab">Model</p><div class="mods">' + f.models.map(m => '<div class="m"><b>' + e(m) + (m === 'always_no' ? ' (reference)' : '') + '</b><span>' + e(READS[m] || '') + '</span></div>').join('') +
+        '<p class="note">each trained separately, on the same rows</p></div></div><div class="ar" aria-hidden="true">→</div>' +
+      '<div class="out"><p class="lab">Output</p><div class="ob p"><b>a probability for each day</b>' +
+        '<span><b>Detection:</b> is day D an exacerbation day? Answer key: y = 1 on ' + (AK.detection || '?') + ' days.</span>' +
+        '<span><b>Onset:</b> does a new episode start within 3 days? y = 1 on ' + (AK.onset || '?') + ' days.</span>' +
+        '<span class="s">The two questions are trained and scored apart, never in one table. Counts are train + validation days.</span></div>' +
+        '<div class="ob"><b>scored on unseen patients</b><span>• AUROC over all days</span><span>• AUROC within each patient</span><span>• sensitivity, PPV at 0.5 · episodes caught, false alarms</span>' +
+        '<span class="s">5 seeds · train ' + (sp.train || '?') + ' patients · validation ' + (sp.val || '?') + ' · external ' + (sp.external || '?') + ' kept back</span></div></div></div>' +
+      '<div class="cd" hidden></div><p class="note">Each box lists its column names. Click a box for what each number means.</p>' +
+      '<p class="lab" style="margin-top:6px">Ablation · how many days the model sees</p><div class="abl">' +
+        days.map((d, i) => '<div style="--a:' + Math.round(80 - i * 62 / Math.max(days.length - 1, 1)) + '%"><b>' + d + (d === 1 ? ' day' : ' days') + '</b>' + fmt(f.windows[d]) + ' numbers</div>').join('') + '</div>' +
+      '<p class="note">' + (fits ? 'numbers = ' + perDay + ' per day × days + ' + fixed + '. ' : 'numbers per window are read from the trained models. ') + STAT + (f.boxes.some(b => b.key[0] === 'de') ? FLAGS : '') +
+        ' The table also holds p_id, date, y, event and group, which are never handed to a model.</p>';
+  }
+  const EXPL = { reading: 'the recorded value itself (HRV ms, heart rate bpm)', level: 'the smoother’s estimate of the underlying level',
+    residual: 'reading − level: what the smoother did not explain', 'gap share': 'share of the day’s rows that are filler rows inside a long gap: it measures wear, not the body',
+    forecast: 'the frozen model’s median prediction, made from earlier readings only', surprise: 'reading − forecast', tail: 'where the reading fell in the forecast’s range, 0 to 1',
+    'noise z-score': 'the detector input after the patient’s own hour-of-day and sleep/rest/walking correction', 'jump after a gap': 'how far the level moved across a gap, in z units',
+    'change strength, any detector': 'size of the change at flagged readings, any detector', 'any detector flagged': 'readings where at least one detector fired',
+    embedding: 'numbers from a frozen model; no single one has a meaning of its own', 'hours worn': 'hours with any reading', 'HRV readings': 'number of HRV readings that day', 'sleep minutes': 'minutes flagged asleep' };
+  function detail(el, f, x) {
+    const b = f.boxes[+x.dataset.b], cd = el.querySelector('.cd'), h = head(b, f), lagged = b.key[0] !== 'st' && b.key[0] !== 'en';
+    const was = x.getAttribute('aria-pressed') === 'true';
+    el.querySelectorAll('.bx[data-b]').forEach(y => y.setAttribute('aria-pressed', 'false'));
+    if (was) { cd.hidden = true; return; }
+    x.setAttribute('aria-pressed', 'true');
+    const days = Object.keys(f.windows).map(Number), maxD = days.length ? Math.max.apply(null, days) : 1;
+    const ex = Object.keys(b.what).filter(k => EXPL[k] || /flags|strength/.test(k)).map(k => '<li><b>' + e(k) + '</b>: ' + e(EXPL[k] ||
+      (/flags/.test(k) ? 'how many readings that detector flagged, and their share of the day' : 'size of the change at the readings that detector flagged')) + '</li>').join('');
+    cd.innerHTML = '<b>' + e(h[0]) + ' · ' + e(h[1]) + '</b> <span class="s">' + b.n + (b.rel ? ' + ' + b.rel + ' vs own normal' : '') + ' columns</span>' +
+      (ex ? '<ul>' + ex + '</ul>' : '') + '<p class="s">Column names in the table:</p><div class="cl">' + b.cols.map(c => '<code>' + e(c) + '</code>').join('') + '</div>' +
+      '<p class="s">' + (b.rel ? 'Each also has a twin with <code>_rel</code> in its name: the same number as a z-score against the patient’s own previous 28 days. ' : '') +
+      (lagged && maxD > 1 ? 'In a ' + maxD + '-day table every name ends in <code>_d0</code> (day D) … <code>_d' + (maxD - 1) + '</code> (' + (maxD - 1) + ' days before).' : lagged ? '' : 'Given once: not repeated per day.') + '</p>';
+    cd.hidden = false;
+  }
+  const groups = {};
+  F.forEach(f => { (groups[f.path] = groups[f.path] || []).push(f); });
+  host.innerHTML = Object.keys(groups).map(Number).sort((a, b) => a - b).map(p => '<article class="fl" id="fl-p' + p + '"></article>').join('');
+  Object.keys(groups).forEach(p => {
+    const el = document.getElementById('fl-p' + p), all = groups[p];
+    const pick = all.filter(f => f.method === 'gammadglm' || f.method === 'timestral' || f.method === 'moment' || f.method === 'with watch-use numbers')[0] || all[0];
+    const draw = f => { el.innerHTML = card(f, all); };
+    let cur = pick;
+    el.addEventListener('click', ev => {
+      const b = ev.target.closest ? ev.target.closest('button[data-v]') : null;
+      if (b) { cur = all.filter(f => f.dir === b.dataset.v)[0]; draw(cur); return; }
+      const x = ev.target.closest ? ev.target.closest('.bx[data-b]') : null;
+      if (x) detail(el, cur, x);
+    });
+    el.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.bx[data-b]')) { ev.preventDefault(); detail(el, cur, ev.target); } });
+    draw(pick);
+  });
+
+  /* the methods inside the paths: smoother, forecaster, encoder */
+  if (!mhost) return;
+  const kv = o => '<dl class="kv">' + Object.keys(o || {}).map(k => '<dt>' + e(k) + '</dt><dd>' + e(JSON.stringify(o[k])) + '</dd>').join('') + '</dl>';
+  const ibx = (k, t, s, w) => '<div class="bx" style="--k:var(' + k + ')"><b>' + e(t) + (s ? ' <span class="s">· ' + e(s) + '</span>' : '') + '</b><span class="w">' + w + '</span></div>';
+  const p2 = (groups[2] || [])[0], p6 = (groups[6] || [])[0], p7 = groups[7] || [];
+  const boxN = (f, k) => { const b = f ? f.boxes.filter(x => x.key[0] === k)[0] : null; return b ? b.n + ' + ' + b.rel + ' vs own normal' : '?'; };
+  const FC = ((P.forecasting || {}).timestral || { defaults: { context: 512, stride: 32, min_context: 64 } }).defaults;
+  const M = [
+    { id: 'sm', q: 'Smoothing · used by paths 2, 4 and 5', pool: 'smoothing', pick: 'gammadglm',
+      h: 'One channel’s readings, in order → smoother → a level and a residual at every reading',
+      input: [ibx('--series', 'The reading', 'HRV in ms or heart rate in bpm', 'only rows with a reading are smoothed; the filler rows inside long gaps get no estimate (gap_flag = 1)'),
+        ibx('--series', 'When it was taken', 'createdTime', 'the real clock time; several smoothers use the minutes between readings, not the row count'),
+        ibx('--series', 'Minutes since the last reading', 'minute_diff', 'passed through unchanged'),
+        ibx('--wear', 'Unbroken piece', 'chunk_id', 'a new piece after every gap of 180 min or more; the smoother restarts there with fresh state')],
+      tot: 'one patient, one channel, every reading · HRV about every 10 min, heart rate every minute',
+      side: function (n) { return '<div class="ob"><b>How far it looks ahead: ' + e(NT.lookahead && NT.lookahead[n] !== undefined ? NT.lookahead[n] : '?') + '</b><span class="s">How much a past value moves when later readings arrive (0 = never). Above 0, the smoother fits its settings on the whole series, so the past saw the future.</span></div>'; },
+      desc: n => (NT.smoothers || {})[n] || '',
+      out: ['<b>per reading</b>', '<span>smoothed_&lt;sig&gt;: the level</span>', '<span>residual_&lt;sig&gt; = reading − level</span>', '<span>gap_flag, chunk_id</span>',
+        '<span class="s">join turns each into the day’s average, spread, lowest and highest. In path 2 that is ' + e(boxN(p2, 'sm')) + ' numbers per channel per day (reading, level, residual, gap share). Paths 4 and 5 use gammadglm, and their detectors read its level or residual.</span>'] },
+    { id: 'fo', q: 'Forecasting · used by path 6', pool: 'forecasting', pick: 'timestral',
+      h: '512 ten-minute slots of earlier readings → frozen forecaster → next 32 slots → surprise at every reading',
+      input: [ibx('--series', 'Context', FC.context + ' slots of 10 min ≈ ' + (FC.context / 144).toFixed(1) + ' days', 'predicts ' + FC.stride + ' slots at a time from the ' + FC.context + ' slots before them'),
+        ibx('--series', 'Blank slots stay blank', '', 'a slot with no reading is passed as missing, never filled'),
+        ibx('--wear', 'Heart rate is thinned', '', 'HR is recorded every minute. On the 10-min grid only the later reading in each slot is kept, so the model sees 1 in 10.'),
+        ibx('--wear', 'Starts late', '', 'the first forecast comes after ' + FC.min_context + ' readings in an unbroken piece; a new piece starts after a 180-min gap')],
+      tot: 'one channel, strictly earlier readings only: the forecast never sees what it predicts',
+      side: function () { return '<div class="ob"><b>Frozen</b><span class="s">Nothing is trained on our data. The weights are the published ones, and the forecast is clipped to the patient’s own range.</span></div>'; },
+      desc: n => ({ chronos: 'Amazon Chronos-2, zero-shot.', timesfm: 'Google TimesFM 2.5 (200M), zero-shot, Apache-2.0.', timestral: 'Mistral Timestral-209M, zero-shot, Modified MIT.' })[n] || '',
+      out: ['<b>for each block of ' + FC.stride + ' slots (' + durm(FC.stride * 10) + ')</b>', '<span>predicted_&lt;sig&gt;: the median forecast</span>', '<span>surprise_&lt;sig&gt; = reading − forecast</span>', '<span>tail_&lt;sig&gt;: where the reading falls in the forecast’s range, 0 to 1</span>',
+        '<span class="s">the 6 change detectors then read the surprise. In path 6 the forecaster box is ' + e(boxN(p6, 'fo')) + ' numbers per channel per day, and the detector box ' + e(boxN(p6, 'de')) + '.</span>'] },
+    { id: 'en', q: 'Encoding · used by path 7', pool: 'encoders', pick: 'moment', only: ['moment', 'mantis', 'tda'],
+      h: 'The window’s readings in time-of-day slots → frozen encoder → one vector per patient-day',
+      input: [ibx('--m1', 'The window', 'the day and the days before it', 'each day cut into slots, mean of the readings in a slot; oldest first'),
+        ibx('--m1', 'Slots per day', '512 ÷ days', '1 day: 512 slots of 2.8 min · 7 days: 73 a day of 20 min = 511 points'),
+        ibx('--wear', 'Resized to 512, gaps interpolated', 'mode = interpolate', 'empty slots are filled by a straight line between readings, then all 512 points are told to be real. For a one-day HRV window the median day has about 10 real slots of 512.'),
+        ibx('--series', 'Standardised', '', 'each window scaled to mean 0, spread 1')],
+      tot: 'MOMENT and Mantis follow that recipe. tda reads the day’s points instead (see its settings).',
+      side: function () { return '<div class="ob"><b>Frozen, computed once</b><span class="s">Not trained on our data. Not reduced either: any reduction would have to be fitted after the split, inside the model.</span></div>'; },
+      desc: n => ({ moment: 'MOMENT-1-base (AutonLab): 768 numbers, the mean over its patch tokens.', mantis: 'MantisV2 (8.1M), layer 2: 512 numbers.',
+        tda: 'Persistent homology of the day’s consecutive readings (GUDHI): clusters H0 and loops H1, 44 numbers.' })[n] || '',
+      out: ['<b>one row per patient-day</b>', '<span>e0000 … : the embedding</span>',
+        '<span class="s">join puts it beside the raw day numbers, once, not repeated per day (it already covers the window). In path 7: ' +
+          p7.map(f => e(f.method) + ' ' + ((f.boxes.filter(b => b.key[0] === 'en')[0] || {}).n || '?')).join(' · ') + ' numbers per channel.</span>'] }];
+  mhost.innerHTML = M.map(m => '<article class="fl" id="fl-' + m.id + '"></article>').join('');
+  M.forEach(m => {
+    const el = document.getElementById('fl-' + m.id), pool = P[m.pool] || {};
+    const names = Object.keys(pool).filter(n => !m.only || m.only.indexOf(n) >= 0).sort();
+    const draw = n => {
+      const d = (pool[n] || {}).defaults || {};
+      el.innerHTML = '<div class="q">' + e(m.q) + '</div><h3>' + e(m.h) + '</h3>' +
+        '<div class="g"><div><p class="lab">Input</p><div class="boxes">' + m.input.join('') + '</div><p class="tot">' + e(m.tot) + '</p></div>' +
+        '<div class="ar" aria-hidden="true">→</div><div><p class="lab">Method</p><div class="seg">' + names.map(x => '<button aria-pressed="' + (x === n) + '" data-v="' + e(x) + '">' + e(x) + '</button>').join('') + '</div>' +
+        '<div class="mods" style="margin-top:8px"><div class="m"><b>' + e(n) + '</b><span>' + e((pool[n] || {}).label || '') + '</span></div><p class="note">' + e(m.desc(n)) + '</p><p class="lab" style="margin:4px 0 0">settings</p>' + kv(d) + '</div>' + m.side(n) + '</div>' +
+        '<div class="ar" aria-hidden="true">→</div><div class="out"><p class="lab">Output</p><div class="ob">' + m.out.join('') + '</div></div></div>';
+    };
+    el.addEventListener('click', ev => { const b = ev.target.closest ? ev.target.closest('button[data-v]') : null; if (b) draw(b.dataset.v); });
+    draw(names.indexOf(m.pick) >= 0 ? m.pick : names[0]);
+  });
 })();
 
 /* ── 4 · Split scene ───────────────────────────────────────── */

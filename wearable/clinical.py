@@ -32,7 +32,8 @@ AGESEX = ["st_age", "st_sex"]
 CORE = AGESEX + ["st_fev1_pct", "st_fev1fvc", "st_fev1_rev",
                  "st_prior_episodes", "st_prior_hosp", "st_control"]
 FULL = CORE + ["st_log_feno", "st_ics_ug_day", "st_bmi", "st_upper_airway"]
-STATIC = {"none": [], "agesex": AGESEX, "core": CORE, "full": FULL}
+LFT = AGESEX + ["st_fev1_pct", "st_fev1fvc", "st_fev1_rev"]   # age, sex and the lung-function test
+STATIC = {"none": [], "agesex": AGESEX, "lft": LFT, "core": CORE, "full": FULL}
 
 
 def _pid(s: pd.Series) -> pd.Series:

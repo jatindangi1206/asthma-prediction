@@ -1,0 +1,210 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fewer Variables Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one switch (experiment, days) drives ten path cards; then one picture per idea. Tokens shared with the Asthma Prediction Report. */
+:root {
+  --bg: #F7F8FA; --surface: #FFFFFF; --ink: #12161B; --muted: #5D6672; --faint: #9AA3AD; --line: #E2E6EB; --tint: #EDF0F4;
+  --attack: #D12F55; --wear: #A56600;
+  --hr: #2a78d6; --hrv: #1baf7a; --sleep: #6250d6; --steps: #eb6834; --cpd: #D12F55;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --text: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101317; --surface: #171B20; --ink: #EDF0F3; --muted: #A0A9B3; --faint: #6B747E; --line: #2A3038; --tint: #1E242B;
+  --attack: #E8566F; --wear: #D59A3A; --hr: #3987e5; --hrv: #199e70; --sleep: #9085e9; --steps: #d95926; --cpd: #E8566F; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #101317; --surface: #171B20; --ink: #EDF0F3; --muted: #A0A9B3; --faint: #6B747E; --line: #2A3038; --tint: #1E242B;
+  --attack: #E8566F; --wear: #D59A3A; --hr: #3987e5; --hrv: #199e70; --sleep: #9085e9; --steps: #d95926; --cpd: #E8566F; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--text); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1800px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; display: grid; gap: 56px; }
+.wrap > *, .panel, .card { min-width: 0; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 800; line-height: 1.05; }
+h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; line-height: 1.15; }
+h3 { font-size: 1.12rem; font-weight: 700; line-height: 1.3; }
+p { margin: 0; max-width: 85ch; } ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 95ch; }
+.muted { color: var(--muted); } .small { font-size: .88rem; } .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+header, section { display: grid; gap: 18px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; align-content: start; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.scroll { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; } th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 .76rem var(--mono); color: var(--muted); } td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding-block: 10px; display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; } .seg > span { font: 600 .78rem var(--mono); color: var(--muted); margin-right: 4px; }
+button { font: 500 .88rem var(--text); color: var(--ink); background: var(--tint); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+button:hover { border-color: var(--faint); } button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--hr); outline-offset: 2px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 640px), 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; align-content: start; }
+.card .top { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; } .card .top b { font: 800 1.7rem/1 var(--display); white-space: nowrap; } .card .top b small { font: 400 .78rem var(--text); color: var(--muted); }
+.flow { display: grid; grid-template-columns: minmax(0, 2.2fr) 20px minmax(0, 1fr); gap: 10px; align-items: center; } .flow .ar { color: var(--faint); text-align: center; }
+@media (max-width: 560px) { .flow { grid-template-columns: minmax(0, 1fr); } .flow .ar { transform: rotate(90deg); } }
+.day { border: 1.5px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
+.day > .h, .mods .h { font: 600 .76rem var(--mono); color: var(--muted); }
+.bx { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: start; font-size: .88rem; }
+.bx i { width: 12px; height: 12px; border-radius: 3px; background: var(--k); margin-top: 5px; } .bx .s { color: var(--muted); font-size: .8rem; display: block; } .bx .n { font-family: var(--mono); font-weight: 600; }
+.mods { background: var(--tint); border-radius: 10px; padding: 12px; font-size: .84rem; display: grid; gap: 6px; align-self: stretch; align-content: start; }
+svg { display: block; width: 100%; height: auto; } svg text { fill: var(--ink); font: 500 13px var(--text); } svg .m { fill: var(--muted); font-size: 12px; }
+label.r { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 4.5rem; gap: 10px; align-items: center; font-size: .9rem; } input[type=range] { width: 100%; accent-color: var(--sleep); }
+</style>
+<div class="wrap">
+<header>
+  <h1>Fewer variables: what each path will be given</h1>
+  <p class="muted">The same ten paths, tasks and models, with fewer variables. Two experiments differ only in how heart rate (HR) and heart rate variability (HRV) are summarised. <b>Nothing has been trained yet.</b> The balancing in this report is done, on real data.</p>
+</header>
+
+<section>
+  <h2>One day becomes 7 numbers, or 9</h2>
+  <div class="panel scroll"><table id="day"></table></div>
+  <p class="small muted">Removed: temperature, watch-wear numbers, patient details and the 28-day baseline comparison. The watch export has no REM sleep. Days with no reading stay blank; they are not filled in.</p>
+</section>
+
+<section>
+  <h2>What goes into each path</h2>
+  <div class="bar"><div class="seg" id="exp"><span>Experiment</span></div><div class="seg" id="days"><span>Days of history</span></div></div>
+  <div class="cards" id="cards"></div>
+</section>
+
+<section>
+  <h2>Every path shrinks except path 7</h2>
+  <p class="muted">Numbers handed to the model with 7 days of history. Path 7 grows because it now gets the full embeddings instead of 16 numbers from each.</p>
+  <div class="panel scroll"><table id="size"></table></div>
+</section>
+
+<section>
+  <h2>Paths 7 and 8: sleep as a direction and a length</h2>
+  <p>The watch gives sleep as blocks with a start and an end, so there is no minute-by-minute signal for an AI model to read. Each day's sleep becomes one arrow instead. It points towards the mix of light, deep and almost awake, and it is as long as the total sleep. Move the sliders to see it.</p>
+  <div class="panel two">
+    <div style="display:grid;gap:12px;align-content:start" id="sl"></div>
+    <div><svg id="arrow" viewBox="0 0 460 330" style="max-width:560px" role="img" aria-label="Sleep arrow"></svg></div>
+  </div>
+</section>
+
+<section>
+  <h2>After balancing, no vector drowns out the others</h2>
+  <p>Path 7 joins four vectors for each day: HRV, HR, sleep and steps. Without balancing, steps differ by thousands between two days and an HR embedding by about 2, so steps would drown out HR. Each vector is therefore divided by one number learned from the training patients only.</p>
+  <div class="seg" id="enc"><span>Embedding from</span></div>
+  <div class="two">
+    <div class="panel"><h3>First try: make every vector equally long</h3><svg id="b1" viewBox="0 0 640 210" role="img"></svg><p class="small muted" id="b1n"></p></div>
+    <div class="panel"><h3>Used: make two typical days differ equally</h3><svg id="b2" viewBox="0 0 640 210" role="img"></svg><p class="small muted">All four are close to 1. The sleep mix is untouched, because its three numbers are divided by the same amount.</p></div>
+  </div>
+  <p class="small muted">Bars show the typical distance between two days of the 39 test patients, who were not used to choose the numbers (repeat 1 of 5).</p>
+  <div class="panel scroll"><table id="bal"></table></div>
+</section>
+
+<section>
+  <h2>All 198 patients, split 80:20, five times</h2>
+  <p>The external set is mixed in with everyone else. Each repeat draws 159 training and 39 test patients, keeping the same share of adults, children and patients with attacks. Scores will be averaged over the five.</p>
+  <div class="panel scroll"><table id="split"></table></div>
+  <p class="small muted">Because the external patients are now in the mix, no untouched set is left for a final check.</p>
+</section>
+
+<section>
+  <h2>Two results to read with care</h2>
+  <div class="two">
+    <div class="panel"><h3>Paths 3 to 6 will look better than they are</h3><p>The change-point marks are filled in only before attacks and left blank on all other days. A model can find attacks just by seeing that the marks are there. These scores will not show whether attacks can be predicted. The useful result will be a table of which changes appear before attacks.</p></div>
+    <div class="panel"><h3>Mean ÷ points mostly measures wear time</h3><p>HR mean ÷ points separates attack days with an AUROC of 0.607. The number of points alone gives 0.608. For HRV both give 0.658. An extra run with only the point counts will show whether Experiment 2 learns anything more than how long the watch was worn.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Please check before training</h2>
+  <div class="panel"><ul>
+    <li><b>Paths 9 and 10 changed.</b> Sleep and steps are now whole-day numbers there too, for the reason you gave: they arrive as blocks with a start and an end. Only HR and HRV are cut into hours or 5-minute slots.</li>
+    <li><b>The balancing rule changed.</b> I had proposed equal lengths. That left sleep and steps counting about 5 to 9 times more than HR and HRV, so I used equal differences between days.</li>
+    <li><b>The sleep arrow is my proposal.</b> A day with recorded wear and no sleep is (0, 0, 0). A day with no sleep record is blank.</li>
+    <li><b>Path 8 joins sleep and steps at the end.</b> Mantis reads the HR and HRV series; the sleep arrow and the step count join just before its final decision.</li>
+  </ul></div>
+  <p class="small muted">After you agree: smoothing and change-point detection are rerun on the corrected heart rate, both experiments are trained on all ten paths, and the scores are added here.</p>
+</section>
+</div>
+<script>
+const D = /*__DATA__*/null;
+const $ = s => document.querySelector(s), f = n => Math.round(n).toLocaleString("en"), C = k => `var(--${k})`;
+let exp = 1, days = 7, enc = "mantis";
+const two = () => exp === 2;
+const box = (k, t, s, n) => `<div class="bx" style="--k:${C(k)}"><i></i><div>${t}<span class="s">${s}</span></div><span class="n">${f(n)}</span></div>`;
+const sl = () => box("sleep", "Sleep", "total, light, deep, almost awake", 4), st = () => box("steps", "Steps", "total count of the day", 1);
+const pair = (src, n = 1, what) => ["hr", "hrv"].map(k => box(k, k.toUpperCase(), `${n > 1 ? n + " × " : ""}median${two() ? " and mean ÷ points" : ""}${what || ""}${src}`, n * exp)).join("");
+const DAY = src => ({ n: 5 + 2 * exp, h: pair(src) + sl() + st() });
+const M = ["always_no", "xgboost", "catboost", "rnn", "lstm"];
+const cpd = on => ({ m: 16, extra: box("cpd", "Change-point marks", `BOCPD, KCPD, Kalman, HMM × HR, HRV × 2 days before the attack. ${on} Blank on days that are not attacks.`, 16) });
+const emb = w => () => ({ n: 2 * w + 4 + (two() ? 2 : 0),
+  h: ["hrv", "hr"].map(k => box(k, k.toUpperCase() + " embedding", "the day's series, summarised by the AI model", w)).join("") + box("sleep", "Sleep arrow", "light, deep, almost awake", 3) + st() + (two() ? box("hr", "HR mean ÷ points", "", 1) + box("hrv", "HRV mean ÷ points", "", 1) : "") });
+const slot = (n, w) => () => ({ n: 2 * n * exp + 5, h: pair("", n, w) + sl() + st() });
+const P = [
+  { id: "1", t: "Raw signal", d: () => DAY(""), o: 407, m: M },
+  { id: "2", t: "Smoothed signal", d: () => DAY(", smoothed signal"), o: 743, m: M, note: "Run once for each of the 10 smoothers: " + "anrewma, ctimm, gammadglm, gpssm, hrkf, kim, krlst, logmhw, ossa, rspf." },
+  { id: "3", t: "Raw signal + change points", d: () => DAY(""), c: cpd("Found on the raw signal."), o: 1807, m: M },
+  { id: "4", t: "Smoothed signal + change points", d: () => DAY(", smoothed signal"), c: cpd("Found on the smoothed signal."), o: 2367, m: M },
+  { id: "5", t: "Change points on raw minus smoothed", d: () => DAY(""), c: cpd("Found on raw minus smoothed."), o: 2367, m: M },
+  { id: "6", t: "Change points on forecast error", d: () => DAY(""), c: cpd("Found on the forecast error."), o: 2479, m: M, note: "Run once for each forecaster: chronos, timesfm, timestral." },
+  { id: "7a", t: "One-day embeddings from Mantis", d: emb(512), o: 439, m: M, note: "Before, each embedding was squeezed to 16 numbers. Now the full one is used." },
+  { id: "7b", t: "One-day embeddings from MOMENT", d: emb(768), o: 439, m: M },
+  { id: "8", t: "Mantis as the model", only7: 1, d: () => ({ n: 110 * exp + 4, h: pair(" in each 26-minute slot", 55) + box("sleep", "Sleep arrow", "joins before the final decision", 3) + box("steps", "Steps", "joins before the final decision", 1) }), o: 2507, m: ["mantis_clf", "xgboost", "always_no"] },
+  { id: "9", t: "Hour by hour", d: slot(24, " in each hour"), o: 3263, m: M },
+  { id: "10", t: "Every 5 minutes", only7: 1, d: slot(288, " in each 5 minutes"), o: 20483, m: ["minirocket", "minirocket_mask", "gru_series", "gru_series_mask", "tcn_series", "gassm_series", "gast_series", "xgboost", "always_no"] },
+];
+const total = (p, d) => p.d().n * d + (p.c ? 16 : 0);
+function cards() {
+  $("#cards").innerHTML = P.map(p => { const d = p.only7 ? 7 : days, x = p.d();
+    return `<article class="card"><div class="top"><h3>Path ${p.id} · ${p.t}</h3><b>${f(total(p, d))} <small>numbers</small></b></div>
+    <div class="flow"><div style="display:grid;gap:8px"><div class="day"><div class="h">EACH DAY: ${f(x.n)} NUMBERS, × ${d} DAY${d > 1 ? "S" : ""}${p.only7 ? " (ALWAYS 7)" : ""}</div>${x.h}</div>
+    ${p.c ? `<div class="day"><div class="h">ONCE, BEFORE AN ATTACK</div>${p.c.extra}</div>` : ""}</div><div class="ar">→</div>
+    <div class="mods"><div class="h">MODELS</div>${p.m.map(m => `<span class="mono">${m}</span>`).join("")}<div class="h">ANSWERS</div><span>Is today an attack day?</span><span>Will an attack start within 3 days?</span></div></div>
+    ${p.note ? `<p class="small muted">${p.note}</p>` : ""}</article>`; }).join("");
+}
+function size() {
+  const e = exp, at = (p, k) => { exp = k; const n = total(p, 7); exp = e; return f(n); };
+  $("#size").innerHTML = `<tr><th>PATH</th><th class="n">BEFORE</th><th class="n">EXPERIMENT 1</th><th class="n">EXPERIMENT 2</th></tr>` + P.map(p => `<tr><td>${p.id} · ${p.t}</td><td class="n">${f(p.o)}</td><td class="n">${at(p, 1)}</td><td class="n">${at(p, 2)}</td></tr>`).join("");
+}
+function seg(el, opts, cur, fn) { opts.forEach(([v, t]) => { const b = document.createElement("button"); b.textContent = t; b.setAttribute("aria-pressed", v === cur);
+  b.onclick = () => { el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); fn(v); }; el.append(b); }); }
+seg($("#exp"), [[1, "1 · median"], [2, "2 · median and mean ÷ points"]], 1, v => { exp = v; cards(); });
+seg($("#days"), [1, 2, 3, 4, 5, 6, 7].map(n => [n, n]), 7, v => { days = v; cards(); });
+seg($("#enc"), [["mantis", "Mantis"], ["moment", "MOMENT"]], "mantis", v => { enc = v; bal(); });
+
+$("#day").innerHTML = `<tr><th>SIGNAL</th><th>EXPERIMENT 1</th><th>EXPERIMENT 2</th></tr>` + [
+  ["HR", "median", "median, and mean ÷ number of points"], ["HRV", "median", "median, and mean ÷ number of points"],
+  ["Sleep", "total, light, deep, almost awake", "the same 4"], ["Steps", "total count", "the same 1"], ["<b>Per day</b>", "<b>7 numbers</b>", "<b>9 numbers</b>"]].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
+
+const S = [["light", "Light", 180, 300], ["deep", "Deep", 110, 300], ["awake", "Almost awake", 10, 100], ["total", "Total sleep", 400, 700]];
+$("#sl").innerHTML = S.map(([k, t, v, m]) => `<label class="r" for="s-${k}">${t}<input type="range" id="s-${k}" min="0" max="${m}" value="${v}"><span class="mono" id="o-${k}"></span></label>`).join("") + `<p id="vec"></p><p class="small muted">Invented example. In the watch data the total is often longer than the three stages added together, which is why it is kept separately.</p>`;
+function arrow() {
+  const v = Object.fromEntries(S.map(([k]) => [k, +$("#s-" + k).value])); S.forEach(([k]) => $("#o-" + k).textContent = v[k] + " min");
+  const n = Math.hypot(v.light, v.deep, v.awake), u = ["light", "deep", "awake"].map(k => n ? v[k] / n * v.total : 0);
+  $("#vec").innerHTML = !v.total ? "No sleep seen: <b class='mono'>(0, 0, 0)</b>" : !n ? "Sleep with no stages has no direction, so the day is left blank." : `The day is stored as <b class="mono">(${u.map(f).join(", ")})</b>, and its length is <b class="mono">${f(v.total)}</b>.`;
+  const x0 = 60, y0 = 280, k = 230 / 700, x = x0 + u[0] * k, y = y0 - u[1] * k, a = Math.atan2(y - y0, x - x0), h = (s) => `${x - 14 * Math.cos(a + s)},${y - 14 * Math.sin(a + s)}`;
+  $("#arrow").innerHTML = `<path d="M${x0} 40V${y0}H440" fill="none" stroke="var(--faint)"/><text class="m" x="${x0 - 6}" y="28">deep ↑</text><text class="m" x="440" y="${y0 + 20}" text-anchor="end">light →</text>` +
+    (n && v.total ? `<path d="M${x0} ${y0}L${x} ${y}" stroke="var(--sleep)" stroke-width="4"/><path d="M${x} ${y}L${h(.42)}L${h(-.42)}Z" fill="var(--sleep)"/>` : `<circle cx="${x0}" cy="${y0}" r="6" fill="var(--sleep)"/>`) +
+    `<text class="m" x="${x0}" y="318">Almost awake is the third direction (${f(u[2])}), pointing out of the page.</text>`;
+}
+S.forEach(([k]) => $("#s-" + k).oninput = arrow);
+
+const V = [["hrv", "HRV embedding", "hrv"], ["hr", "HR embedding", "hr"], ["sleep", "Sleep arrow", "sleep"], ["steps", "Steps", "steps"]];
+function bal() {
+  const E = D.enc[enc], draw = (id, key) => { const X = v => 130 + v * 330;
+    $(id).setAttribute("aria-label", V.map(([k, t]) => `${t} ${E[k][key].toFixed(2)}`).join(", "));
+    $(id).innerHTML = [0, .5, 1].map(v => `<path d="M${X(v)} 8V178" stroke="var(--line)" ${v === 1 ? 'stroke-dasharray="4 4"' : ""}/><text class="m" x="${X(v)}" y="198" text-anchor="middle">${v}</text>`).join("") +
+      V.map(([k, t, c], i) => { const v = E[k][key], y = 18 + i * 42; return `<text x="0" y="${y + 17}">${t}</text><rect x="${X(0)}" y="${y}" width="${X(v) - X(0)}" height="24" rx="3" fill="${C(c)}"/><text x="${X(v) + 8}" y="${y + 17}">${v.toFixed(2)}</text>`; }).join(""); };
+  draw("#b1", "gap_by_length"); draw("#b2", "gap_balanced");
+  const lo = Math.min(E.hr.gap_by_length, E.hrv.gap_by_length), hi = Math.max(E.sleep.gap_by_length, E.steps.gap_by_length);
+  $("#b1n").textContent = `Any two days have almost the same embedding, so equal lengths still leave sleep and steps up to ${Math.round(hi / lo)} times stronger.`;
+  const r = v => v < 1 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : f(v);
+  $("#bal").innerHTML = `<tr><th>VECTOR</th><th class="n">NUMBERS</th><th class="n">DIFFERENCE BEFORE</th><th class="n">DIVIDED BY (REPEATS 1–5)</th><th class="n">DIFFERENCE AFTER</th><th class="n">DAYS LEFT BLANK</th></tr>` +
+    [...V, ["hr_norm", "HR mean ÷ points (exp. 2)"], ["hrv_norm", "HRV mean ÷ points (exp. 2)"]].map(([k, t]) => { const e = E[k]; return `<tr><td>${t}</td><td class="n">${e.dim}</td><td class="n">${r(e.gap_raw)}</td><td class="n">${e.scale.map(r).join(" · ")}</td><td class="n">${e.gap_balanced.toFixed(2)}</td><td class="n">${(100 * e.blank).toFixed(0)}%</td></tr>`; }).join("");
+}
+$("#split").innerHTML = `<tr><th>REPEAT</th><th class="n">TRAIN PATIENTS</th><th class="n">TEST PATIENTS</th><th class="n">ATTACK DAYS, TRAIN</th><th class="n">ATTACK DAYS, TEST</th><th class="n">ONSET DAYS, TRAIN</th><th class="n">ONSET DAYS, TEST</th></tr>` +
+  D.split.map(s => `<tr><td>${s.seed + 1}</td>${["train_p", "test_p", "y_train", "y_test", "onset_train", "onset_test"].map(k => `<td class="n">${s[k]}</td>`).join("")}</tr>`).join("");
+cards(); size(); arrow(); bal();
+</script>

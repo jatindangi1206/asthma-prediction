@@ -304,7 +304,133 @@ def colvals(files: list[dict]) -> dict[str, list]:
     return {k: got[k] for k in {f["cols"] for f in files}}
 
 
+MEASURE = {"mean": "average", "std": "spread", "min": "lowest", "max": "highest", "total": "total",
+           "count": "count", "minutes": "minutes", "bouts": "bouts", "walks": "walks"}
+INNER = {"hrvValue": "reading", "hr": "reading", "gap_flag": "gap share", "noise_z": "noise z-score",
+         "reentry_jump_z": "jump after a gap", "magnitude": "change strength, any detector",
+         "anomaly_present": "any detector flagged"}
+ENS = "_".join(__import__("wearable.cpd", fromlist=["x"]).DEFAULT_ENSEMBLE) + "_"
+
+
+def blk(c: str) -> tuple[tuple, str, bool]:
+    """A per-day feature column -> (box, what it measures, own-normal?). Names only."""
+    rel = "_rel" in c
+    c = c.replace("_rel", "")
+    if c.startswith("st_"):
+        return ("st",), c[3:], False
+    if c.startswith("watch_"):
+        return ("watch",), {"hours": "hours worn", "hrv_n": "HRV readings", "sleep_min": "sleep minutes"}.get(c[6:], c[6:]), rel
+    if m := re.match(r"en_([a-z0-9-]+)(@hr)?_e\d+$", c):
+        return ("en", m[1], "hr" if m[2] else "hrv"), "embedding", rel
+    if m := re.match(r"raw(?:_([a-z_]+?))?_p(\d{3})$", c):
+        ch = m[1] or "hrv"
+        return ("slots", "sleep" if "sleep" in ch or "awake" in ch else ch), ch.replace("_", " "), rel
+    if m := re.match(r"shape_(hrv|hr)_(.+)$", c):
+        return ("shape", m[1]), m[2].replace("_", " "), rel
+    if c[:3] in ("sm_", "fo_", "de_"):
+        src, rest = c[:2], c[3:]
+        ch = "hr" if "@hr_" in rest else "hrv"
+        meth, rest = (rest.split("@hr_", 1) if "@hr_" in rest else
+                      (ENS[:-1], rest[len(ENS):]) if rest.startswith(ENS) else rest.split("_", 1))
+        inner, _, stat = rest.rpartition("_")
+        inner = inner or stat
+        det = re.match(r"(bocpd|kcpd|kalman|hmm|drift|tda)_(anomaly|magnitude)$", inner)
+        what = (f"{det[1]} {'flags' if det[2] == 'anomaly' else 'strength'}" if det else
+                INNER.get(inner) or {"smoothed": "level", "residual": "residual", "predicted": "forecast",
+                                     "surprise": "surprise", "tail": "tail"}.get(inner.split("_")[0], inner))
+        return (src, meth.replace("+", "_"), ch), what, rel
+    m = re.match(r"raw_(hrvValue|hr_hr|temp_temp|steps|sleep_active|deep_sleep|light_sleep|almost_awake)_(.+)$", c)
+    if m:
+        ch = {"hrvValue": "hrv", "hr_hr": "hr", "temp_temp": "temp", "steps": "steps"}.get(m[1], "sleep")
+        stat = m[2]
+        what = MEASURE.get(stat.rsplit("_", 1)[-1], stat)
+        if ch == "sleep":
+            what = f"{m[1].replace('_', ' ')} {what}"
+        elif ch == "steps" and stat in ("walking_minutes", "walks", "steps_total"):
+            what = {"walking_minutes": "walking minutes", "walks": "walks", "steps_total": "total"}[stat]
+        return ("raw", ch), what, rel
+    return ("other",), c, rel
+
+
+def flows() -> list[dict]:
+    """One entry per exported model input (scripts/export_model_inputs.py): the boxes a model is
+    handed for ONE day, what made each, which models read it, and the size at every window.
+    Read from column names and manifests only: no value, no patient id."""
+    root = Path(REPORTS_DIR).parent / "model_inputs" / "by_path"
+    runs = Path(REPORTS_DIR).parent / "runs"
+    nf: dict[tuple, dict] = {}
+    if (f := exp / "summary_detection.csv").exists():
+        s = pd.read_csv(f, low_memory=False)
+        for _, r in s.iterrows():
+            p, m = path_of(r)
+            if p and pd.notna(r.get("n_features_mean")):
+                nf.setdefault((p, m), {})[int(r["days"])] = int(round(r["n_features_mean"]))
+    out = []
+    for d in sorted(root.glob("[0-9]*")):
+        tabs = sorted(d.iterdir(), key=lambda t: int(re.search(r"_(\d+)d", t.name)[1]))
+        t = next(x for x in tabs if x.name.startswith("detection"))
+        days = int(re.search(r"_(\d+)d", t.name)[1])
+        cols = (t / "columns.txt").read_text().split()
+        if days > 1:                                   # per-day columns: the classified day's lag only
+            cols = [c[:-3] for c in cols if c.endswith("_d0")] + [c for c in cols if not re.search(r"_d\d+$", c)]
+        boxes: dict[tuple, dict] = {}
+        for c in cols:
+            k, what, rel = blk(c)
+            b = boxes.setdefault(k, {"key": list(k), "n": 0, "rel": 0, "what": {}, "cols": []})
+            b["rel" if rel else "n"] += 1
+            if not rel:
+                b["what"][what] = b["what"].get(what, 0) + 1
+                b["cols"].append(c)
+        for b in boxes.values():                       # a run of numbered columns -> "first … last"
+            seq: dict[str, list] = {}
+            for c in b["cols"]:
+                seq.setdefault(re.sub(r"(_[pe])\d{3,4}$", r"\1#", c), []).append(c)
+            b["cols"] = [v[0] if len(v) == 1 else f"{v[0]} … {v[-1]} ({len(v)})" for v in seq.values()]
+        j = json.loads((t / "manifest.json").read_text())
+        chain = []
+        for i in j["inputs"]:
+            mm = runs / i["step"] / i["method"] / i["key"][:12] / "manifest.json"
+            p_ = json.loads(mm.read_text())["params"] if mm.exists() else {}
+            keep = {k: v for k, v in p_.items() if k not in ("detect", "settings", "device", "batch", "logic")}
+            chain.append({"step": i["step"], "method": i["method"], "params": keep})
+        p = int(d.name[:2])
+        m = d.name[3:]
+        meth = ("without watch-use numbers" if m.endswith("no_watch_use") else "with watch-use numbers") if p == 1 else \
+            m.split("_")[-1] if p in (2, 6, 7) else ""
+        models = sorted({x for tb in tabs for x in (tb / "models.txt").read_text().split()})
+        split = pd.read_csv(t / "split.csv")["split"].value_counts().to_dict()
+        out.append({"path": p, "method": meth, "dir": d.name, "boxes": list(boxes.values()), "models": models,
+                    "chain": chain, "params": {k: j["params"].get(k) for k in ("baseline", "static", "profile", "channels")},
+                    "windows": nf.get((p, meth), {}), "split": split})
+    return out
+
+
+def answer_keys() -> dict:
+    """Positive days in the training + validation tables (path 1, one day): the answer key's size."""
+    root = Path(REPORTS_DIR).parent / "model_inputs" / "by_path" / "01_day_numbers"
+    return {t: int(sum(pd.read_csv(root / f"{t}_1d" / f"{f}.csv", usecols=["y"]).y.sum() for f in ("train", "test")))
+            for t in ("detection", "onset") if (root / f"{t}_1d").exists()}
+
+
+def method_notes() -> dict:
+    """Plain-language notes for the smoothers and detectors (kept in pipeline_trace.py), and each
+    pool method's label and settings, for the smoother / foundation-model flows."""
+    sys.path.insert(0, str(Path(__file__).parent))
+    from pipeline_trace import DETECTOR_NOTES, GLOSSARY, LOOKAHEAD, SMOOTHERS
+    from wearable import registry
+    pools = {}
+    for pool in ("smoothing", "forecasting", "encoders"):
+        for name, mth in registry.registry(pool).items():
+            pools.setdefault(pool, {})[name] = {"label": mth.label, "defaults": {
+                k: v for k, v in mth.defaults.items() if k not in ("device", "batch")}}
+    return {"smoothers": SMOOTHERS, "lookahead": LOOKAHEAD, "detectors": DETECTOR_NOTES, "pools": pools,
+            "static": {k[3:]: v for k, v in GLOSSARY["exact"].items() if k.startswith("st_")}}
+
+
 DATA = {
+    "flows": flows(),
+    "answer": answer_keys(),
+    "notes": method_notes(),
     "inputs": model_inputs(),
     "files": (_files := input_files()),
     "colsets": COLSETS,

@@ -330,7 +330,7 @@ def run_one(variant: str = "raw", task: str = "detection",
             cpd_budget: float = CPD_BUDGET, cpd_calibration: str = CPD_CALIBRATION,
             evaluate_on: str | None = None, wear: bool = True, shape: bool = False,
             baseline: int = 0, daily: str | None = None, blocks: str = "all",
-            static: str = STATIC):
+            static: str = STATIC, slot_stat: str = "mean"):
     """One cell of the experiment: one input variant, one task, one model, one fold.
 
     The seed drives both the split and the model, as in the reference design, so a cell
@@ -347,7 +347,7 @@ def run_one(variant: str = "raw", task: str = "detection",
                  force=force, stratify=stratify, days=days, horizon=horizon,
                  profile=profile, channels=channels, patients=patients,
                  evaluate_on=evaluate_on, wear=wear, shape=shape, baseline=baseline,
-                 blocks=blocks, static=static)
+                 blocks=blocks, static=static, slot_stat=slot_stat)
     m = model_step.run(j, model=model, seed=seed, force=force,
                        **(model_params or {}))
     e = evaluate.run(m, force=force, boot=boot)
