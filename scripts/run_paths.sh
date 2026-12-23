@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs the protocol's paths one after another, each for detection and next-day onset,
-# over the 7 -> 1 day window ablation, 5 seeds, 80:20 split (config defaults).
+# Runs the protocol's paths one after another, each for detection and onset within 3
+# days, over the 7 -> 1 day window ablation, 5 cross-validation folds, every value also
+# against the patient's own previous 28 days (--baseline 28).
 # Results accumulate in data/reports/experiments/{runs,summary}_<task>.csv; one log
 # per path and task in data/logs/paths/. Everything is cached, so a rerun after a
 # crash resumes where it stopped. Paths can run as parallel streams (`run_paths.sh 1 4 5 &`,
@@ -13,7 +14,7 @@ set -u
 cd "$(dirname "$0")/.."
 export PYTHONNOUSERSITE=1
 PY=.venv/bin/python
-LOG=${WEARABLE_DATA:-data}/logs/paths
+LOG=${LOG:-${WEARABLE_DATA:-data}/logs/paths}
 EXTRA=${RUN_ARGS:-}   # e.g. "--evaluate_on val", set by scripts/run_aiims.sh
 mkdir -p "$LOG"
 MODELS=always_no,xgboost,catboost,rnn,lstm
@@ -43,7 +44,7 @@ for p in "${@:-1 2 3 4 5 6 7 8 9 10}"; do
       # day shape: hourly profiles, HR/HRV asleep-rest-walking, each value also as its
       # deviation from the patient's own previous 28 days (earlier days only)
       for task in detection onset; do
-        h=""; [ $task = onset ] && h="--horizon 1"
+        h=""; [ $task = onset ] && h="--horizon 3"
         run 9 $task sweep window --task $task $h --variants raw --profile 24 --shape True \
             --baseline 28 --model_names $MODELS --boot 200 --drop_joins True
       done
@@ -56,10 +57,10 @@ for p in "${@:-1 2 3 4 5 6 7 8 9 10}"; do
       # ~21k columns a row: parquet, not CSV (each artifact records its own format)
       export WEARABLE_FORMAT=parquet
       for task in detection onset; do
-        h=""; [ $task = onset ] && h="--horizon 1"
+        h=""; [ $task = onset ] && h="--horizon 3"
         run 10 $task sweep inputs --task $task $h --variants raw --days 7 --profile 288 \
             --baseline 28 --channels hrv,hr,temp,steps,sleep_active --boot 200 --drop_joins True \
-            --model_names minirocket,minirocket_mask,gru_series,gru_series_mask,xgboost,always_no
+            --model_names minirocket,minirocket_mask,gru_series,gru_series_mask,tcn_series,gassm_series,gast_series,xgboost,always_no
       done
       unset WEARABLE_FORMAT
       continue
@@ -67,14 +68,14 @@ for p in "${@:-1 2 3 4 5 6 7 8 9 10}"; do
     if [ "$p" = 8 ]; then
       # MantisV2 as the classifier: the recorded series, 7 days at 55 slots a day
       for task in detection onset; do
-        h=""; [ $task = onset ] && h="--horizon 1"
+        h=""; [ $task = onset ] && h="--horizon 3"
         run 8 $task sweep inputs --task $task $h --variants raw --days 7 \
-            --profile 55 --channels hrv,hr,temp --model_names mantis_clf,xgboost,always_no --boot 200 --drop_joins True
+            --profile 55 --baseline 28 --channels hrv,hr,temp --model_names mantis_clf,xgboost,always_no --boot 200 --drop_joins True
       done
       continue
     fi
     v=$(variants "$p")
-    run "$p" detection sweep window --task detection --variants "$v" --model_names $MODELS --boot 200 --drop_joins True
-    run "$p" onset sweep window --task onset --horizon 1 --variants "$v" --model_names $MODELS --boot 200 --drop_joins True
+    run "$p" detection sweep window --task detection --variants "$v" --baseline 28 --model_names $MODELS --boot 200 --drop_joins True
+    run "$p" onset sweep window --task onset --horizon 3 --variants "$v" --baseline 28 --model_names $MODELS --boot 200 --drop_joins True
   done
 done

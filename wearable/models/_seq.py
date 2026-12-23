@@ -105,9 +105,10 @@ def fit(X, y, cell: str, seed: int = 42, **params):
     return {"net": net, "scale": scale, "cols": cols}
 
 
-def train(x: np.ndarray, y, cell: str, seed: int, p: dict, device: str = "cpu"):
+def train(x: np.ndarray, y, cell: str, seed: int, p: dict, device: str = "cpu", build=None):
     """The reference's loop on a prepared (n, T, F) tensor: half-exacerbation batches,
-    Adam, BCE on the logit, gradients clipped, a fixed number of steps."""
+    Adam, BCE on the logit, gradients clipped, a fixed number of steps. `build(n_in)`
+    swaps the recurrent net for any (n, T, F) -> logit module."""
     y = np.asarray(y).astype(int)
     if y.sum() == 0:
         raise ValueError("no exacerbation day among the training days")
@@ -115,7 +116,7 @@ def train(x: np.ndarray, y, cell: str, seed: int, p: dict, device: str = "cpu"):
     torch.manual_seed(seed)
     # a 64-wide net gains nothing from 40 threads; with parallel sweeps they thrash (3 s -> 20 min)
     torch.set_num_threads(min(4, torch.get_num_threads()))
-    net = Net(x.shape[-1], cell, p["hidden"], p["layers"], p["dropout"]).to(device)
+    net = (build(x.shape[-1]) if build else Net(x.shape[-1], cell, p["hidden"], p["layers"], p["dropout"])).to(device)
     opt = torch.optim.Adam(net.parameters(), lr=p["lr"])
     loss_fn = torch.nn.BCEWithLogitsLoss()
     xt, yt = torch.as_tensor(x), torch.as_tensor(y.astype(np.float32))

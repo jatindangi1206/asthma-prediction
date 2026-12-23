@@ -42,9 +42,11 @@ def fit(X, y, seed: int = 42, **params):
     fitted["head"] = make_pipeline(StandardScaler(), LogisticRegression(
         C=p["C"], class_weight="balanced", max_iter=2000, random_state=seed))
     fitted["head"].fit(f, np.asarray(y).astype(int))
+    fitted["static"] = _series.static_prior(X, y, seed)
     return fitted
 
 
 def predict_proba(fitted, X):
     x = _input(X.reindex(columns=fitted["cols"]), fitted)
-    return fitted["head"].predict_proba(fitted["rocket"].transform(x).to_numpy(np.float32))[:, 1]
+    return _series.with_static(fitted.get("static"), X, fitted["head"].predict_proba(
+        fitted["rocket"].transform(x).to_numpy(np.float32))[:, 1])

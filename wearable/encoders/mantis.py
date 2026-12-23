@@ -83,4 +83,8 @@ def encode(series, **params):
         xb = x[k:k + int(p["batch"])][:, None, :]
         z = model.transform(xb)
         out.append(np.asarray(z, dtype=np.float32).reshape(len(xb), -1))
-    return np.concatenate(out) if out else np.zeros((0, 0), dtype=np.float32)
+    if not out:
+        return np.zeros((0, 0), dtype=np.float32)
+    emb = np.concatenate(out)
+    emb[~mask.any(axis=1)] = np.nan        # no reading at all: blank, not a flat line's embedding
+    return emb

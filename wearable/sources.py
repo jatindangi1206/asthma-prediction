@@ -318,6 +318,8 @@ def aiims_load(pid: str) -> PatientData:
         labels[f"has_{ch}"] = v.reindex(labels["date"]).to_numpy()
     labels["group"] = _GROUPS[pid[0]]
 
+    # Step 4 after the labels: a day whose HR was all stuck stays a scoreable day, with no HR
+    df["hr"] = cleaning.stuck_hr(df["time"], df["hr"])
     readings = df.rename(columns={"time": "createdTime", "hrv": "hrvValue"})
     return PatientData(pid, readings, labels)
 

@@ -41,11 +41,12 @@ from wearable.windowing import day_profile, lag_window, ordered_series
 STEP = "encode"
 
 
-def _windows(signal: str, days: int, profile: int, input_artifact=None):
+def _windows(signal: str, days: int, profile: int, input_artifact=None, stat: str = "mean"):
     """-> (the (p_id, date) index, the (n, days*profile) window matrix).
 
     One row per patient-day that has any reading, with the preceding `days-1` days of
     history beside it — the same window rule `join` uses, imported, not re-implemented.
+    `stat` is how a slot's readings become one number ("mean" or "median").
     """
     if input_artifact is None:
         frames = []
@@ -66,7 +67,7 @@ def _windows(signal: str, days: int, profile: int, input_artifact=None):
     table["createdTime"] = pd.to_datetime(table["createdTime"])
     table["date"] = table["createdTime"].dt.normalize()
 
-    prof = day_profile(table, prefix, int(profile))
+    prof = day_profile(table, prefix, int(profile), stat=stat)
     if prof is None:
         raise ValueError(f"nothing to profile in the input for signal={signal!r}")
     windowed = lag_window(prof.reset_index(), int(days))
@@ -90,6 +91,16 @@ def run(method: str, signal: str = DEFAULT_CHANNEL, days: int = DAYS,
             f"choose one of {list(SMOOTHABLE)}. The others are ingested and become "
             f"day features in `join`, but have no level to estimate (H1)")
     spec = registry.get("encoders", method)
+    one_day = bool(getattr(spec.load(), "ONE_DAY", False))
+    if one_day:
+        # it reads the classified day alone, so one day is its whole window: one cached
+        # run serves every `--days`, and `join` lags and baselines it like a day feature
+        days = 1
+    slot = (spec.params(**overrides).get("slot_min") or {}).get(signal)
+    if slot:                        # the encoder's own slot size for this channel, in minutes
+        if 1440 % int(slot):
+            raise ValueError(f"slot_min {slot} does not divide a day")
+        profile = 1440 // int(slot)
     name = method if signal == DEFAULT_CHANNEL else f"{method}@{signal}"
     params = {**spec.params(**overrides), "signal": signal,
               "days": int(days), "profile": int(profile)}
@@ -110,13 +121,15 @@ def run(method: str, signal: str = DEFAULT_CHANNEL, days: int = DAYS,
     print(f"  window  {days} days x {profile} slots = {ctx} points"
           + (f"; model takes {ceiling} (mode={params.get('mode')})" if ceiling else ""))
 
-    index, series = _windows(signal, days, profile, input_artifact)
+    index, series = _windows(signal, days, profile, input_artifact,
+                             stat=params.get("slot_stat", "mean"))   # an encoder's own choice, keyed
     print(f"  input   {len(index):,} patient-days, "
           f"{100 * np.isfinite(series).mean():.1f}% of slots observed")
 
     art = store.open_artifact(STEP, name, params, inputs, spec.source_hash,
                               label=spec.label)
-    emb = np.asarray(spec.entry()(series, **spec.params(**overrides)), dtype=np.float32)
+    emb = np.asarray(spec.entry()(series, **spec.params(**overrides), profile=int(profile), signal=signal),
+                     dtype=np.float32)
     if emb.ndim != 2 or len(emb) != len(index):
         art.fail(f"encoder returned {emb.shape} for {len(index)} windows")
         raise RuntimeError(f"encode/{name}: expected ({len(index)}, d), got {emb.shape}")
@@ -127,6 +140,7 @@ def run(method: str, signal: str = DEFAULT_CHANNEL, days: int = DAYS,
     art.write_table("embedded", table)
     # `grain` is what tells join these rows are already per patient-day.
     art.manifest["grain"] = "day"
+    art.manifest["one_day"] = one_day
     art.complete(grain="day", signal=signal, days=int(days), profile=int(profile),
                  context=ctx, dim=int(emb.shape[1]), n_rows=len(table),
                  n_patients=int(index["p_id"].nunique()),

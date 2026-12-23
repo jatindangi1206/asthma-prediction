@@ -17,8 +17,14 @@ CONTEXT IS FIXED AT 512. Not a preference — its positional embeddings are pret
 that length, so `_resample` fits the window to it, and `wearable/windowing.bins_for`
 picks a `--profile` that fits without anything lossy. At heart rate's ~744 readings a
 day a 7-day window is 5,208 slots, so `--profile 73` (511 slots) is the setting that
-keeps one slot meaning one fixed duration. On HRV a 7-day window is ~385 slots and pads
-into 512 with nothing invented at all.
+keeps one slot meaning one fixed duration.
+
+WHY "interpolate" AND NOT "pad". MOMENT counts an 8-slot patch only when all 8 slots hold
+a reading (`Masking.convert_seq_to_patch_view`: sum == patch_len) and averages the
+embedding over those patches. Watch data has a hole in nearly every patch, so under "pad"
+a window had none, the average was 0/0 and the row came out blank: every HRV window of
+1-3 days, half the longer ones, and 42-51 % of heart-rate windows in the first full run.
+So the gaps are filled first, as for Mantis, with the same caveat: that invents values.
 
 PREFER THE SMALL OR BASE CHECKPOINT. `MOMENT-1-large` emits `d=1024` against 144
 exacerbation days in the whole cohort — seven features per event. The step keeps the
@@ -42,7 +48,7 @@ LABEL = "MOMENT frozen representation"
 CONTEXT = 512          # fixed by the pretrained positional embeddings
 DEFAULTS = {
     "repo": "AutonLab/MOMENT-1-base",   # small / base / large all exist
-    "mode": "pad",                      # how the window is fitted to CONTEXT
+    "mode": "interpolate",              # how the window is fitted to CONTEXT (see above)
     "reduction": "mean",                # over patches; "none" keeps every patch
     "batch": 64,
     "device": None,

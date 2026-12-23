@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Line vs Smoothers</title>
+<style>
+:root { --bg:#F7F8FA; --surface:#FFFFFF; --ink:#12161B; --muted:#5D6672; --faint:#9AA3AD; --line:#E3E6EA; --tint:#EEF1F4;
+  --body:#0F7B74; --wear:#B86E00; --attack:#C2412D; --series:#3A4350; --mono: ui-monospace, SFMono-Regular, Menlo, monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0F1216; --surface:#171B21; --ink:#E8ECF0; --muted:#A3ACB6; --faint:#6B747E;
+  --line:#2A3038; --tint:#1F242B; --body:#3FB8AE; --wear:#E09A3A; --attack:#F07560; --series:#C9D1D9; } }
+:root[data-theme="dark"] { --bg:#0F1216; --surface:#171B21; --ink:#E8ECF0; --muted:#A3ACB6; --faint:#6B747E; --line:#2A3038; --tint:#1F242B;
+  --body:#3FB8AE; --wear:#E09A3A; --attack:#F07560; --series:#C9D1D9; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, sans-serif; }
+main { max-width:1280px; margin:0 auto; padding:24px 16px 60px; }
+h1 { font-size:1.5rem; margin:0 0 4px; } .muted { color:var(--muted); } .mono { font-family:var(--mono); }
+.ctl { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:16px 0; }
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.seg button { border:0; background:var(--surface); color:var(--muted); padding:6px 12px; font:inherit; cursor:pointer; }
+.seg button[aria-pressed="true"] { background:var(--ink); color:var(--surface); }
+.panel { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px; margin-top:14px; }
+.tbl { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:.85rem; }
+th, td { padding:5px 7px; border-bottom:1px solid var(--line); white-space:nowrap; }
+th { color:var(--muted); font-weight:500; text-align:left; font-size:.75rem; }
+td.num, th.num { text-align:right; font-family:var(--mono); }
+tr.row { cursor:pointer; } tr.row:hover td { background:var(--tint); } tr.sel td { outline:2px solid var(--ink); outline-offset:-2px; }
+.key { display:flex; flex-wrap:wrap; gap:14px; font-size:.8rem; color:var(--muted); margin-top:8px; align-items:center; }
+.sw { display:inline-block; width:22px; height:12px; border-radius:3px; border:1px solid var(--line); vertical-align:-2px; margin-right:4px; }
+svg text { fill:var(--muted); font:11px var(--mono); }
+select { font:inherit; padding:4px 6px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:6px; }
+</style></head><body><main>
+<h1>Line vs smoothers, chunk by chunk</h1>
+<p class="muted" id="sub"></p>
+<div class="ctl">
+  <div class="seg" id="c-sig"><button aria-pressed="true" data-v="hrv">HRV</button><button aria-pressed="false" data-v="hr">Heart rate</button></div>
+  <div class="seg" id="c-k"><button aria-pressed="true" data-v="1">k = 1</button><button aria-pressed="false" data-v="3">k = 3</button><button aria-pressed="false" data-v="6">k = 6</button><button aria-pressed="false" data-v="12">k = 12</button></div>
+  <div class="seg" id="c-mode"><button aria-pressed="true" data-v="both">Both sides</button><button aria-pressed="false" data-v="past">Past only</button></div>
+</div>
+<div class="panel"><div class="tbl"><table id="tab"></table></div>
+  <div class="key" id="key"></div></div>
+<div class="panel" id="det"><div class="ctl" style="margin:0 0 8px"><b id="d-title"></b>
+  <label>smoother <select id="d-sm"></select></label>
+  <div class="seg" id="d-zoom"><button aria-pressed="true" data-v="1">zoom on a gap</button><button aria-pressed="false" data-v="0">whole chunk</button></div></div>
+  <svg id="d-svg" viewBox="0 0 1200 340" style="width:100%;height:auto"></svg>
+  <div class="key"><span><svg width="16" height="10"><circle cx="8" cy="5" r="3.5" fill="var(--faint)"/></svg>reading the methods saw</span>
+    <span><svg width="16" height="10"><circle cx="8" cy="5" r="4" fill="none" stroke="var(--attack)" stroke-width="2"/></svg>hidden real value</span>
+    <span><svg width="22" height="10"><path d="M1 5H21" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 3"/></svg>straight line</span>
+    <span><svg width="22" height="10"><path d="M1 5H21" stroke="var(--body)" stroke-width="2"/></svg>smoother's level</span>
+    <span><svg width="16" height="10"><rect x="4" y="1" width="8" height="8" fill="var(--body)"/></svg>smoother's fill</span></div>
+</div>
+<script>
+const D = /*__DATA__*/null, SM = D.smoothers, NS = 'http://www.w3.org/2000/svg';
+const st = { sig: 'hrv', k: '1', mode: 'both', row: 0, sm: null, zoom: '1' };
+const E = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const unit = () => st.sig === 'hrv' ? 'ms' : 'bpm';
+const rows = () => D.chunks.filter(c => c.sig === st.sig);
+const refOf = () => st.mode === 'both' ? 'line' : 'locf';
+const errOf = (c, m) => { const e = c.k[st.k].err; return m === 'line' || m === 'locf' ? e[m] : e[m + '|' + st.mode]; };
+const tint = r => !isFinite(r) ? '' : 'background:color-mix(in srgb, var(' + (r < 1 ? '--body' : '--wear') + ') ' + Math.min(60, Math.round(Math.abs(1 - r) * 200)) + '%, var(--surface))';
+function spark(c) {
+  const s = E('svg', { viewBox: '0 0 160 34', width: 160, height: 34 }), y = c.y, lo = Math.min(...y), hi = Math.max(...y), T = c.t[c.t.length - 1] || 1;
+  const X = t => 2 + t / T * 156, Y = v => 31 - (v - lo) / (hi - lo || 1) * 28, step = Math.max(1, Math.floor(y.length / 300));
+  let d = ''; for (let i = 0; i < y.length; i += step) d += (i ? 'L' : 'M') + X(c.t[i]).toFixed(1) + ' ' + Y(y[i]).toFixed(1);
+  E('path', { d, fill: 'none', stroke: 'var(--faint)', 'stroke-width': 1 }, s);
+  c.k[st.k].hid.forEach(i => E('circle', { cx: X(c.t[i]), cy: Y(y[i]), r: 1.4, fill: 'var(--attack)' }, s));
+  return s.outerHTML;
+}
+function table() {
+  const R = rows(), ref = refOf(), names = SM;
+  document.getElementById('sub').textContent = R.length + ' random chunks · ' + (st.sig === 'hrv' ? 'HRV, a reading every 10 min' : 'heart rate, a reading every minute') +
+    ' · 20 % of each chunk hidden in runs of k · the same hidden readings and fills as the gap test';
+  let h = '<tr><th>patient</th><th>chunk</th><th>start</th><th class="num">readings</th><th class="num">hidden</th><th>the chunk</th><th class="num">' + ref + '</th>' +
+    names.map(m => '<th class="num">' + m + '</th>').join('') + '<th class="num">best smoother<br>vs ' + ref + '</th></tr>';
+  R.forEach((c, i) => {
+    const e0 = errOf(c, ref), es = names.map(m => errOf(c, m)), fin = es.filter(isFinite), best = Math.min(...fin), bi = es.indexOf(best);
+    h += '<tr class="row' + (i === st.row ? ' sel' : '') + '" data-i="' + i + '"><td class="mono">' + c.pid + '</td><td class="mono">' + c.chunk + ' of ' + c.of + '</td><td class="mono">' + c.start +
+      '</td><td class="num">' + c.n + '</td><td class="num">' + c.k[st.k].hid.length + '</td><td>' + spark(c) + '</td><td class="num"><b>' + e0.toFixed(2) + '</b></td>' +
+      es.map((e, j) => '<td class="num" style="' + tint(e / e0) + '" title="' + names[j] + ': ' + (isFinite(e) ? e.toFixed(2) + ' ' + unit() + ' · ' + (e / e0).toFixed(2) + ' × ' + ref : 'no estimate') + '">' +
+        (j === bi ? '<b>' : '') + (isFinite(e) ? e.toFixed(2) : '–') + (j === bi ? '</b>' : '') + '</td>').join('') +
+      '<td class="num" style="' + tint(best / e0) + '">' + (best <= e0 ? '−' : '+') + Math.abs(100 * (1 - best / e0)).toFixed(0) + ' %</td></tr>';
+  });
+  const tot = names.map(m => R.reduce((a, c) => a + errOf(c, m), 0) / R.length), t0 = R.reduce((a, c) => a + errOf(c, ref), 0) / R.length;
+  h += '<tr><td colspan="6" class="muted">average of the ' + R.length + ' chunks</td><td class="num"><b>' + t0.toFixed(2) + '</b></td>' +
+    tot.map(e => '<td class="num" style="' + tint(e / t0) + '">' + (isFinite(e) ? e.toFixed(2) : '–') + '</td>').join('') + '<td></td></tr>';
+  const tab = document.getElementById('tab'); tab.innerHTML = h;
+  tab.querySelectorAll('tr.row').forEach(r => r.onclick = () => { st.row = +r.dataset.i; st.sm = null; table(); detail(); });
+  document.getElementById('key').innerHTML = '<span>each cell: average |fill − real| over the chunk’s hidden readings, ' + unit() + '</span>' +
+    '<span><span class="sw" style="' + tint(.75) + '"></span>closer than the ' + (ref === 'line' ? 'straight line' : 'last reading') + '</span><span><span class="sw"></span>same</span>' +
+    '<span><span class="sw" style="' + tint(1.25) + '"></span>further</span><span><b>bold</b> best smoother in the row</span><span>click a row to see it</span>' +
+    (st.mode === 'both' ? '<span>both sides: each smoother’s level before and after the gap, joined by a straight line</span>' : '<span>past only: each smoother’s last level, held flat</span>');
+}
+function detail() {
+  const c = rows()[st.row], K = c.k[st.k], es = SM.map(m => errOf(c, m)), sel = document.getElementById('d-sm');
+  if (!st.sm) st.sm = SM[es.indexOf(Math.min(...es.filter(isFinite)))];
+  sel.innerHTML = SM.map(m => '<option' + (m === st.sm ? ' selected' : '') + '>' + m + '</option>').join('');
+  document.getElementById('d-title').textContent = c.pid + ' · chunk ' + c.chunk + ' · ' + c.start + ' · k = ' + st.k;
+  const svg = document.getElementById('d-svg'); svg.innerHTML = '';
+  const fl = K.fill.line, fs = K.fill[st.sm + '|' + st.mode], lv = K.fill[st.sm + '|level'], ref = st.mode === 'both' ? fl : K.fill.locf;
+  // zoom: the 60 readings around the hidden run where the smoother and the reference differ most
+  let a = 0, b = c.n - 1;
+  if (st.zoom === '1' && K.hid.length) { let w = 0; K.hid.forEach((i, j) => { if (Math.abs(fs[j] - ref[j]) > Math.abs(fs[w] - ref[w]) || !isFinite(fs[w])) w = j; });
+    a = Math.max(0, K.hid[w] - 30); b = Math.min(c.n - 1, K.hid[w] + 30); }
+  const inr = i => i >= a && i <= b, vis = [];
+  for (let i = a; i <= b; i++) vis.push(c.y[i]);
+  K.hid.forEach((i, j) => { if (inr(i)) vis.push(fl[j], fs[j]); });
+  const fin = vis.filter(isFinite), lo = Math.min(...fin), hi = Math.max(...fin), pad = (hi - lo) * .08 || 1;
+  const X = t => 60 + (t - c.t[a]) / ((c.t[b] - c.t[a]) || 1) * 1120, Y = v => 300 - (v - lo + pad) / (hi - lo + 2 * pad) * 280;
+  for (let g = 0; g <= 4; g++) { const v = lo - pad + g * (hi - lo + 2 * pad) / 4; E('line', { x1: 60, x2: 1180, y1: Y(v), y2: Y(v), stroke: 'var(--line)' }, svg);
+    E('text', { x: 54, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v.toFixed(0); }
+  E('text', { x: 620, y: 334, 'text-anchor': 'middle' }, svg).textContent = 'minutes from the start of the chunk';
+  [a, Math.round((a + b) / 2), b].forEach(i => E('text', { x: X(c.t[i]), y: 318, 'text-anchor': 'middle' }, svg).textContent = c.t[i].toFixed(0));
+  // the smoother's level on the readings it saw
+  let d = ''; K.keep.forEach((i, j) => { if (inr(i) && isFinite(lv[j])) d += (d ? 'L' : 'M') + X(c.t[i]).toFixed(1) + ' ' + Y(lv[j]).toFixed(1); });
+  E('path', { d, fill: 'none', stroke: 'var(--body)', 'stroke-width': 2, opacity: .7 }, svg);
+  K.keep.forEach(i => { if (inr(i)) E('circle', { cx: X(c.t[i]), cy: Y(c.y[i]), r: 3, fill: 'var(--faint)' }, svg); });
+  // each hidden run: the straight line across it, the smoother's fill, the real values
+  K.hid.forEach((i, j) => { if (!inr(i)) return;
+    const first = j === 0 || K.hid[j - 1] !== i - 1;
+    if (first) { let e = j; while (e + 1 < K.hid.length && K.hid[e + 1] === K.hid[e] + 1) e++; const pi = i - 1, ni = K.hid[e] + 1;
+      if (st.mode === 'both') E('path', { d: 'M' + X(c.t[pi]) + ' ' + Y(c.y[pi]) + ' L' + X(c.t[ni]) + ' ' + Y(c.y[ni]), stroke: 'var(--muted)', 'stroke-width': 1.6, 'stroke-dasharray': '5 4', fill: 'none' }, svg);
+      else E('path', { d: 'M' + X(c.t[pi]) + ' ' + Y(c.y[pi]) + ' H' + X(c.t[ni]), stroke: 'var(--muted)', 'stroke-width': 1.6, 'stroke-dasharray': '5 4', fill: 'none' }, svg); }
+    if (isFinite(fs[j])) E('rect', { x: X(c.t[i]) - 3.5, y: Y(fs[j]) - 3.5, width: 7, height: 7, fill: 'var(--body)' }, svg);
+    E('circle', { cx: X(c.t[i]), cy: Y(c.y[i]), r: 4.5, fill: 'var(--surface)', stroke: 'var(--attack)', 'stroke-width': 2 }, svg);
+  });
+}
+[['c-sig', 'sig'], ['c-k', 'k'], ['c-mode', 'mode'], ['d-zoom', 'zoom']].forEach(([id, key]) => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); st[key] = b.dataset.v;
+  if (key === 'sig') st.row = 0; if (key !== 'zoom') st.sm = null; table(); detail(); }));
+document.getElementById('d-sm').onchange = e => { st.sm = e.target.value; detail(); };
+table(); detail();
+</script></main></body></html>

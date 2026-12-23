@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filling gaps with smoothers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* A lab-notebook page: ice ground, ink text, one hot pink for what was hidden and the misses.
+   Built by scripts/build_report.py from this template; edit this file, not the output. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#dff1f7,#06222e);--paper:light-dark(#f4fbfd,#0b2f3d);--ink:light-dark(#06222e,#e3f3f8);
+  --mute:light-dark(#3d5a66,#9dbcc8);--rule:light-dark(#b7d9e4,#1d4a5b);--hot:#ff2e7e;
+  --m1:light-dark(#0a7d94,#3cc3dc);--m3:light-dark(#b06a00,#f0a63a);--m5:light-dark(#8aa9b5,#6d8f9c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;font-weight:700;margin:0;text-wrap:balance;line-height:1.08}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:18px}
+p{margin:0;max-width:70ch}.mute{color:var(--mute)}.small{font-size:13.5px;color:var(--mute)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1180px;margin:0 auto;display:grid;gap:18px}
+.alt{background:var(--paper)}
+.tag{display:inline-flex;gap:8px;align-items:center;font-size:13.5px;color:var(--mute)}.tag i{width:9px;height:9px;border-radius:50%;background:var(--hot)}
+.step{font:600 13px "Space Grotesk",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--hot)}
+.pane{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:16px;display:grid;gap:10px;align-content:start}
+.alt .pane{background:var(--bg)}
+svg{display:block;width:100%;height:auto;overflow:visible}.scroll{overflow-x:auto}.scroll>svg{min-width:640px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:none;border:0;padding:10px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+input[type=range]{width:min(260px,60vw);accent-color:var(--hot);height:44px}
+label.k{font-weight:600;white-space:nowrap}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.big{font:700 clamp(19px,2.2vw,24px)/1.3 "Space Grotesk",sans-serif;max-width:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.f{display:grid;grid-template-columns:5.5rem minmax(0,22rem) minmax(0,1fr);gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.f .lab{font:600 13px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.math{font:italic 19px/1.4 Georgia,"Times New Roman",serif;white-space:nowrap;overflow-x:auto}
+.frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;font-size:.85em;margin:0 .25em}.frac span+span{border-top:1.5px solid currentColor}
+@media(max-width:760px){.f{grid-template-columns:minmax(0,1fr);gap:4px}}
+.chip{display:inline-block;font:500 13px ui-monospace,Menlo,monospace;padding:3px 9px;border-radius:99px;border:1px solid var(--rule);margin:2px 2px 2px 0}
+.chip.both{border-color:var(--m1);color:var(--m1)}
+.card dl{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:6px 10px;margin:0;font-size:14.5px}
+.card dt{font:600 12px "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);padding-top:3px}.card dd{margin:0}
+.card .nm{font:600 13px ui-monospace,Menlo,monospace;color:var(--hot)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:center;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:12.5px}th:first-child,td:first-child{text-align:left;font-family:ui-monospace,Menlo,monospace}
+td.dot{color:var(--rule);font-weight:700}
+table.sym td{text-align:left;white-space:normal;font-size:14.5px}table.sym td:first-child{font:italic 17px Georgia,serif;white-space:nowrap;width:6.5rem}
+.ex{display:grid;gap:6px;font:15px/1.5 ui-monospace,Menlo,monospace}.ex b{color:var(--hot)}
+footer{padding:28px max(5vw,16px) 56px;color:var(--mute);font-size:13.5px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<header class="band" style="padding-bottom:8px"><div class="in">
+  <span class="tag" id="status"><i></i>Plan · not run yet · the timeline below is simulated; the wait charts are cohort totals</span>
+  <h1>Filling gaps with smoothers</h1>
+  <p class="mute">Hide 1, 2, 3 … watch readings in a row, let each method fill them, and see how the miss grows with the gap. Each method gets a patient’s whole trajectory, never a cut-out piece. HRV and heart rate are tested separately, on the 159 internal patients; the 39 external patients are never read.</p>
+</div></header>
+
+<section class="band" style="padding-top:12px"><div class="in">
+  <span class="step">Step 1</span><h2>When does the next reading come?</h2>
+  <div class="ctl"><div class="seg" id="wt-sig"><button aria-pressed="true" data-v="hrv">HRV · every 10 min</button><button aria-pressed="false" data-v="hr">Heart rate · every 1 min</button></div>
+    <label class="k" for="wt-cut">continuous if within <span id="wt-cv"></span></label><input id="wt-cut" type="range"></div>
+  <div class="pane"><div class="scroll"><svg id="wt" viewBox="0 0 1000 300" role="img" aria-label="Share of readings by minutes to the next reading"></svg></div></div>
+  <p class="big" id="wt-cap"></p>
+  <p class="small" id="wt-note"></p>
+</div></section>
+
+<section class="band alt"><div class="in">
+  <span class="step">Step 2</span><h2>Walk the timeline into chunks and gaps, then hide readings</h2>
+  <div class="ctl"><label class="k" for="k">readings hidden in a row: <span id="kv"></span></label><input id="k" type="range" min="1" max="12" value="3"></div>
+  <div class="pane"><div class="scroll"><svg id="tl" viewBox="0 0 1000 376" role="img" aria-label="One simulated HRV day walked into chunks and gaps, with hidden readings"></svg></div></div>
+  <ol class="small" style="margin:0;padding-left:20px;display:grid;gap:6px;max-width:80ch">
+    <li>Walk from the patient’s first reading. A next reading within the limit (HRV 20 min, heart rate 2 min) stays in the chunk; a longer wait closes it and is kept as a gap.</li>
+    <li>A chunk with 24 readings or more is usable (4 h of HRV, 24 min of heart rate). Shorter chunks stay in the trajectory but nothing in them is scored.</li>
+    <li>In every usable chunk, hide k readings in a row at evenly spaced places: never at the ends, at least 6 readings around each run. The rule picks the places, not chance.</li>
+    <li>The method gets the whole trajectory without those readings and fills them. Repeat for k = 1 … 12.</li>
+  </ol>
+</div></section>
+
+<section class="band"><div class="in">
+  <span class="step">Step 3</span><h2>One score per method, gap size and signal</h2>
+  <div>
+    <div class="f"><span class="lab">chunk</span><div class="math">e<sub>p,c</sub>(k) = <span class="frac"><span>1</span><span>|H<sub>p,c</sub>(k)|</span></span> Σ<sub>i ∈ H<sub>p,c</sub>(k)</sub> |ŷ<sub>i</sub> − y<sub>i</sub>|</div><p class="small">the average miss over the readings hidden in chunk c</p></div>
+    <div class="f"><span class="lab">patient</span><div class="math">E<sub>p</sub>(k) = <span class="frac"><span>1</span><span>C<sub>p</sub></span></span> Σ<sub>c = 1 … C<sub>p</sub></sub> e<sub>p,c</sub>(k)</div><p class="small">the average over that patient’s usable chunks: each chunk counts once</p></div>
+    <div class="f"><span class="lab">cohort</span><div class="math">S(k) = <span class="frac"><span>1</span><span>P</span></span> Σ<sub>p = 1 … P</sub> E<sub>p</sub>(k)</div><p class="small">the average over patients: each counts once, however long they wore the watch. 95 % interval: resample patients 1,000 times.</p></div>
+    <div class="f"><span class="lab">median</span><div class="math">the same three levels with the median in place of the average</div><p class="small">median miss per chunk → median over the patient’s chunks → median over patients. One huge miss cannot move it.</p></div>
+    <div class="f"><span class="lab">RMSE</span><div class="math">e<sub>p,c</sub> = √(mean of squared misses) · E<sub>p</sub> = √(mean of e<sub>p,c</sub>²) · S = √(mean of E<sub>p</sub>²)</div><p class="small">root mean square at every level: a big miss counts more than several small ones.</p></div>
+    <div class="f"><span class="lab">compare</span><div class="math">R(k) = S<sub>method</sub>(k) / S<sub>linear</sub>(k)</div><p class="small">below 1 means it beats a straight line drawn between the gap’s two neighbours</p></div>
+  </div>
+  <div class="two">
+    <div class="pane"><h3>What each symbol means</h3>
+      <table class="sym"><tbody>
+        <tr><td>k</td><td>readings hidden in a row: 1 … 12</td></tr>
+        <tr><td>p, P</td><td>one patient; P = patients with at least one usable chunk</td></tr>
+        <tr><td>c, C<sub>p</sub></td><td>one usable chunk; C<sub>p</sub> = usable chunks of patient p</td></tr>
+        <tr><td>H<sub>p,c</sub>(k)</td><td>all readings hidden in chunk c (every run in it); |H| = how many</td></tr>
+        <tr><td>y<sub>i</sub>, ŷ<sub>i</sub></td><td>the real reading, and the method’s fill</td></tr>
+        <tr><td>e, E, S</td><td>chunk, patient and cohort error, in the signal’s own units</td></tr>
+        <tr><td>R</td><td>S of the method ÷ S of a straight line across the gap</td></tr>
+      </tbody></table></div>
+    <div class="pane"><h3>Worked example · k = 3, HRV</h3>
+      <div class="ex">
+        <p>chunk 1: real 80, 84, 79 · fill 82, 82, 82</p>
+        <p>misses 2, 2, 3 → e<sub>1</sub> = (2 + 2 + 3) ÷ 3 = <b>2.33</b></p>
+        <p>chunk 2: misses 1, 4, 1 → e<sub>2</sub> = 6 ÷ 3 = <b>2.00</b></p>
+        <p>patient: E = (2.33 + 2.00) ÷ 2 = <b>2.17</b></p>
+        <p>3 patients: S = (2.17 + 1.90 + 3.40) ÷ 3 = <b>2.49</b></p>
+        <p>straight line: S = 2.80 → R = 2.49 ÷ 2.80 = <b>0.89</b>, it beats the line</p>
+        <p style="margin-top:8px"><b>median:</b> chunk medians 2 and 1 → patient median of (2, 1) = <b>1.5</b></p>
+        <p><b>RMSE:</b> chunk 1 √((4 + 4 + 9) ÷ 3) = 2.38 · chunk 2 √((1 + 16 + 1) ÷ 3) = 2.45 → patient √((2.38² + 2.45²) ÷ 2) = <b>2.42</b></p>
+      </div>
+      <p class="small">Averaging chunks first, then patients, means a patient who wore the watch for months counts the same as one who wore it for a week.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="in">
+  <h2>The methods: 2 references, our 10 smoothers, 4 new</h2>
+  <div id="gm-list" style="display:grid;gap:6px"></div>
+  <div class="two" id="gm-new"></div>
+  <p class="small"><b>Training for cnn, vae and gast.</b> They learn by filling: runs of 1–12 readings are hidden at random in training chunks, and the loss is |fill − real| on them. Patients are split into 5 folds, and a model trained on 4 folds fills the 5th, so no patient is filled by a model that saw them. Values on a log scale, centred on the patient’s own median, so every fill comes back positive. One model per signal and fold, on the CPU: 3,000 steps of 64 windows. <b>Smoothers keep their memory over the whole record:</b> a watch-off no longer restarts them. Their uncertainty grows with the minutes elapsed, so after a long gap the next readings take over, and with the time-of-day variant the remembered level comes back at the patient’s usual level for that hour (krlst and ossa have no sense of elapsed time and carry the old level as it was).</p>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Results: error for each method and gap size</h2>
+  <div class="ctl"><div class="seg" id="gr-sig"><button aria-pressed="true" data-v="hrv">HRV</button><button aria-pressed="false" data-v="hr">Heart rate</button></div>
+    <div class="seg" id="gr-mode"><button aria-pressed="true" data-v="both">Both sides</button><button aria-pressed="false" data-v="past">Past only</button></div>
+      <div class="seg" id="gr-view"><button aria-pressed="true" data-v="r">tuned vs line</button><button aria-pressed="false" data-v="alone">alone vs line</button><button aria-pressed="false" data-v="mae">error, S(k)</button></div>
+      <div class="seg" id="gr-stat"><button aria-pressed="true" data-v="mean">mean</button><button aria-pressed="false" data-v="median">median</button><button aria-pressed="false" data-v="rmse">RMSE</button></div></div>
+  <div class="pane scroll"><table id="gr"></table></div>
+  <p class="small" id="gr-note"></p>
+</div></section>
+
+<section class="band alt"><div class="in" id="gd">
+  <h2>Every patient, not just the average: how each method’s error spreads</h2>
+  <div class="ctl"><div class="seg" data-k="sig"><button aria-pressed="true" data-v="hrv">HRV</button><button aria-pressed="false" data-v="hr">Heart rate</button></div><div class="seg" data-k="mode"><button aria-pressed="true" data-v="both">Both sides</button><button aria-pressed="false" data-v="past">Past only</button></div><div class="seg" data-k="stat"><button aria-pressed="true" data-v="mean">mean</button><button aria-pressed="false" data-v="median">median</button><button aria-pressed="false" data-v="rmse">RMSE</button></div><div class="seg" data-k="view"><button aria-pressed="true" data-v="r">÷ straight line</button><button aria-pressed="false" data-v="e">error</button></div><label style="display:inline-flex;gap:8px;align-items:center">gap k = <b class="gd-k">3</b> <input type="range" min="1" max="12" value="3" style="width:160px"></label></div>
+  <div class="pane scroll"><svg viewBox="0 0 1000 760" role="img" aria-label="Per-patient error distribution for each gap-filling method" style="width:100%;min-width:640px"></svg></div>
+  <p class="small gd-note"></p>
+</div></section>
+
+<footer>No patient data on this page: the wait charts are totals over the training patients of seed 0 (<span style="font-family:ui-monospace,Menlo,monospace">scripts/chunk_stats.py</span>). Companion to the Asthma Prediction Report, section 3d.</footer>
+
+<script>
+const D = /*__DATA__*/null;
+const NS = 'http://www.w3.org/2000/svg';
+const E = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const T = (p, x, y, s, a) => { const e = E('text', Object.assign({ x: x, y: y, fill: 'var(--mute)', 'font-size': 13, 'font-family': 'Inter,sans-serif' }, a || {}), p); e.textContent = s; return e; };
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const durm = m => m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + Math.round(m % 60) + ' min' : '') : Math.round(m) + ' min';
+const seg = (id, f) => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); f(b.dataset.v); });
+
+/* step 1 · waits */
+(function () {
+  const C = D.chunks, svg = document.getElementById('wt'), inp = document.getElementById('wt-cut');
+  if (!C) { document.getElementById('wt-cap').textContent = 'Not measured yet: run scripts/chunk_stats.py.'; return; }
+  const st = { sig: 'hrv', cut: { hrv: C.signals.hrv.pick, hr: C.signals.hr.pick } };
+  function draw() {
+    const S = C.signals[st.sig], cut = st.cut[st.sig], r = S.cuts.filter(x => x.cut === cut)[0], n = S.hist.length, tot = S.waits, per = st.sig === 'hrv' ? 10 : 1;
+    inp.min = S.cuts[0].cut; inp.max = S.cuts[S.cuts.length - 1].cut; inp.value = cut; document.getElementById('wt-cv').textContent = cut + ' min';
+    svg.innerHTML = '';
+    const bw = 900 / (n + 1), X = m => 60 + (m - 1) * bw, Y = v => 250 - v * 220;
+    [0, .25, .5, .75, 1].forEach(v => { E('line', { x1: 56, x2: 966, y1: Y(v), y2: Y(v), stroke: 'var(--rule)' }, svg); T(svg, 50, Y(v) + 4, v * 100 + ' %', { 'text-anchor': 'end' }); });
+    S.hist.concat([S.over]).forEach((h, i) => { const m = i + 1, v = h / tot;
+      E('title', {}, E('rect', { x: X(m) + 1, y: Y(v), width: Math.max(1, bw - 2), height: 250 - Y(v), rx: 1, fill: m <= cut && i < n ? 'var(--m1)' : 'var(--m5)' }, svg)).textContent = (i < n ? m + ' min' : 'more than ' + n + ' min') + ': ' + (100 * v).toFixed(1) + ' % of waits';
+      if (v >= (n > 20 ? .01 : .005)) T(svg, X(m) + bw / 2, Y(v) - 6, (100 * v).toFixed(v >= .1 ? 0 : 1) + '%', { 'text-anchor': 'middle', fill: 'var(--ink)', 'font-size': 12 }); });
+    for (let m = n > 20 ? 10 : 1; m <= (n > 20 ? n - 10 : n); m += n > 20 ? 10 : 1) T(svg, X(m) + bw / 2, 270, m, { 'text-anchor': 'middle' });
+    T(svg, X(n + 1) + bw / 2, 270, '>' + n, { 'text-anchor': 'middle' }); T(svg, 500, 294, 'minutes from one reading to the next', { 'text-anchor': 'middle' });
+    const xc = X(cut) + bw; E('line', { x1: xc, x2: xc, y1: 20, y2: 252, stroke: 'var(--hot)', 'stroke-width': 2, 'stroke-dasharray': '5 4' }, svg);
+    T(svg, xc + 8, 36, 'continuous ≤ ' + cut + ' min', { fill: 'var(--ink)', 'font-weight': 600, 'font-size': 15 });
+    document.getElementById('wt-cap').textContent = (100 * r.within).toFixed(1) + ' % of next readings come within ' + cut + ' min: ' + fmt(r.usable) + ' usable chunks in ' + r.patients + ' of ' + S.patients + ' patients, holding ' + Math.round(100 * r.readings_in_usable) + ' % of their readings.';
+    document.getElementById('wt-note').textContent = (st.sig === 'hrv'
+      ? 'HRV runs on an exact 10-minute clock: ' + Math.round(100 * S.hist[9] / tot) + ' % of waits are 10 minutes. Waits of 20, 30, 40 … are readings the watch missed. A 20-minute limit keeps one missed reading inside a chunk.'
+      : 'Heart rate runs on an exact 1-minute clock: ' + (100 * S.hist[0] / tot).toFixed(1) + ' % of waits are 1 minute. A 2-minute limit keeps one missed minute inside a chunk.') +
+      ' Usable chunk: ' + C.min_len + ' readings or more (' + durm(C.min_len * per) + '). Median usable chunk ' + r.median_len + ' readings (' + durm(r.median_len * per) + '); median gap between chunks ' + durm(r.median_gap_min) + '.';
+  }
+  seg('wt-sig', v => { st.sig = v; draw(); }); inp.oninput = e => { st.cut[st.sig] = +e.target.value; draw(); }; draw();
+})();
+
+/* step 2 · one simulated HRV day: chunks, gaps, hidden runs */
+(function () {
+  const svg = document.getElementById('tl'), N = 144, X = s => 40 + s / (N - 1) * 920;
+  let seed = 31; const r = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const skip = new Set([15, 98]), slots = [...Array(N).keys()].filter(s => (s <= 40 || (s >= 59 && s <= 70) || (s >= 76 && s <= 120) || s >= 129) && !skip.has(s));
+  const v = {}; let a = 0; slots.forEach(s => { a = .85 * a + 4.4 * (r() - .5); v[s] = 82 + 6 * Math.sin(s / 20) + a + 6 * (r() - .5); });
+  const vs = Object.values(v), lo = Math.min(...vs) - 4, hi = Math.max(...vs) + 4, Y = x => 240 - (x - lo) / (hi - lo) * 190;
+  const CH = []; slots.forEach((s, i) => { if (!i || (s - slots[i - 1]) * 10 > 20) CH.push([]); CH[CH.length - 1].push(s); });
+  const M = 6, use = c => c.length >= 24, gaps = CH.slice(1).map((c, i) => (c[0] - CH[i][CH[i].length - 1]) * 10);
+  const runs = (c, K) => { const J = Math.floor((c.length - M) / (K + M)), sp = (c.length - J * K) / (J + 1), out = []; for (let j = 0; j < J; j++) { const s0 = Math.round(sp * (j + 1) + j * K); out.push(c.slice(s0, s0 + K)); } return out; };
+  function draw(K) {
+    document.getElementById('kv').textContent = K + ' (' + durm(K * 10) + ' of HRV, ' + K + ' min of heart rate)';
+    svg.innerHTML = ''; const R = CH.filter(use).flatMap(c => runs(c, K)), hid = new Set(R.flat());
+    R.forEach(run => E('rect', { x: X(run[0]) - 5, y: 36, width: X(run[K - 1]) - X(run[0]) + 10, height: 214, rx: 4, fill: 'var(--hot)', opacity: .1 }, svg));
+    for (let h = 0; h <= 24; h += 3) T(svg, X(h * 6), 270, String(h).padStart(2, '0') + ':00', { 'text-anchor': 'middle', 'font-size': 12 });
+    slots.forEach(s => { if (!hid.has(s)) E('circle', { cx: X(s), cy: Y(v[s]), r: 3.6, fill: 'var(--ink)', opacity: .85 }, svg); });
+    CH.forEach((c, i) => { const x0 = X(c[0]) - 4, w = X(c[c.length - 1]) - X(c[0]) + 8;
+      E('rect', { x: x0, y: 286, width: w, height: 10, rx: 5, fill: use(c) ? 'var(--m1)' : 'var(--m5)' }, svg);
+      T(svg, x0 + w / 2, 316, 'chunk ' + (i + 1) + ' · ' + c.length + (use(c) ? '' : ' · too short'), { 'text-anchor': 'middle', 'font-size': 12, fill: use(c) ? 'var(--ink)' : 'var(--mute)' });
+      if (i < gaps.length) { const a0 = X(c[c.length - 1]) + 6, a1 = X(CH[i + 1][0]) - 6;
+        E('path', { d: 'M' + a0 + ' 291 H' + a1, stroke: 'var(--m3)', 'stroke-width': 2, 'stroke-dasharray': '3 4' }, svg);
+        T(svg, (a0 + a1) / 2, 336, 'gap ' + durm(gaps[i]), { 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--m3)' }); } });
+    let e = 0, n = 0;
+    R.forEach(run => { const c = CH.filter(c => c.includes(run[0]))[0], b = c[c.indexOf(run[0]) - 1], z = c[c.indexOf(run[K - 1]) + 1];
+      E('path', { d: 'M' + X(b) + ' ' + Y(v[b]) + ' L' + X(z) + ' ' + Y(v[z]), stroke: 'var(--mute)', 'stroke-width': 2.2, 'stroke-dasharray': '6 4', fill: 'none' }, svg);
+      run.forEach(s => { const f = v[b] + (v[z] - v[b]) * (s - b) / (z - b); e += Math.abs(f - v[s]); n++;
+        E('line', { x1: X(s), x2: X(s), y1: Y(v[s]), y2: Y(f), stroke: 'var(--hot)', 'stroke-width': 2.2 }, svg);
+        E('circle', { cx: X(s), cy: Y(v[s]), r: 5.5, fill: 'var(--paper)', stroke: 'var(--hot)', 'stroke-width': 2.2 }, svg); }); });
+    T(svg, 40, 22, 'simulated HRV · pink rings: hidden · dashes: a straight-line fill · pink ticks: the misses' + (n ? ' (average ' + (e / n).toFixed(1) + ' here)' : ''), { 'font-size': 12 });
+    T(svg, 40, 366, 'Walking the day: ' + CH.map((c, i) => 'chunk ' + (i + 1) + (i < gaps.length ? ' → gap ' + durm(gaps[i]) + ' →' : '')).join(' ') + '. A 20-minute wait in chunks 1 and 3 is one missed reading; it stays inside.', { 'font-size': 12 });
+  }
+  const k = document.getElementById('k'); k.oninput = e => draw(+e.target.value); draw(3);
+})();
+
+/* methods */
+const GM = {
+  past: ['locf', 'anrewma', 'ctimm', 'gammadglm', 'gpssm', 'hrkf', 'kim', 'krlst', 'logmhw', 'ossa', 'rspf', 'ga_ssm_past'],
+  both: ['linear', 'ga_ssm', 'cnn', 'vae', 'gast'],
+  nu: [
+    ['ga_ssm', 'Gap-aware state space model', 'The level drifts back towards the patient’s normal; the longer the gap, the further it may have drifted.', 'all real readings with their clock times',
+      'The level is an Ornstein–Uhlenbeck process. Across a gap of Δt minutes it moves to μ + e<sup>−Δt/τ</sup>(x − μ), and its uncertainty grows by σ²(1 − e<sup>−2Δt/τ</sup>). Reading = level + noise. Kalman filter forward, smoother backward.',
+      '4 numbers per patient (μ, τ, σ, noise), by maximum likelihood on that patient’s own readings. No training across patients.', 'both sides; its forward pass alone is scored too, as ga_ssm_past'],
+    ['cnn', 'Convolutional gap filler', 'Learns the usual local shapes of the signal around a hole.', 'the 10-minute (HRV) or 1-minute (HR) grid, 4 numbers per slot: value, present or not, minutes since the last reading, minutes to the next',
+      '6 dilated 1-D convolution layers (dilation 1 … 32), about 127 slots of context on each side, about 40 k weights. A value for every slot.', 'trained to fill hidden runs (below)', 'both sides'],
+    ['vae', 'Variational autoencoder', 'Squeezes a window into a short summary, then rebuilds it, holes included.', 'windows of 64 slots, the same 4 numbers per slot',
+      'Convolutional encoder → 16-number summary → convolutional decoder. The fill is the average of 32 rebuilds, and their spread is an uncertainty. About 60 k weights.', 'trained to fill hidden runs (below)', 'both sides'],
+    ['gast', 'Gap-aware state-space transformer', 'Reads only real readings, and knows how much time passed between them.', 'one token per real reading: its value and clock time. Each hidden time is an extra token with no value.',
+      '2 blocks of [a state-space layer whose memory fades by e<sup>−λΔt</sup> over the real time between tokens] + [attention that weighs readings close in time more]. A value at each hidden time. About 150 k weights.', 'trained to fill hidden runs (below)', 'both sides']]
+};
+document.getElementById('gm-list').innerHTML = '<p><b>Past only</b> · ' + GM.past.map(m => '<span class="chip">' + m + '</span>').join('') + '</p>' +
+  '<p><b>Both sides of the gap</b> · ' + GM.both.map(m => '<span class="chip both">' + m + '</span>').join('') + '</p>' +
+  '<p class="small">References: <b>locf</b> repeats the last reading; <b>linear</b> draws a straight line across the gap. A smoother fills the gap with its level at the last reading before it. A past-only method sees less and should lose on long gaps: the price of the early-warning rule, shown, not hidden.</p>';
+document.getElementById('gm-new').innerHTML = GM.nu.map(([k, t, idea, reads, how, fit, sees]) => '<div class="pane card"><span class="nm">new · ' + k + '</span><h3>' + t + '</h3><p class="small">' + idea + '</p><dl>' +
+  [['reads', reads], ['how', how], ['fitted', fit], ['sees', sees]].map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('') + '</dl></div>').join('');
+
+/* results */
+(function () {
+  const st = { sig: 'hrv', view: 'r', mode: 'both', stat: 'mean' }, ks = [...Array(12).keys()].map(i => i + 1),
+    mid = ['local', 'ga_ssm', 'anrewma', 'ctimm', 'gammadglm', 'gpssm', 'hrkf', 'kim', 'krlst', 'logmhw', 'ossa', 'rspf', 'cnn', 'vae', 'gast', 'chronos', 'timesfm', 'timestral', 'moment', 'gbm', 'gbm_cov', 'saits', 'saits_cov', 'brits', 'brits_cov', 'chronos_cov', 'timesfm_cov', 'tabpfn', 'tabpfn_cov', 'gp'];
+  function draw() {
+    const all = (D.gap || []).filter(g => g.signal === st.sig && (g.stat || 'mean') === st.stat), per = st.sig === 'hrv' ? 10 : 1, lin = {}, best = {},
+      rows = all.filter(g => (g.mode || 'both') === st.mode || g.method === 'line'),
+      names = (st.mode === 'past' ? ['line', 'locf'] : ['line']).concat(mid), ref = m => m === 'line' || m === 'locf';
+    all.filter(g => g.method === 'line').forEach(g => lin[g.k] = g.mae);
+    const val = g => st.view === 'mae' ? g.mae : (st.view === 'alone' && g.plain != null ? g.plain : g.mae) / lin[g.k];
+    ks.forEach(k => { const c = rows.filter(g => g.k === k && !ref(g.method)).sort((a, b) => val(a) - val(b)); if (c.length) best[k] = c[0].method; });
+    const tip = (m, k, g) => m + ', ' + k + ' hidden: S ' + g.mae.toFixed(2) + (g.lo != null ? ' (95 % interval ' + g.lo.toFixed(2) + '–' + g.hi.toFixed(2) + ')' : '') +
+      (g.plain != null && !ref(m) ? ' · alone ' + g.plain.toFixed(2) + ' · weight w ' + g.w.toFixed(2) + ', variant ' + g.variant : '') + ' · ' + g.patients + ' patients';
+    document.getElementById('gr').innerHTML = '<tr><th>method</th>' + ks.map(k => '<th>' + k + '<br>' + durm(k * per) + '</th>').join('') + '</tr>' +
+      names.map(m => '<tr><td>' + m + '</td>' + ks.map(k => { const g = rows.filter(x => x.method === m && x.k === k)[0];
+        if (!g) return '<td class="dot">·</td>';
+        const x = val(g), bg = st.view !== 'mae' ? 'background:color-mix(in srgb,var(' + (x < 1 ? '--m1' : '--m3') + ') ' + Math.min(55, Math.round(Math.abs(1 - x) * 300)) + '%,transparent)' : '';
+        return '<td style="' + bg + '" title="' + tip(m, k, g) + '">' + (best[k] === m ? '<b>' + x.toFixed(3) + '</b>' : x.toFixed(3)) + '</td>'; }).join('') + '</tr>').join('');
+    document.getElementById('gr-note').textContent = rows.length ? (st.view === 'mae' ? 'S(k) in ' + (st.sig === 'hrv' ? 'ms' : 'bpm') + '. ' : 'Error ÷ the straight line’s: teal below 1 (closer than the line), amber above. ') +
+        (st.view === 'alone' ? 'Alone: each method by itself, as in round 1 but with the new inputs. ' : 'Tuned: fill = reference + w × (method − reference), with w and the variant (time-of-day baseline or not; for local, how many neighbours) chosen on the other 4 folds’ patients. ') +
+        (st.mode === 'past' ? 'Past only: reads nothing after the gap; its own reference is locf (the last reading). ' : 'Both sides: the reference is the straight line. ') + 'Bold: best in the column. Hover a cell for the details.'
+ : 'Not run yet.';
+  }
+  if ((D.gap || []).length) document.getElementById('status').lastChild.textContent = 'Run on the 159 internal patients · the timeline below is simulated; the wait charts are cohort totals';
+  seg('gr-sig', v => { st.sig = v; draw(); }); seg('gr-mode', v => { st.mode = v; draw(); }); seg('gr-view', v => { st.view = v; draw(); }); seg('gr-stat', v => { st.stat = v; draw(); }); draw();
+})();
+/* every patient's gap-filling error, per method: one violin per method (scripts/build_report.py gapdist) */
+function gapDist(id, C) {
+  const root = document.getElementById(id), svg = root.querySelector('svg'), note = root.querySelector('.gd-note'), NS = 'http://www.w3.org/2000/svg';
+  const st = { sig: 'hrv', mode: 'both', stat: 'mean', view: 'r', k: 3, pin: null };
+  const MID = ['local', 'ga_ssm', 'anrewma', 'ctimm', 'gammadglm', 'gpssm', 'hrkf', 'kim', 'krlst', 'logmhw', 'ossa', 'rspf', 'cnn', 'vae', 'gast', 'chronos', 'timesfm', 'timestral', 'moment', 'gbm', 'gbm_cov', 'saits', 'saits_cov', 'brits', 'brits_cov', 'chronos_cov', 'timesfm_cov', 'tabpfn', 'tabpfn_cov', 'gp'];
+  const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+  const tx = (p, x, y, s, a) => { const e = el('text', Object.assign({ x: x, y: y, 'font-size': 13, fill: C.mute }, a || {}), p); e.textContent = s; return e; };
+  const R = ((typeof D !== 'undefined' && D.gapdist) || {}).rows || [];
+  if (!R.length) { note.textContent = 'Fills in once the whole-trajectory gap test has run (scripts/gapfill.py summary).'; root.querySelector('.ctl').hidden = true; return; }
+  const unit = () => st.sig === 'hrv' ? 'ms' : 'bpm';
+  function draw() {
+    svg.innerHTML = '';
+    const rows = R.filter(r => r.s === st.sig && r.k === st.k && r.st === st.stat && (r.mo === st.mode || r.m === 'line'));
+    const names = (st.mode === 'past' ? ['line', 'locf'] : ['line']).concat(MID).filter(m => rows.some(r => r.m === m));
+    const L = 150, W = 640, H = 34, top = 40, ratio = st.view === 'r', eh = Math.max(...rows.map(r => r.eh));
+    const X = v => L + (ratio ? (Math.max(-.5, Math.min(.5, Math.log2(v))) + .5) : Math.min(v, eh) / eh) * W;
+    svg.setAttribute('viewBox', '0 0 1000 ' + (top + names.length * H + 34));
+    const ticks = ratio ? [.71, .84, 1, 1.19, 1.41] : [0, .25, .5, .75, 1].map(f => f * eh);
+    ticks.forEach(v => { el('line', { x1: X(v), x2: X(v), y1: top - 10, y2: top + names.length * H, stroke: C.line, 'stroke-width': ratio && v === 1 ? 2 : 1, 'stroke-dasharray': ratio && v === 1 ? '5 4' : '' }, svg);
+      tx(svg, X(v), top - 18, ratio ? v + '×' : v.toFixed(v < 10 ? 1 : 0), { 'text-anchor': 'middle' }); });
+    tx(svg, L + W / 2, top + names.length * H + 26, ratio ? 'each patient’s error ÷ the same patient’s straight-line error · left of 1× beats the line' : 'each patient’s error, ' + unit() + ' (' + st.stat + ')', { 'text-anchor': 'middle' });
+    names.forEach((m, i) => {
+      const r = rows.find(x => x.m === m), cy = top + i * H + H / 2, g = el('g', { opacity: st.pin && st.pin !== m ? .25 : 1, style: 'cursor:pointer' }, svg);
+      el('rect', { x: 0, y: cy - H / 2, width: 1000, height: H, fill: 'transparent' }, g);
+      tx(g, 0, cy + 5, m, { fill: C.ink, 'font-family': 'ui-monospace,Menlo,monospace' });
+      const q = ratio ? r.rq : r.eq, h = ratio ? r.rh : r.ehh, mx = Math.max(...h, 1), good = ratio ? q[2] < 1 : true;
+      if (!(ratio && m === 'line')) {
+        const bx = j => ratio ? L + (j + .5) / h.length * W : L + (j + .5) / h.length * W * Math.min(1, r.eh / eh);
+        const up = h.map((c, j) => bx(j) + ' ' + (cy - c / mx * 13)), dn = h.map((c, j) => bx(j) + ' ' + (cy + c / mx * 13)).reverse();
+        el('path', { d: 'M' + up.join(' L') + ' L' + dn.join(' L') + 'Z', fill: good ? C.good : C.bad, opacity: .28 }, g);
+        el('line', { x1: X(q[0]), x2: X(q[4]), y1: cy, y2: cy, stroke: C.ink, 'stroke-width': 1.2 }, g);
+        el('rect', { x: X(q[1]), y: cy - 5, width: Math.max(1, X(q[3]) - X(q[1])), height: 10, rx: 2, fill: good ? C.good : C.bad, opacity: .85 }, g);
+        el('circle', { cx: X(q[2]), cy: cy, r: 4.5, fill: C.surface, stroke: C.ink, 'stroke-width': 2 }, g);
+      } else tx(g, X(1) + 8, cy + 5, 'the reference: 1× for every patient');
+      tx(g, L + W + 18, cy + 5, ratio ? (m === 'line' ? '' : q[2].toFixed(3) + '× · ' + Math.round(100 * r.beat) + ' %') : q[2].toFixed(2) + ' ' + unit(), { fill: C.ink });
+      const t = el('title', {}, g); t.textContent = m + ' · ' + st.k + ' hidden · ' + st.stat + ' · ' + r.n + ' patients\n' +
+        'error ' + unit() + ': median ' + r.eq[2] + ', middle half ' + r.eq[1] + '–' + r.eq[3] + ', 90 % of patients ' + r.eq[0] + '–' + r.eq[4] +
+        (m === 'line' ? '' : '\n÷ line: median ' + r.rq[2] + '×, middle half ' + r.rq[1] + '–' + r.rq[3] + '×, beats the line for ' + Math.round(100 * r.beat) + ' % of patients');
+      g.onclick = () => { st.pin = st.pin === m ? null : m; draw(); };
+    });
+    note.innerHTML = 'One row per method, ' + st.k + ' reading' + (st.k > 1 ? 's' : '') + ' hidden in a row. The shape shows how the patients spread; the bar is the middle half of patients, the whisker 90 % of them, the ring the median patient. ' +
+      (st.mode === 'past' ? 'Past only: reads nothing after the gap. ' : 'Both sides. ') + 'Tuned fills, as in the table above. ' + (st.view === 'r' ? 'Right: the median patient’s ratio, and the share of patients the method beats the line for. Ratios beyond 0.71× or 1.41× are drawn at the edge. ' : '') + 'Hover a row for its numbers; click to highlight it.';
+  }
+  root.querySelectorAll('.seg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.onclick = () => {
+    sg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); st[sg.dataset.k] = b.dataset.v; draw(); }));
+  const kr = root.querySelector('input[type=range]'), kv = root.querySelector('.gd-k');
+  kr.oninput = () => { st.k = +kr.value; kv.textContent = st.k; draw(); };
+  draw();
+}
+gapDist('gd', { ink: 'var(--ink)', mute: 'var(--mute)', line: 'var(--rule)', good: 'var(--m1)', bad: 'var(--m3)', surface: 'var(--paper)' });
+</script>
+</body></html>

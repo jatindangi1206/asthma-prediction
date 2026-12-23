@@ -529,7 +529,8 @@ from the pools**, so each forecaster and encoder has its own variant. Adding a m
 adds its variant, and the model name sits in the `input` column of the runs table, so two
 forecasters never overwrite each other's row. A bare family name expands:
 `--variants surprise+cpd` runs all three forecasters. A variant is four switches
-(`smooth`, `detect_on`, `forecast`, `encode`) and nothing else.
+(`smooth`, `detect_on`, `forecast`, `encode`), plus `encode_params` when an encoder's named
+`SETTINGS` make it (`embed@tda-1m`); those are named explicitly, never part of a family.
 
 **Channels.** A path's recipe runs once per channel in `--signals` (default
 `config.PATH_SIGNALS = ("hrv", "hr")`), each on its own readings and as its own feature
@@ -542,9 +543,15 @@ HR detect pass is the slow one (cached after).
 ## Change-point detection: noise model, calibration, causality
 
 Design and the measurements behind it: https://claude.ai/artifact/CDgdpCNWBYfiZrqGdNiVh9
-(decisions of 2 Nov 2026). Five detectors (`bocpd kcpd kalman hmm drift`, all in
+(decisions of 2 Nov 2026). Six detectors (`bocpd kcpd kalman hmm drift tda`, all in
 `DEFAULT_ENSEMBLE`; `drift` compares each night's *sleep* level, 18:00–12:00, with the
-patient's recent nights) read the column through a per-patient, per-channel **noise model**,
+patient's recent nights; `tda` (added 12 Dec 2026, on GUDHI since 13 Dec) compares the
+persistence diagrams — clusters H0, loops H1 — of the last 24 h of the ORIGINAL values (`priors["r"]`, the column before whitening; since 15 Dec, the supervisor's spec — `z` still decides arming, and the twin is a 7-tuple carrying `r`) with the 24 h before:
+W2 on H0, bottleneck on H1, exact POT Wasserstein because `gudhi.hera` hangs on diagrams
+equal to rounding error, which the day-resampled twin produces. Windows may span gaps; a
+delay vector never does. Silent for the first 7 days. Scores 47–84 % of HRV and 82–89 % of HR
+readings; on HR it fires ~1–1.35 per worn day, hotter than the others; ~5 min per HRV and ~11
+min per HR patient on one core) read the column through a per-patient, per-channel **noise model**,
 `cpd/_whiten.py` (a `_` helper, not a method):
 
 - **Binning.** HR is median-binned to 5 min first (`bin_min`). Its correlation time is
@@ -617,7 +624,9 @@ there is no Viterbi and no EM. Two things are *not* exactly as designed:
 **The encoder window follows `--days`.** `experiment.inputs` embeds the `days` window
 ending on each day at `profile = bins_for(days, CONTEXT)`, so the ablation varies
 resolution, not budget. `join` does **not** lag an embedding (it already covers the
-window), and an embedding never displaces its channel's raw block (`join4`).
+window), and an embedding never displaces its channel's raw block (`join4`). The exception is an encoder with `ONE_DAY = True` (`tda`): it reads the classified day alone, so `encode` runs it at `days=1` (one cached run serves every window) and `join` treats its columns as day features — lagged by `--days` and given `_rel` own-normal columns by `--baseline`.
+
+**TDA encoder (15 Dec 2026, the supervisor's spec).** One day, 144 slots of 10 min, ORIGINAL units (no standardising, no τ): points are `dim` consecutive slots ((x_t, x_t+1, x_t+2) at the default dim 3, (x_t, x_t+1) at dim 2), none across an empty slot, no wrap-around; <24 points -> blank. Alpha complex, H0+H1 -> 6 lifetime summaries + Betti curve at 16 radii (geomspace 0.25–45, signal units) = 44 numbers. Shape on 34 % of AIIMS HRV days and 64 % of HR days (48 % / 77 % of exacerbation days — a missingness signal of its own). `slot_min` sets the slot size per channel (`{"hr": 1}` = native-minute heart rate, 1,440 slots, thinned to 256 points; HRV stays 10 min); the `encode` step turns it into `profile`. The encoder's `SETTINGS` dict makes `experiment` add one variant each: `embed@tda` (10-min, 3-D), `embed@tda-2d`, `embed@tda-1m`, `embed@tda-2d-1m`. Days with a shape at min 24 points, HR: 64 / 68 / 87 / 87 %. TDA-only runs: `sweep window --variants <those> --blocks none --static none`, plus B = change only (`--blocks rel --baseline N`: join keeps only the `_rel` own-normal columns; refuses without a baseline) and C = `--model_names jepa` (`models/jepa.py`: causal transformer over day tokens, EMA target encoder, predictor guesses the next day's summary with no labels, surprise + today's summary -> head; GPU when visible). Page: https://claude.ai/artifact/K8BNYvSQELCsp4NpdVFhrX.
 
 ## A foundation model AS the classifier — `models/mantis_clf.py`
 
