@@ -41,3 +41,6 @@ data-*/
 /aiims-exports/
 /*.zip
 /*.xlsx
+
+# Clean data written by one_minute/pipeline.py: real patient records.
+*_clean*/
